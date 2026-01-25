@@ -68,6 +68,7 @@ Anyone can create music they can hear and share — the app transforms any input
 | Required accounts | Enables freemium limit tracking across devices, future collaboration | — Pending |
 | Audio export free, MIDI/PDF paid | Everyday users get shareable output, professionals pay for workflow features | — Pending |
 | Humming + tapping for v1 creative inputs | Most accessible methods that don't require musical knowledge or equipment | — Pending |
+| Lightweight on-device audio, HQ server rendering | Start with simple piano on-device for instant feedback; server renders high-quality export. Keeps app small, enables premium samples without bloat. Evaluate adding more on-device sounds based on UX during development. | — Pending |
 
 ---
-*Last updated: 2025-01-25 after initialization*
+*Last updated: 2025-01-25 after adding audio architecture decision*
