@@ -1,0 +1,193 @@
+# Roadmap: Music Composer App
+
+## Overview
+
+This roadmap delivers a cross-platform music composition app that transforms any input (notation, humming, tapping) into playable sheet music with realistic instrumental sounds. The journey progresses from foundational architecture through core notation and playback features, enabling creative input methods, and culminating in a freemium product deployed across web, iOS, and Android platforms.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
+- [ ] **Phase 2: Music Data Model & State** - Core data structures and state management
+- [ ] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
+- [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
+- [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
+- [ ] **Phase 6: Authentication & Cloud Sync** - User accounts and cross-device synchronization
+- [ ] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
+- [ ] **Phase 8: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [ ] **Phase 9: Export Capabilities** - Audio, MIDI, and PDF export
+- [ ] **Phase 10: Cross-Platform Deployment** - Production builds for web, iOS, and Android
+
+## Phase Details
+
+### Phase 1: Project Foundation & Setup
+**Goal**: Development environment and cross-platform architecture ready for feature development
+**Depends on**: Nothing (first phase)
+**Requirements**: PLAT-04
+**Success Criteria** (what must be TRUE):
+  1. Monorepo builds successfully with shared TypeScript packages for web, iOS, and Android targets
+  2. Development server runs with hot reload on all three platforms
+  3. Basic navigation structure loads on web browser, iOS simulator, and Android emulator
+  4. CI/CD pipeline runs automated builds and basic tests
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: TBD during phase planning
+
+### Phase 2: Music Data Model & State
+**Goal**: Canonical music representation and state management foundation that all features depend on
+**Depends on**: Phase 1
+**Requirements**: None directly (foundational infrastructure)
+**Success Criteria** (what must be TRUE):
+  1. Music data model can represent notes, rests, measures, time signatures, and key signatures in TypeScript
+  2. State management handles composition state with immutable updates and undo/redo history
+  3. Data model can be serialized to JSON and persisted to local storage
+  4. Unit tests validate data model operations and state transitions
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD during phase planning
+
+### Phase 3: Basic Notation Editing
+**Goal**: Users can create and edit basic sheet music with traditional notation
+**Depends on**: Phase 2
+**Requirements**: NOT-01, NOT-02, NOT-03, NOT-04
+**Success Criteria** (what must be TRUE):
+  1. User can tap/click on staff to add notes and rests at different pitches
+  2. User can select note durations (whole, half, quarter, eighth, sixteenth) before placing notes
+  3. User can set time signature (4/4, 3/4, 6/8) and see correct measure divisions
+  4. User can set key signature and see correct accidentals displayed on staff
+  5. VexFlow renders notation that updates in real-time as user edits
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD during phase planning
+
+### Phase 4: Notation Expression
+**Goal**: Users can add musical expression and correct editing mistakes
+**Depends on**: Phase 3
+**Requirements**: NOT-05, NOT-06, NOT-07
+**Success Criteria** (what must be TRUE):
+  1. User can add articulations (staccato, accent, tenuto, fermata) to notes and see them rendered
+  2. User can add dynamics markings (pp, p, mp, mf, f, ff, crescendo, diminuendo) to measures
+  3. User can undo editing actions and restore previous composition state
+  4. User can redo actions after undoing them
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD during phase planning
+
+### Phase 5: Audio Playback Engine
+**Goal**: Users can hear their compositions played back with realistic instrument sounds
+**Depends on**: Phase 4
+**Requirements**: PLAY-01, PLAY-02, PLAY-03, PLAY-04, INST-01, INST-02
+**Success Criteria** (what must be TRUE):
+  1. User can press play and hear their composition with piano sound
+  2. User can pause playback mid-composition and resume from same position
+  3. User can stop playback and return to beginning
+  4. User can adjust tempo (BPM) and hear playback speed change accordingly
+  5. User can enable metronome and hear click track during playback
+  6. User sees visual cursor move across notation in sync with audio playback
+  7. User can select different instruments for tracks and hear instrument-specific sounds
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD during phase planning
+
+### Phase 6: Authentication & Cloud Sync
+**Goal**: Users can create accounts and access their compositions from any device
+**Depends on**: Phase 5
+**Requirements**: ACCT-01, ACCT-02, ACCT-03
+**Success Criteria** (what must be TRUE):
+  1. User can sign up with email and password and receive confirmation
+  2. User can log in with credentials and access their account
+  3. User can request password reset via email and set new password
+  4. User's compositions automatically save to cloud when editing
+  5. User can log in from different device and see same compositions
+**Plans**: TBD
+
+Plans:
+- [ ] 06-01: TBD during phase planning
+
+### Phase 7: Creative Input Methods
+**Goal**: Users can create notation through accessible input methods beyond traditional note-by-note editing
+**Depends on**: Phase 6
+**Requirements**: CREA-01, CREA-02, CREA-03
+**Success Criteria** (what must be TRUE):
+  1. User can tap on-screen piano keyboard and see notes added to staff at selected duration
+  2. User can record humming/singing and see it converted to notation on staff
+  3. User can review and correct AI-generated notation from humming before accepting
+  4. User can tap rhythms and see rhythm pattern converted to notation
+  5. User receives feedback when audio quality is too low for accurate transcription
+**Plans**: TBD
+
+Plans:
+- [ ] 07-01: TBD during phase planning
+
+### Phase 8: Freemium & Tier Management
+**Goal**: Business model enforced with clear free tier value and upgrade incentives
+**Depends on**: Phase 7
+**Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
+**Success Criteria** (what must be TRUE):
+  1. Free tier user can create up to 3 compositions and is blocked from creating fourth
+  2. Free tier user can use piano and one other instrument, with remaining instruments locked
+  3. Free tier user sees note limit per sheet enforced and receives upgrade prompt when approaching limit
+  4. User can view pricing and upgrade to paid tier via payment flow
+  5. Paid tier user has unlimited compositions, instruments, and notes verified working
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD during phase planning
+
+### Phase 9: Export Capabilities
+**Goal**: Users can share and use their compositions outside the app
+**Depends on**: Phase 8
+**Requirements**: EXPRT-01, EXPRT-02, EXPRT-03
+**Success Criteria** (what must be TRUE):
+  1. Free tier user can export composition as MP3 or WAV audio file
+  2. Paid tier user can export composition as MIDI file
+  3. Paid tier user can export sheet music as PDF with proper notation formatting
+  4. Exported audio files play correctly in standard media players
+  5. Exported MIDI files open correctly in DAW software (GarageBand, Logic, Ableton)
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD during phase planning
+
+### Phase 10: Cross-Platform Deployment
+**Goal**: App available to users on web, iOS, and Android in production
+**Depends on**: Phase 9
+**Requirements**: PLAT-01, PLAT-02, PLAT-03
+**Success Criteria** (what must be TRUE):
+  1. Web app deployed and accessible at production URL in Chrome, Safari, Firefox, and Edge browsers
+  2. iOS app builds and runs on iPhone and iPad devices without crashes
+  3. Android app builds and runs on Android phones and tablets without crashes
+  4. All core features (notation, playback, creative input, export) work on all three platforms
+  5. Performance meets latency targets (<50ms audio latency, <100ms UI response) on all platforms
+**Plans**: TBD
+
+Plans:
+- [ ] 10-01: TBD during phase planning
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Project Foundation & Setup | 0/TBD | Not started | - |
+| 2. Music Data Model & State | 0/TBD | Not started | - |
+| 3. Basic Notation Editing | 0/TBD | Not started | - |
+| 4. Notation Expression | 0/TBD | Not started | - |
+| 5. Audio Playback Engine | 0/TBD | Not started | - |
+| 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
+| 7. Creative Input Methods | 0/TBD | Not started | - |
+| 8. Freemium & Tier Management | 0/TBD | Not started | - |
+| 9. Export Capabilities | 0/TBD | Not started | - |
+| 10. Cross-Platform Deployment | 0/TBD | Not started | - |

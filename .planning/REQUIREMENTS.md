@@ -110,42 +110,42 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| NOT-01 | TBD | Pending |
-| NOT-02 | TBD | Pending |
-| NOT-03 | TBD | Pending |
-| NOT-04 | TBD | Pending |
-| NOT-05 | TBD | Pending |
-| NOT-06 | TBD | Pending |
-| NOT-07 | TBD | Pending |
-| PLAY-01 | TBD | Pending |
-| PLAY-02 | TBD | Pending |
-| PLAY-03 | TBD | Pending |
-| PLAY-04 | TBD | Pending |
-| CREA-01 | TBD | Pending |
-| CREA-02 | TBD | Pending |
-| CREA-03 | TBD | Pending |
-| INST-01 | TBD | Pending |
-| INST-02 | TBD | Pending |
-| INST-03 | TBD | Pending |
-| INST-04 | TBD | Pending |
-| ACCT-01 | TBD | Pending |
-| ACCT-02 | TBD | Pending |
-| ACCT-03 | TBD | Pending |
-| ACCT-04 | TBD | Pending |
-| ACCT-05 | TBD | Pending |
-| EXPRT-01 | TBD | Pending |
-| EXPRT-02 | TBD | Pending |
-| EXPRT-03 | TBD | Pending |
-| PLAT-01 | TBD | Pending |
-| PLAT-02 | TBD | Pending |
-| PLAT-03 | TBD | Pending |
-| PLAT-04 | TBD | Pending |
+| NOT-01 | Phase 3 | Pending |
+| NOT-02 | Phase 3 | Pending |
+| NOT-03 | Phase 3 | Pending |
+| NOT-04 | Phase 3 | Pending |
+| NOT-05 | Phase 4 | Pending |
+| NOT-06 | Phase 4 | Pending |
+| NOT-07 | Phase 4 | Pending |
+| PLAY-01 | Phase 5 | Pending |
+| PLAY-02 | Phase 5 | Pending |
+| PLAY-03 | Phase 5 | Pending |
+| PLAY-04 | Phase 5 | Pending |
+| CREA-01 | Phase 7 | Pending |
+| CREA-02 | Phase 7 | Pending |
+| CREA-03 | Phase 7 | Pending |
+| INST-01 | Phase 5 | Pending |
+| INST-02 | Phase 5 | Pending |
+| INST-03 | Phase 8 | Pending |
+| INST-04 | Phase 8 | Pending |
+| ACCT-01 | Phase 6 | Pending |
+| ACCT-02 | Phase 6 | Pending |
+| ACCT-03 | Phase 6 | Pending |
+| ACCT-04 | Phase 8 | Pending |
+| ACCT-05 | Phase 8 | Pending |
+| EXPRT-01 | Phase 9 | Pending |
+| EXPRT-02 | Phase 9 | Pending |
+| EXPRT-03 | Phase 9 | Pending |
+| PLAT-01 | Phase 10 | Pending |
+| PLAT-02 | Phase 10 | Pending |
+| PLAT-03 | Phase 10 | Pending |
+| PLAT-04 | Phase 1 | Pending |
 
 **Coverage:**
 - v1 requirements: 30 total
-- Mapped to phases: 0 (pending roadmap)
-- Unmapped: 30
+- Mapped to phases: 30 (100% coverage)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2025-01-25*
-*Last updated: 2025-01-25 after initial definition*
+*Last updated: 2026-01-25 after roadmap creation*
