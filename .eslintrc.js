@@ -6,4 +6,12 @@ module.exports = {
     'prettier/prettier': 'error',
   },
   ignorePatterns: ['/dist/*', '/.expo/*', '/node_modules/*', '/coverage/*'],
+  overrides: [
+    {
+      files: ['*.config.js'],
+      env: {
+        node: true,
+      },
+    },
+  ],
 };
