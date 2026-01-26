@@ -139,7 +139,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PLAT-01 | Phase 10 | Pending |
 | PLAT-02 | Phase 10 | Pending |
 | PLAT-03 | Phase 10 | Pending |
-| PLAT-04 | Phase 1 | Pending |
+| PLAT-04 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 30 total

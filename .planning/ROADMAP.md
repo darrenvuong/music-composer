@@ -12,7 +12,7 @@ This roadmap delivers a cross-platform music composition app that transforms any
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
+- [x] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
 - [ ] **Phase 2: Music Data Model & State** - Core data structures and state management
 - [ ] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
 - [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
@@ -37,7 +37,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 1 plan
 
 Plans:
-- [ ] 01-01-PLAN.md — Initialize monorepo with pnpm, Turborepo, Expo, backend skeleton, 6 shared packages, Docker PostgreSQL, and GitHub Actions CI
+- [x] 01-01-PLAN.md — Initialize monorepo with pnpm, Turborepo, Expo, backend skeleton, 6 shared packages, Docker PostgreSQL, and GitHub Actions CI
 
 ### Phase 2: Music Data Model & State
 **Goal**: Canonical music representation and state management foundation that all features depend on
@@ -181,7 +181,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Project Foundation & Setup | 0/1 | Planned | - |
+| 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
 | 2. Music Data Model & State | 0/TBD | Not started | - |
 | 3. Basic Notation Editing | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
