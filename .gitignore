@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Turbo
+.turbo/
+
+# Expo
+.expo/
+
+# Build outputs
+dist/
+build/
+
+# Testing
+coverage/
+
+# Environment
+.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
