@@ -34,10 +34,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Development server runs with hot reload on all three platforms
   3. Basic navigation structure loads on web browser, iOS simulator, and Android emulator
   4. CI/CD pipeline runs automated builds and basic tests
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 01-01: TBD during phase planning
+- [ ] 01-01-PLAN.md — Initialize monorepo with pnpm, Turborepo, Expo, backend skeleton, 6 shared packages, Docker PostgreSQL, and GitHub Actions CI
 
 ### Phase 2: Music Data Model & State
 **Goal**: Canonical music representation and state management foundation that all features depend on
@@ -177,11 +177,11 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Project Foundation & Setup | 0/TBD | Not started | - |
+| 1. Project Foundation & Setup | 0/1 | Planned | - |
 | 2. Music Data Model & State | 0/TBD | Not started | - |
 | 3. Basic Notation Editing | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
