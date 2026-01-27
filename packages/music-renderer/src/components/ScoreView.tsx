@@ -1,7 +1,8 @@
-import React, { useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { View, StyleSheet, Platform } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
+import { Renderer } from 'vexflow';
 import type { RenderContext, Stave } from 'vexflow';
 import type { Composition, Measure, Duration } from 'types';
 import { useVexFlowRenderer } from '../hooks/useVexFlowRenderer';
@@ -15,21 +16,62 @@ import {
   DEFAULT_LAYOUT_CONFIG,
 } from '../utils/measureLayout';
 
-// Import from vexflow-react-native-svg
-let VexFlowScore: React.ComponentType<{
+/**
+ * Web-compatible VexFlow rendering component.
+ * Uses VexFlow's built-in SVG renderer on web.
+ */
+function WebVexFlowScore({
+  width,
+  height,
+  onDraw,
+}: {
   width: number;
   height: number;
   onDraw: (context: RenderContext) => void;
-  onElementPress?: (elementId: string) => void;
-}>;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const rendererRef = useRef<Renderer | null>(null);
 
-try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const vexflowRN = require('vexflow-react-native-svg');
-  VexFlowScore = vexflowRN.VexFlowScore || vexflowRN.default;
-} catch {
-  VexFlowScore = () => <View />;
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    // Clear previous content
+    containerRef.current.innerHTML = '';
+
+    // Create VexFlow renderer
+    const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
+    renderer.resize(width, height);
+    rendererRef.current = renderer;
+
+    // Get context and draw
+    const context = renderer.getContext();
+    context.setFillStyle('#fff');
+    context.fillRect(0, 0, width, height);
+    onDraw(context);
+  }, [width, height, onDraw]);
+
+  // Web-specific: render a div that VexFlow will populate
+  return (
+    <View style={{ width, height }}>
+      <div ref={containerRef} style={{ width, height }} />
+    </View>
+  );
 }
+
+// Platform-specific VexFlow component
+const VexFlowScore = Platform.OS === 'web' ? WebVexFlowScore : (() => {
+  // Try to load vexflow-react-native-svg for native platforms
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const vexflowRN = require('vexflow-react-native-svg');
+    return vexflowRN.VexFlowScore || vexflowRN.default;
+  } catch {
+    // Fallback: empty view (native without vexflow-react-native-svg)
+    return ({ width, height }: { width: number; height: number }) => (
+      <View style={{ width, height, backgroundColor: '#f0f0f0' }} />
+    );
+  }
+})();
 
 interface ScoreViewProps {
   /** Composition to render */
