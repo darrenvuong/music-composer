@@ -121,6 +121,9 @@ importers:
       utils:
         specifier: workspace:*
         version: link:../../packages/utils
+      vexflow-react-native-svg:
+        specifier: ^1.0.3
+        version: 1.0.3(react-native-svg@15.12.1)(react-native@0.81.5)(react@19.1.0)(vexflow@5.0.0)
     devDependencies:
       '@babel/core':
         specifier: ^7.25.0
@@ -10618,6 +10621,20 @@ packages:
   /vary@1.1.2:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
+
+  /vexflow-react-native-svg@1.0.3(react-native-svg@15.12.1)(react-native@0.81.5)(react@19.1.0)(vexflow@5.0.0):
+    resolution: {integrity: sha512-nRmPxVSPvYYsEGgoCqKcZLv+s0F58mvXAQtgi7XuFMpKPBgFlo+Yqiy/Ndw1PNJA67RM3da9zy0U2SdZ40Xuow==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-native: '>=0.72.0'
+      react-native-svg: '>=15.15.0'
+      vexflow: '>=5.0.0'
+    dependencies:
+      react: 19.1.0
+      react-native: 0.81.5(@babel/core@7.28.6)(@types/react@19.1.17)(react@19.1.0)
+      react-native-svg: 15.12.1(react-native@0.81.5)(react@19.1.0)
+      vexflow: 5.0.0
+    dev: false
 
   /vexflow@5.0.0:
     resolution: {integrity: sha512-rjB7TV4ygKE5Fl3W5OlG+0dHv22CFufUJdMG6oNgvcn0zp34u+sOboZsadQXnF1O3tZ3myXThaUIaLkJlpNM2Q==}
