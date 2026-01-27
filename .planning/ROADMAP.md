@@ -66,10 +66,18 @@ Plans:
   3. User can set time signature (4/4, 3/4, 6/8) and see correct measure divisions
   4. User can set key signature and see correct accidentals displayed on staff
   5. VexFlow renders notation that updates in real-time as user edits
-**Plans**: TBD
+**Plans**: 9 plans
 
 Plans:
-- [ ] 03-01: TBD during phase planning
+- [ ] 03-01-PLAN.md — Install VexFlow, gesture handler, reanimated packages; create music-renderer package with font loading
+- [ ] 03-02-PLAN.md — Create duration selection toolbar (DurationPicker, Toolbar with note/rest toggle and dotted button)
+- [ ] 03-03-PLAN.md — VexFlow conversion utilities (dataToVexFlow, pitchMapping, measureLayout)
+- [ ] 03-04-PLAN.md — VexFlow rendering components (ScoreView, MeasureView, useVexFlowRenderer hook)
+- [ ] 03-05-PLAN.md — Cursor system (useCursor hook, Cursor component for visual insertion point)
+- [ ] 03-06-PLAN.md — Touch-to-note gesture handling (useTouchToNote hook, ScoreView integration)
+- [ ] 03-07-PLAN.md — Signature pickers (TimeSignaturePicker, KeySignaturePicker modals)
+- [ ] 03-08-PLAN.md — NotationEditor screen integrating all components with composition store
+- [ ] 03-09-PLAN.md — Human verification of complete notation editing flow
 
 ### Phase 4: Notation Expression
 **Goal**: Users can add musical expression and correct editing mistakes
@@ -186,7 +194,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 |-------|----------------|--------|-----------|
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
 | 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
-| 3. Basic Notation Editing | 0/TBD | Not started | - |
+| 3. Basic Notation Editing | 0/9 | Planned | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
 | 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
