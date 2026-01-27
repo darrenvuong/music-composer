@@ -24,13 +24,18 @@ function WebVexFlowScore({
   width,
   height,
   onDraw,
+  renderKey,
 }: {
   width: number;
   height: number;
   onDraw: (context: RenderContext) => void;
+  renderKey: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const rendererRef = useRef<Renderer | null>(null);
+
+  // Store onDraw in ref to avoid dependency issues
+  const onDrawRef = useRef(onDraw);
+  onDrawRef.current = onDraw;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -41,14 +46,13 @@ function WebVexFlowScore({
     // Create VexFlow renderer
     const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
     renderer.resize(width, height);
-    rendererRef.current = renderer;
 
     // Get context and draw
     const context = renderer.getContext();
     context.setFillStyle('#fff');
     context.fillRect(0, 0, width, height);
-    onDraw(context);
-  }, [width, height, onDraw]);
+    onDrawRef.current(context);
+  }, [width, height, renderKey]); // renderKey triggers re-render when composition changes
 
   // Web-specific: render a div that VexFlow will populate
   return (
@@ -67,7 +71,7 @@ const VexFlowScore = Platform.OS === 'web' ? WebVexFlowScore : (() => {
     return vexflowRN.VexFlowScore || vexflowRN.default;
   } catch {
     // Fallback: empty view (native without vexflow-react-native-svg)
-    return ({ width, height }: { width: number; height: number }) => (
+    return ({ width, height }: { width: number; height: number; renderKey?: string }) => (
       <View style={{ width, height, backgroundColor: '#f0f0f0' }} />
     );
   }
@@ -178,6 +182,15 @@ export function ScoreView({
     return (maxLine + 1) * config.lineSpacing + 50;
   }, [measureLayouts, config.lineSpacing]);
 
+  // Create stable render key that changes when composition content changes
+  const renderKey = useMemo(() => {
+    if (!composition) return 'empty';
+    const ts = composition.timeSignature;
+    const ks = composition.keySignature;
+    const elementCount = measures.reduce((sum, m) => sum + m.elements.length, 0);
+    return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${elementCount}`;
+  }, [composition, measures]);
+
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
     if (!composition || measures.length === 0) return;
@@ -226,6 +239,7 @@ export function ScoreView({
           height={totalHeight}
           onDraw={handleDraw}
           onElementPress={handleElementPress}
+          renderKey={renderKey}
         />
         <Cursor
           cursor={cursor}
