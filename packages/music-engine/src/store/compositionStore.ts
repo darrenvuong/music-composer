@@ -1,0 +1,270 @@
+import { create } from 'zustand';
+import { temporal } from 'zundo';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import type {
+  Composition,
+  MeasureElement,
+  TimeSignature,
+  KeySignature,
+  Track,
+  Measure,
+} from 'types';
+import { storage } from './storage';
+import { addElementToMeasure, removeElementFromMeasure } from './updateHelpers';
+
+export interface CompositionState {
+  // State
+  composition: Composition | null;
+  isHydrated: boolean;
+
+  // Actions
+  setComposition: (composition: Composition | null) => void;
+  updateTitle: (title: string) => void;
+  updateTempo: (tempo: number) => void;
+  updateTimeSignature: (timeSignature: TimeSignature) => void;
+  updateKeySignature: (keySignature: KeySignature) => void;
+
+  // Element actions (notes, rests, chords)
+  addElement: (
+    trackId: string,
+    partId: string,
+    voiceId: string,
+    measureId: string,
+    element: MeasureElement
+  ) => void;
+  removeElement: (
+    trackId: string,
+    partId: string,
+    voiceId: string,
+    measureId: string,
+    elementId: string
+  ) => void;
+
+  // Measure actions
+  addMeasure: (trackId: string, partId: string, voiceId: string, measure: Measure) => void;
+  removeMeasure: (trackId: string, partId: string, voiceId: string, measureId: string) => void;
+
+  // Track actions
+  addTrack: (track: Track) => void;
+  removeTrack: (trackId: string) => void;
+
+  // Hydration
+  setHydrated: (hydrated: boolean) => void;
+}
+
+/**
+ * Create store with temporal (undo/redo) and persist middleware.
+ * Order matters: temporal wraps persist wraps state.
+ */
+export const useCompositionStore = create<CompositionState>()(
+  temporal(
+    persist(
+      (set) => ({
+        composition: null,
+        isHydrated: false,
+
+        setComposition: (composition) => set({ composition }),
+
+        updateTitle: (title) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                title,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        updateTempo: (tempo) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tempo,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        updateTimeSignature: (timeSignature) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                timeSignature,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        updateKeySignature: (keySignature) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                keySignature,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        addElement: (trackId, partId, voiceId, measureId, element) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: addElementToMeasure(
+                state.composition,
+                trackId,
+                partId,
+                voiceId,
+                measureId,
+                element
+              ),
+            };
+          }),
+
+        removeElement: (trackId, partId, voiceId, measureId, elementId) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: removeElementFromMeasure(
+                state.composition,
+                trackId,
+                partId,
+                voiceId,
+                measureId,
+                elementId
+              ),
+            };
+          }),
+
+        addMeasure: (trackId, partId, voiceId, measure) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId
+                    ? {
+                        ...track,
+                        parts: track.parts.map((part) =>
+                          part.id === partId
+                            ? {
+                                ...part,
+                                voices: part.voices.map((voice) =>
+                                  voice.id === voiceId
+                                    ? {
+                                        ...voice,
+                                        measures: [...voice.measures, measure],
+                                      }
+                                    : voice
+                                ),
+                              }
+                            : part
+                        ),
+                      }
+                    : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        removeMeasure: (trackId, partId, voiceId, measureId) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId
+                    ? {
+                        ...track,
+                        parts: track.parts.map((part) =>
+                          part.id === partId
+                            ? {
+                                ...part,
+                                voices: part.voices.map((voice) =>
+                                  voice.id === voiceId
+                                    ? {
+                                        ...voice,
+                                        measures: voice.measures.filter((m) => m.id !== measureId),
+                                      }
+                                    : voice
+                                ),
+                              }
+                            : part
+                        ),
+                      }
+                    : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        addTrack: (track) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: [...state.composition.tracks, track],
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        removeTrack: (trackId) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.filter((t) => t.id !== trackId),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setHydrated: (hydrated) => set({ isHydrated: hydrated }),
+      }),
+      {
+        name: 'composition-storage',
+        storage: createJSONStorage(() => storage),
+        // Don't persist isHydrated flag
+        partialize: (state) => ({ composition: state.composition }),
+        onRehydrateStorage: () => (state) => {
+          // Mark as hydrated when rehydration completes
+          state?.setHydrated(true);
+        },
+      }
+    ),
+    {
+      // Zundo temporal options
+      limit: 100, // Keep last 100 actions (per 02-CONTEXT.md)
+      equality: (a, b) => a === b, // Reference equality for performance
+    }
+  )
+);
+
+// Export undo/redo helpers
+export const undo = () => useCompositionStore.temporal.getState().undo();
+export const redo = () => useCompositionStore.temporal.getState().redo();
+export const clearHistory = () => useCompositionStore.temporal.getState().clear();
+
+// Hook to check if undo/redo is available
+export const useCanUndo = () => {
+  const pastStates = useCompositionStore.temporal.getState().pastStates;
+  return pastStates.length > 0;
+};
+export const useCanRedo = () => {
+  const futureStates = useCompositionStore.temporal.getState().futureStates;
+  return futureStates.length > 0;
+};

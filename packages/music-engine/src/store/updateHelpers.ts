@@ -110,9 +110,7 @@ export function updateElementInMeasure(
     measureId,
     (measure) => ({
       ...measure,
-      elements: measure.elements.map((el) =>
-        el.id === elementId ? updater(el) : el
-      ),
+      elements: measure.elements.map((el) => (el.id === elementId ? updater(el) : el)),
     })
   );
 }
