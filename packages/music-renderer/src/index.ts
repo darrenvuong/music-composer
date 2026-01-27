@@ -5,6 +5,9 @@ export {
   type MusicFontAssets,
 } from './fonts/loadFonts';
 
+// Conversion utilities
+export * from './utils';
+
 // Re-export types for convenience
 export type {
   Composition,
