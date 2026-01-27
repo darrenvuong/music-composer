@@ -64,13 +64,16 @@ export function NotationEditor() {
   const updateTimeSignature = useCompositionStore((state) => state.updateTimeSignature);
   const updateKeySignature = useCompositionStore((state) => state.updateKeySignature);
 
-  // Initialize composition if not set
+  // Initialize composition if not set - create with one empty measure
   useEffect(() => {
     if (!composition) {
       const newComposition = createComposition('New Composition', {
         timeSignature: { numerator: 4, denominator: 4 },
         keySignature: { fifths: 0, mode: 'major' },
       });
+      // Add initial empty measure so there's something to render
+      const initialMeasure = createMeasure(1);
+      newComposition.tracks[0].parts[0].voices[0].measures = [initialMeasure];
       setComposition(newComposition);
     }
   }, [composition, setComposition]);

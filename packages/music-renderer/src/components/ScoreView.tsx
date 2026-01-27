@@ -31,33 +31,29 @@ function WebVexFlowScore({
   onDraw: (context: RenderContext) => void;
   renderKey: string;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Store onDraw in ref to avoid dependency issues
-  const onDrawRef = useRef(onDraw);
-  onDrawRef.current = onDraw;
-
-  useEffect(() => {
-    if (!containerRef.current) return;
+  const containerRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
 
     // Clear previous content
-    containerRef.current.innerHTML = '';
+    node.innerHTML = '';
 
     // Create VexFlow renderer
-    const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
+    const renderer = new Renderer(node, Renderer.Backends.SVG);
     renderer.resize(width, height);
 
     // Get context and draw
     const context = renderer.getContext();
     context.setFillStyle('#fff');
     context.fillRect(0, 0, width, height);
-    onDrawRef.current(context);
+    onDraw(context);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, height, renderKey]); // renderKey triggers re-render when composition changes
 
   // Web-specific: render a div that VexFlow will populate
+  // Use key to force remount when renderKey changes
   return (
     <View style={{ width, height }}>
-      <div ref={containerRef} style={{ width, height }} />
+      <div key={renderKey} ref={containerRef} style={{ width, height }} />
     </View>
   );
 }
