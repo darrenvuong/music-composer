@@ -24,12 +24,11 @@ function WebVexFlowScore({
   width,
   height,
   onDraw,
-  renderKey,
 }: {
   width: number;
   height: number;
   onDraw: (context: RenderContext) => void;
-  renderKey: string;
+  onElementPress?: (elementId: string | undefined, className?: string) => void;
 }) {
   const containerRef = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
@@ -47,13 +46,12 @@ function WebVexFlowScore({
     context.fillRect(0, 0, width, height);
     onDraw(context);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, height, renderKey]); // renderKey triggers re-render when composition changes
+  }, [width, height, onDraw]);
 
   // Web-specific: render a div that VexFlow will populate
-  // Use key to force remount when renderKey changes
   return (
     <View style={{ width, height }}>
-      <div key={renderKey} ref={containerRef} style={{ width, height }} />
+      <div ref={containerRef} style={{ width, height }} />
     </View>
   );
 }
@@ -67,7 +65,7 @@ const VexFlowScore = Platform.OS === 'web' ? WebVexFlowScore : (() => {
     return vexflowRN.VexFlowScore || vexflowRN.default;
   } catch {
     // Fallback: empty view (native without vexflow-react-native-svg)
-    return ({ width, height }: { width: number; height: number; renderKey?: string }) => (
+    return ({ width, height }: { width: number; height: number }) => (
       <View style={{ width, height, backgroundColor: '#f0f0f0' }} />
     );
   }
@@ -216,9 +214,11 @@ export function ScoreView({
     });
   }, [composition, measures, measureLayouts, clef, renderMeasure]);
 
-  // Handle element press
-  const handleElementPress = useCallback((elementId: string) => {
-    onElementPress?.(elementId, '');
+  // Handle element press (native version receives more args)
+  const handleElementPress = useCallback((elementId: string | undefined, _className?: string) => {
+    if (elementId) {
+      onElementPress?.(elementId, '');
+    }
   }, [onElementPress]);
 
   if (!composition) {
@@ -231,11 +231,11 @@ export function ScoreView({
     <GestureDetector gesture={gesture}>
       <Animated.View style={[styles.container, { width, height: totalHeight }]}>
         <VexFlowScore
+          key={renderKey}
           width={width}
           height={totalHeight}
           onDraw={handleDraw}
           onElementPress={handleElementPress}
-          renderKey={renderKey}
         />
         <Cursor
           cursor={cursor}
