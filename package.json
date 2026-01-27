@@ -12,11 +12,14 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
   },
   "devDependencies": {
-    "turbo": "latest",
-    "typescript": "^5.0.0",
-    "prettier": "latest",
     "eslint-config-expo": "^7.0.0",
+    "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
-    "eslint-config-prettier": "^9.0.0"
+    "prettier": "latest",
+    "turbo": "latest",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "vexflow": "^5.0.0"
   }
 }
