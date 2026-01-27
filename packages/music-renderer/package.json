@@ -1,0 +1,23 @@
+{
+  "name": "music-renderer",
+  "version": "0.0.1",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint src/",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "types": "workspace:*"
+  },
+  "peerDependencies": {
+    "expo-font": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-svg": "*",
+    "vexflow": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
