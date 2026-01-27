@@ -19,4 +19,17 @@ config.resolver.nodeModulesPaths = [
 // Force Metro to resolve (sub)dependencies only from the monorepo root
 config.resolver.disableHierarchicalLookup = true;
 
+// Force zustand to use CJS version to avoid import.meta.env issues with Hermes
+// The ESM version (middleware.mjs) uses import.meta.env which Hermes doesn't support
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'zustand/middleware') {
+    return {
+      filePath: path.resolve(monorepoRoot, 'node_modules/zustand/middleware.js'),
+      type: 'sourceFile',
+    };
+  }
+  // Fall back to default resolution
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = config;

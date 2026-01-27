@@ -42,8 +42,11 @@ function WebVexFlowScore({
 
     // Get context and draw
     const context = renderer.getContext();
+    // Draw white background
     context.setFillStyle('#fff');
     context.fillRect(0, 0, width, height);
+    // Reset to black for note rendering
+    context.setFillStyle('#000');
     onDraw(context);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, height, onDraw]);
@@ -57,12 +60,13 @@ function WebVexFlowScore({
 }
 
 // Platform-specific VexFlow component
+// For native, we use the VexFlowScore from vexflow-react-native-svg which handles clearing internally
 const VexFlowScore = Platform.OS === 'web' ? WebVexFlowScore : (() => {
-  // Try to load vexflow-react-native-svg for native platforms
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const vexflowRN = require('vexflow-react-native-svg');
-    return vexflowRN.VexFlowScore || vexflowRN.default;
+    // The VexFlowScore component handles its own context management
+    return vexflowRN.VexFlowScore;
   } catch {
     // Fallback: empty view (native without vexflow-react-native-svg)
     return ({ width, height }: { width: number; height: number }) => (
@@ -95,6 +99,10 @@ interface ScoreViewProps {
   /** External cursor actions */
   cursorActions: CursorActions;
 
+  // Playback highlighting
+  /** Element ID to highlight (currently playing note) */
+  highlightedElementId?: string | null;
+
   // Callbacks
   /** Called when user places a note/rest */
   onNotePlacement?: (event: NotePlacementEvent, duration: Duration) => void;
@@ -120,6 +128,7 @@ export function ScoreView({
   inputDisabled = false,
   cursor,
   cursorActions,
+  highlightedElementId,
   onNotePlacement,
   onElementPress,
 }: ScoreViewProps) {
@@ -176,26 +185,18 @@ export function ScoreView({
     return (maxLine + 1) * config.lineSpacing + 50;
   }, [measureLayouts, config.lineSpacing]);
 
-  // Create stable render key that changes when composition content changes
+  // Create stable render key that changes when composition content or highlight changes
   const renderKey = useMemo(() => {
     if (!composition) return 'empty';
     const ts = composition.timeSignature;
     const ks = composition.keySignature;
     const elementCount = measures.reduce((sum, m) => sum + m.elements.length, 0);
-    return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${elementCount}`;
-  }, [composition, measures]);
+    return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${elementCount}-${highlightedElementId ?? 'none'}`;
+  }, [composition, measures, highlightedElementId]);
 
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
-    console.log('handleDraw called:', {
-      hasComposition: !!composition,
-      measureCount: measures.length,
-      layoutCount: measureLayouts.length
-    });
-    if (!composition || measures.length === 0) {
-      console.log('Early return from handleDraw');
-      return;
-    }
+    if (!composition || measures.length === 0) return;
 
     // Clear stave refs before render
     staveRefs.current.clear();
@@ -205,7 +206,6 @@ export function ScoreView({
       const isFirstOnLine = index === 0 || measureLayouts[index - 1].lineIndex !== layout.lineIndex;
       const isFirstMeasure = index === 0;
 
-      console.log('Rendering measure:', { index, measureIndex: layout.measureIndex, x: layout.x, y: layout.y });
       const stave = renderMeasure(context, measure, {
         x: layout.x,
         y: layout.y,
@@ -216,13 +216,13 @@ export function ScoreView({
         showClef: isFirstOnLine,
         showTimeSignature: isFirstMeasure,
         showKeySignature: isFirstMeasure,
+        highlightedElementId,
       });
 
       // Store stave reference for this measure (for pitch calculation)
       staveRefs.current.set(layout.measureIndex, stave);
-      console.log('Stave stored, staveRefs size:', staveRefs.current.size);
     });
-  }, [composition, measures, measureLayouts, clef, renderMeasure]);
+  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId]);
 
   // Handle element press (native version receives more args)
   const handleElementPress = useCallback((elementId: string | undefined, _className?: string) => {

@@ -18,6 +18,7 @@ export interface RenderMeasureOptions {
   showClef?: boolean;
   showTimeSignature?: boolean;
   showKeySignature?: boolean;
+  highlightedElementId?: string | null;
 }
 
 export interface UseVexFlowRendererResult {
@@ -55,6 +56,7 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
       showClef = true,
       showTimeSignature = false,
       showKeySignature = false,
+      highlightedElementId,
     } = options;
 
     // Create stave (staff lines)
@@ -82,7 +84,7 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
     if (measure.elements.length > 0 && timeSignature) {
       try {
         // Convert measure to voice
-        const voice = measureToVoice(measure, timeSignature, clef);
+        const voice = measureToVoice(measure, timeSignature, clef, highlightedElementId);
 
         // Apply key signature accidentals if set
         if (keySignature) {

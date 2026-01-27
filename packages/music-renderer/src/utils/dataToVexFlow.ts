@@ -78,6 +78,9 @@ function accidentalToVexFlow(accidental: AccidentalType): string {
   }
 }
 
+// Highlight color for currently playing notes
+const HIGHLIGHT_COLOR = '#2196F3';
+
 /**
  * Convert a single NoteElement to a VexFlow StaveNote.
  * Handles Note, Rest, and Chord types via discriminated union.
@@ -85,7 +88,8 @@ function accidentalToVexFlow(accidental: AccidentalType): string {
 export function noteElementToStaveNote(
   element: NoteElement,
   clef: 'treble' | 'bass' = 'treble',
-  isDotted = false
+  isDotted = false,
+  isHighlighted = false
 ): StaveNote {
   const duration = durationToVexFlow(element.duration, isDotted);
 
@@ -105,17 +109,28 @@ export function noteElementToStaveNote(
         staveNote.addModifier(new Accidental(accType), 0);
       }
 
+      // Apply highlight styling
+      if (isHighlighted) {
+        staveNote.setStyle({ fillStyle: HIGHLIGHT_COLOR, strokeStyle: HIGHLIGHT_COLOR });
+      }
+
       return staveNote;
     }
 
     case 'rest': {
       // Rest uses 'r' suffix and standard rest position
       const restDuration = duration + 'r';
-      return new StaveNote({
+      const staveNote = new StaveNote({
         keys: [clef === 'treble' ? 'b/4' : 'd/3'], // Standard rest position
         duration: restDuration,
         clef,
       });
+
+      if (isHighlighted) {
+        staveNote.setStyle({ fillStyle: HIGHLIGHT_COLOR, strokeStyle: HIGHLIGHT_COLOR });
+      }
+
+      return staveNote;
     }
 
     case 'chord': {
@@ -135,6 +150,10 @@ export function noteElementToStaveNote(
         }
       });
 
+      if (isHighlighted) {
+        staveNote.setStyle({ fillStyle: HIGHLIGHT_COLOR, strokeStyle: HIGHLIGHT_COLOR });
+      }
+
       return staveNote;
     }
   }
@@ -142,22 +161,28 @@ export function noteElementToStaveNote(
 
 /**
  * Convert a Measure to a VexFlow Voice with StaveNotes.
+ * Uses SOFT mode to allow incomplete measures during editing.
  */
 export function measureToVoice(
   measure: Measure,
   timeSignature: TimeSignature,
-  clef: 'treble' | 'bass' = 'treble'
+  clef: 'treble' | 'bass' = 'treble',
+  highlightedElementId?: string | null
 ): Voice {
   const voice = new Voice({
     numBeats: timeSignature.numerator,
     beatValue: timeSignature.denominator,
   });
 
+  // Use SOFT mode to allow incomplete voices during editing
+  // This prevents "IncompleteVoice" errors when measure has fewer than full beats
+  voice.setMode(Voice.Mode.SOFT);
+
   // Convert each element to StaveNote
   // Note: Tuplets need special handling (deferred for basic editing)
   const staveNotes = measure.elements
     .filter((el): el is NoteElement => el.type !== 'tuplet')
-    .map(el => noteElementToStaveNote(el, clef));
+    .map(el => noteElementToStaveNote(el, clef, false, el.id === highlightedElementId));
 
   voice.addTickables(staveNotes);
   return voice;
