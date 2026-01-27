@@ -20,23 +20,20 @@ export interface TouchToPitchResult {
  * Convert touch Y coordinate to pitch on staff.
  * Uses VexFlow stave methods for accurate line mapping.
  *
- * @param touchY - Y coordinate of touch relative to stave container
- * @param stave - VexFlow Stave instance
- * @param staveY - Y offset of stave container
+ * @param touchY - Absolute Y coordinate of touch in context coordinate system
+ * @param stave - VexFlow Stave instance (knows its own position)
+ * @param _staveY - Unused, kept for API compatibility
  * @param clef - 'treble' or 'bass'
  */
 export function touchYToPitch(
   touchY: number,
   stave: Stave,
-  staveY: number,
+  _staveY: number,
   clef: 'treble' | 'bass' = 'treble'
 ): TouchToPitchResult {
-  // Adjust touch Y relative to stave coordinate system
-  const relativeY = touchY - staveY;
-
-  // Get line number from Y coordinate
-  // VexFlow's getLineForY converts Y to line number
-  const rawLine = stave.getLineForY(relativeY);
+  // VexFlow's getLineForY expects absolute Y and knows the stave's position
+  // No need to adjust - just pass touchY directly
+  const rawLine = stave.getLineForY(touchY);
 
   // Snap to nearest line or space (0.5 increments)
   // Lines: 0, 1, 2, 3, 4 (top to bottom)
@@ -47,7 +44,8 @@ export function touchYToPitch(
   const pitch = lineToPitch(line, clef);
 
   // Calculate snapped Y for visual feedback
-  const snapY = stave.getYForLine(line) + staveY;
+  // getYForLine returns absolute Y in context coordinate system
+  const snapY = stave.getYForLine(line);
 
   return { line, pitch, snapY };
 }

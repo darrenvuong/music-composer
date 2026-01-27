@@ -259,6 +259,13 @@ export const undo = () => useCompositionStore.temporal.getState().undo();
 export const redo = () => useCompositionStore.temporal.getState().redo();
 export const clearHistory = () => useCompositionStore.temporal.getState().clear();
 
+// Clear persisted storage (useful for resetting corrupted state)
+export const clearPersistedStorage = async () => {
+  await storage.removeItem('composition-storage');
+  useCompositionStore.setState({ composition: null, isHydrated: false });
+  clearHistory();
+};
+
 // Hook to check if undo/redo is available
 export const useCanUndo = () => {
   const pastStates = useCompositionStore.temporal.getState().pastStates;

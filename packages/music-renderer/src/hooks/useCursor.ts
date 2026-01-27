@@ -103,13 +103,14 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
         const newMeasureIndex = prev.measureIndex + 1;
 
         // Check if we need a new measure - signal via state, not direct call
-        if (newMeasureIndex >= measureCount) {
+        if (newMeasureIndex >= measureCount && autoCreateMeasure) {
           // Signal that we need a new measure (will be handled by useEffect)
           setTimeout(() => setNeedsNewMeasure(true), 0);
-          // Stay at end of current measure for now
-          return prev;
+          // Advance cursor anyway - the note handler will create the measure
         }
 
+        // Always advance to new measure (even if it doesn't exist yet)
+        // handleNotePlacement in NotationEditor handles creating missing measures
         return {
           ...prev,
           measureIndex: newMeasureIndex,
@@ -129,7 +130,7 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
         },
       };
     });
-  }, [measureDuration, measureCount]);
+  }, [measureDuration, measureCount, autoCreateMeasure]);
 
   /**
    * Set cursor to specific position.
