@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 3 of 10 (Basic Notation Editing)
-Plan: 4 of 9 in current phase
+Plan: 5 of 9 in current phase
 Status: In progress
-Last activity: 2026-01-27 — Completed 03-04-PLAN.md (VexFlow Rendering Components)
+Last activity: 2026-01-27 — Completed 03-05-PLAN.md (Cursor System)
 
-Progress: [████░░░░░░] 36%
+Progress: [████░░░░░░] 40%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: 3.6 min
-- Total execution time: 0.55 hours
+- Total execution time: 0.60 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [████░░░░░░] 36%
 |-------|-------|-------|----------|
 | 01-project-foundation-setup | 1 | 7min | 7min |
 | 02-music-data-model-state | 4 | 16min | 4min |
-| 03-basic-notation-editing | 4 | 11min | 2.75min |
+| 03-basic-notation-editing | 5 | 14min | 2.8min |
 
 **Recent Trend:**
-- Last 5 plans: 02-04 (6min), 03-01 (3min), 03-02 (3min), 03-03 (3min), 03-04 (2min)
+- Last 5 plans: 03-01 (3min), 03-02 (3min), 03-03 (3min), 03-04 (2min), 03-05 (3min)
 - Trend: Consistent velocity
 
 *Updated after each plan completion*
@@ -79,6 +79,9 @@ Recent decisions affecting current work:
 - Dynamic require for vexflow-react-native-svg with View fallback for web
 - First track/part/voice simplified data path for basic editing
 - showClef on first measure of each line, time/key sig on first measure only
+- Cursor beatPosition as Duration fraction for sub-beat precision
+- Spring animation (damping 20, stiffness 300) for cursor X movement
+- Content offset 70px first on line, 10px otherwise for cursor positioning
 
 ### Pending Todos
 
@@ -91,5 +94,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-27
-Stopped at: Completed 03-04-PLAN.md
+Stopped at: Completed 03-05-PLAN.md
 Resume file: None
