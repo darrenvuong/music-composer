@@ -1,21 +1,36 @@
-import type { Note, Pitch, Duration } from 'types';
+// Duration utilities
+export * from './duration';
 
-/**
- * Helper to create a Note with proper types.
- * This is a placeholder that will be expanded with full music engine functionality.
- */
-export function createNote(
-  id: string,
-  pitch: Pitch,
-  duration: Duration
-): Note {
-  return {
-    type: 'note',
-    id,
-    pitch,
-    duration,
-  };
-}
+// Validation
+export * from './validation';
 
-// Placeholder - will be expanded in Phase 2 (Music Data Model)
-export const VERSION = '0.0.1';
+// Factory functions
+export * from './factories';
+
+// State management
+export * from './store';
+
+// Hooks
+export { useAutosave } from './hooks/useAutosave';
+export type { AutosaveCallbacks } from './hooks/useAutosave';
+
+// Re-export types for convenience
+export type {
+  Duration,
+  Note,
+  Rest,
+  Chord,
+  Tuplet,
+  Measure,
+  Voice,
+  Part,
+  Track,
+  Composition,
+  Pitch,
+  Accidental,
+  TimeSignature,
+  KeySignature,
+  TupletRatio,
+  NoteElement,
+  MeasureElement,
+} from 'types';
