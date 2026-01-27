@@ -5,6 +5,13 @@ export {
   type MusicFontAssets,
 } from './fonts/loadFonts';
 
+// Components
+export { ScoreView, MeasureView } from './components';
+
+// Hooks
+export { useVexFlowRenderer } from './hooks';
+export type { RenderMeasureOptions, UseVexFlowRendererResult } from './hooks';
+
 // Conversion utilities
 export * from './utils';
 
