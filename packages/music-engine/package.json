@@ -8,7 +8,11 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "types": "workspace:*"
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "fraction.js": "^5.3.4",
+    "types": "workspace:*",
+    "zundo": "^2.3.0",
+    "zustand": "^5.0.10"
   },
   "devDependencies": {
     "typescript": "^5.0.0"
