@@ -9,8 +9,14 @@ export {
 export { ScoreView, MeasureView } from './components';
 
 // Hooks
-export { useVexFlowRenderer } from './hooks';
-export type { RenderMeasureOptions, UseVexFlowRendererResult } from './hooks';
+export { useVexFlowRenderer, useCursor, getCursorXFraction } from './hooks';
+export type {
+  RenderMeasureOptions,
+  UseVexFlowRendererResult,
+  CursorState,
+  CursorActions,
+  NotePlacementEvent,
+} from './hooks';
 
 // Conversion utilities
 export * from './utils';

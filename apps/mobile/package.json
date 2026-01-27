@@ -18,6 +18,7 @@
     "expo": "~52.0.0",
     "expo-font": "~13.0.0",
     "expo-status-bar": "~2.0.0",
+    "music-engine": "workspace:*",
     "music-renderer": "workspace:*",
     "react": "18.3.1",
     "react-dom": "18.3.1",
