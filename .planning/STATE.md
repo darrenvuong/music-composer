@@ -5,33 +5,34 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 1 - Project Foundation & Setup
+**Current focus:** Phase 2 - Music Data Model & State
 
 ## Current Position
 
-Phase: 1 of 10 (Project Foundation & Setup)
-Plan: 1 of 1 in current phase
-Status: Phase verified
-Last activity: 2026-01-26 — Phase 1 verified, ready for Phase 2
+Phase: 2 of 10 (Music Data Model & State)
+Plan: 1 of 4 in current phase
+Status: In progress
+Last activity: 2026-01-27 — Completed 02-01-PLAN.md (Music Type Definitions)
 
-Progress: [█░░░░░░░░░] 10%
+Progress: [██░░░░░░░░] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 7 min
-- Total execution time: 0.1 hours
+- Total plans completed: 2
+- Average duration: 5 min
+- Total execution time: 0.17 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-project-foundation-setup | 1 | 7min | 7min |
+| 02-music-data-model-state | 1 | 3min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (7min)
-- Trend: First plan complete
+- Last 5 plans: 01-01 (7min), 02-01 (3min)
+- Trend: Improving velocity
 
 *Updated after each plan completion*
 
@@ -54,6 +55,11 @@ Recent decisions affecting current work:
 - Hoisted node_modules for React Native compatibility (node-linker=hoisted)
 - Workspace protocol for cross-package dependencies (workspace:*)
 
+**From Phase 02 execution:**
+- Duration as numerator/denominator fraction (handles tuplets, JSON-serializable)
+- Discriminated unions with `type` property for Note/Rest/Chord/Tuplet
+- schemaVersion: number in Composition from day 1 for migrations
+
 ### Pending Todos
 
 None yet.
@@ -64,6 +70,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-01-26
-Stopped at: Phase 1 verified and complete
-Resume file: None - Ready to plan Phase 2
+Last session: 2026-01-27
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None - Ready for 02-02-PLAN.md
