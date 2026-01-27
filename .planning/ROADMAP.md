@@ -48,10 +48,13 @@ Plans:
   2. State management handles composition state with immutable updates and undo/redo history
   3. Data model can be serialized to JSON and persisted to local storage
   4. Unit tests validate data model operations and state transitions
-**Plans**: TBD
+**Plans**: 4 plans
 
 Plans:
-- [ ] 02-01: TBD during phase planning
+- [ ] 02-01-PLAN.md — Core TypeScript types for music representation (Note, Rest, Chord, Measure, Composition hierarchy)
+- [ ] 02-02-PLAN.md — Music engine logic (duration arithmetic with Fraction.js, measure validation, factory functions)
+- [ ] 02-03-PLAN.md — Zustand state store with zundo undo/redo and cross-platform persistence
+- [ ] 02-04-PLAN.md — Unit tests for duration, validation, store, and factories
 
 ### Phase 3: Basic Notation Editing
 **Goal**: Users can create and edit basic sheet music with traditional notation
@@ -182,7 +185,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
-| 2. Music Data Model & State | 0/TBD | Not started | - |
+| 2. Music Data Model & State | 0/4 | Not started | - |
 | 3. Basic Notation Editing | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
