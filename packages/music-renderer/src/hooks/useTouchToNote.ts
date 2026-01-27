@@ -120,10 +120,12 @@ export function useTouchToNote(options: UseTouchToNoteOptions): UseTouchToNoteRe
    * Handle note placement from tap or pan end.
    */
   const handlePlacement = useCallback((touchX: number, touchY: number) => {
+    console.log('handlePlacement called:', { touchX, touchY, disabled });
     if (disabled) return;
 
     // Find which measure was tapped
     const tappedMeasure = findTappedMeasure(touchX, touchY);
+    console.log('Tapped measure:', tappedMeasure, 'staveRefs count:', staveRefs.current.size);
 
     if (isRestMode) {
       // Rest mode: place rest at cursor position (pitch doesn't matter)

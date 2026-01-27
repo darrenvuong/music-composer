@@ -128,12 +128,17 @@ export function NotationEditor() {
 
   // Handle note placement from ScoreView
   const handleNotePlacement = useCallback((event: NotePlacementEvent, duration: Duration) => {
-    if (!composition) return;
+    console.log('handleNotePlacement called:', { event, duration });
+    if (!composition) {
+      console.log('No composition!');
+      return;
+    }
 
     // Get first track/part/voice IDs
     const track = composition.tracks[0];
     const part = track?.parts[0];
     const voice = part?.voices[0];
+    console.log('Track/Part/Voice:', { track: !!track, part: !!part, voice: !!voice });
 
     if (!track || !part || !voice) {
       console.warn('Cannot place note: missing hierarchy');

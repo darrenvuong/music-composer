@@ -187,7 +187,15 @@ export function ScoreView({
 
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
-    if (!composition || measures.length === 0) return;
+    console.log('handleDraw called:', {
+      hasComposition: !!composition,
+      measureCount: measures.length,
+      layoutCount: measureLayouts.length
+    });
+    if (!composition || measures.length === 0) {
+      console.log('Early return from handleDraw');
+      return;
+    }
 
     // Clear stave refs before render
     staveRefs.current.clear();
@@ -197,6 +205,7 @@ export function ScoreView({
       const isFirstOnLine = index === 0 || measureLayouts[index - 1].lineIndex !== layout.lineIndex;
       const isFirstMeasure = index === 0;
 
+      console.log('Rendering measure:', { index, measureIndex: layout.measureIndex, x: layout.x, y: layout.y });
       const stave = renderMeasure(context, measure, {
         x: layout.x,
         y: layout.y,
@@ -211,6 +220,7 @@ export function ScoreView({
 
       // Store stave reference for this measure (for pitch calculation)
       staveRefs.current.set(layout.measureIndex, stave);
+      console.log('Stave stored, staveRefs size:', staveRefs.current.size);
     });
   }, [composition, measures, measureLayouts, clef, renderMeasure]);
 
