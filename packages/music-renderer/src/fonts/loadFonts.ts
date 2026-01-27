@@ -1,6 +1,19 @@
 import * as Font from 'expo-font';
+import { Platform } from 'react-native';
 
 let fontsLoaded = false;
+
+// Try to import text measurement initializer for native platforms
+let initializeTextMeasurement: (() => void) | null = null;
+if (Platform.OS !== 'web') {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const vexflowRN = require('vexflow-react-native-svg');
+    initializeTextMeasurement = vexflowRN.initializeTextMeasurement;
+  } catch {
+    // Package not available
+  }
+}
 
 /**
  * Font assets to load for VexFlow rendering.
@@ -35,6 +48,11 @@ export async function loadMusicFonts(assets: MusicFontAssets): Promise<void> {
     Bravura: assets.Bravura,
     Academico: assets.Academico,
   });
+
+  // Initialize text measurement for vexflow-react-native-svg on native platforms
+  if (initializeTextMeasurement) {
+    initializeTextMeasurement();
+  }
 
   fontsLoaded = true;
 }
