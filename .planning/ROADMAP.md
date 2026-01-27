@@ -13,7 +13,7 @@ This roadmap delivers a cross-platform music composition app that transforms any
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
-- [ ] **Phase 2: Music Data Model & State** - Core data structures and state management
+- [x] **Phase 2: Music Data Model & State** - Core data structures and state management
 - [ ] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
 - [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
@@ -51,10 +51,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Core TypeScript types for music representation (Note, Rest, Chord, Measure, Composition hierarchy)
-- [ ] 02-02-PLAN.md — Music engine logic (duration arithmetic with Fraction.js, measure validation, factory functions)
-- [ ] 02-03-PLAN.md — Zustand state store with zundo undo/redo and cross-platform persistence
-- [ ] 02-04-PLAN.md — Unit tests for duration, validation, store, and factories
+- [x] 02-01-PLAN.md — Core TypeScript types for music representation (Note, Rest, Chord, Measure, Composition hierarchy)
+- [x] 02-02-PLAN.md — Music engine logic (duration arithmetic with Fraction.js, measure validation, factory functions)
+- [x] 02-03-PLAN.md — Zustand state store with zundo undo/redo and cross-platform persistence
+- [x] 02-04-PLAN.md — Unit tests for duration, validation, store, and factories
 
 ### Phase 3: Basic Notation Editing
 **Goal**: Users can create and edit basic sheet music with traditional notation
@@ -185,7 +185,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
-| 2. Music Data Model & State | 0/4 | Not started | - |
+| 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
 | 3. Basic Notation Editing | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
