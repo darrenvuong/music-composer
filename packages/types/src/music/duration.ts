@@ -1,3 +1,5 @@
+import type { NoteElement } from './note';
+
 /**
  * Duration representation as a fraction (numerator/denominator).
  * JSON-serializable - no class instances.
@@ -25,10 +27,6 @@ export interface TupletRatio {
   actual: number;
   normal: number;
 }
-
-// Forward declaration - NoteElement is defined in note.ts
-// This import will be added when note.ts is created
-import type { NoteElement } from './note';
 
 /**
  * Tuplet container that groups notes played in a modified time ratio.

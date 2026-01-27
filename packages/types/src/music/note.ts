@@ -14,12 +14,7 @@ export interface Pitch {
 /**
  * Accidental display types for notation rendering.
  */
-export type Accidental =
-  | 'sharp'
-  | 'flat'
-  | 'natural'
-  | 'double-sharp'
-  | 'double-flat';
+export type Accidental = 'sharp' | 'flat' | 'natural' | 'double-sharp' | 'double-flat';
 
 /**
  * Base properties shared by all note-like elements (notes, rests, chords).
@@ -57,10 +52,7 @@ export interface Rest extends BaseNoteElement {
  */
 export interface Chord extends BaseNoteElement {
   type: 'chord';
-  notes: Array<{
-    pitch: Pitch;
-    accidental?: Accidental;
-  }>;
+  notes: { pitch: Pitch; accidental?: Accidental }[];
 }
 
 /**

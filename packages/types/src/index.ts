@@ -1,9 +1,7 @@
-// Placeholder types - will be expanded in Phase 2
-export interface Note {
-  pitch: string;
-  duration: number;
-}
+// Music notation types (Phase 2)
+export * from './music';
 
+// Application types
 export interface User {
   id: string;
   email: string;
