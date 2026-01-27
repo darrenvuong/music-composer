@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { Duration, TimeSignature } from 'types';
 import Fraction from 'fraction.js';
 
@@ -65,6 +65,21 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
     isVisible: true,
   });
 
+  // Track if we need a new measure (to call callback outside setState)
+  const [needsNewMeasure, setNeedsNewMeasure] = useState(false);
+
+  // Store callback in ref to avoid dependency issues
+  const onNeedNewMeasureRef = useRef(onNeedNewMeasure);
+  onNeedNewMeasureRef.current = onNeedNewMeasure;
+
+  // Call onNeedNewMeasure outside of setState via useEffect
+  useEffect(() => {
+    if (needsNewMeasure && autoCreateMeasure && onNeedNewMeasureRef.current) {
+      onNeedNewMeasureRef.current();
+      setNeedsNewMeasure(false);
+    }
+  }, [needsNewMeasure, autoCreateMeasure]);
+
   // Measure duration as Fraction
   const measureDuration = useMemo(
     () => new Fraction(timeSignature.numerator, timeSignature.denominator),
@@ -87,15 +102,12 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
         const overflow = newBeat.sub(measureDuration);
         const newMeasureIndex = prev.measureIndex + 1;
 
-        // Check if we need a new measure
+        // Check if we need a new measure - signal via state, not direct call
         if (newMeasureIndex >= measureCount) {
-          if (autoCreateMeasure && onNeedNewMeasure) {
-            onNeedNewMeasure();
-          }
-          // If can't create new measure, stay at end of current
-          if (newMeasureIndex >= measureCount) {
-            return prev;
-          }
+          // Signal that we need a new measure (will be handled by useEffect)
+          setTimeout(() => setNeedsNewMeasure(true), 0);
+          // Stay at end of current measure for now
+          return prev;
         }
 
         return {
@@ -117,7 +129,7 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
         },
       };
     });
-  }, [measureDuration, measureCount, autoCreateMeasure, onNeedNewMeasure]);
+  }, [measureDuration, measureCount]);
 
   /**
    * Set cursor to specific position.
@@ -148,9 +160,8 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
     setCursor((prev) => {
       const newIndex = prev.measureIndex + 1;
       if (newIndex >= measureCount) {
-        if (autoCreateMeasure && onNeedNewMeasure) {
-          onNeedNewMeasure();
-        }
+        // Signal that we need a new measure (will be handled by useEffect)
+        setTimeout(() => setNeedsNewMeasure(true), 0);
         return prev;
       }
       return {
@@ -159,7 +170,7 @@ export function useCursor(options: UseCursorOptions): [CursorState, CursorAction
         beatPosition: { numerator: 0, denominator: 1 },
       };
     });
-  }, [measureCount, autoCreateMeasure, onNeedNewMeasure]);
+  }, [measureCount]);
 
   /**
    * Move to previous measure.
