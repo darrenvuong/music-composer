@@ -10,29 +10,29 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 2 of 10 (Music Data Model & State)
-Plan: 1 of 4 in current phase
+Plan: 2 of 4 in current phase
 Status: In progress
-Last activity: 2026-01-27 — Completed 02-01-PLAN.md (Music Type Definitions)
+Last activity: 2026-01-27 — Completed 02-02-PLAN.md (Music Engine Logic)
 
-Progress: [██░░░░░░░░] 20%
+Progress: [███░░░░░░░] 30%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 5 min
-- Total execution time: 0.17 hours
+- Total plans completed: 3
+- Average duration: 4.3 min
+- Total execution time: 0.22 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-project-foundation-setup | 1 | 7min | 7min |
-| 02-music-data-model-state | 1 | 3min | 3min |
+| 02-music-data-model-state | 2 | 6min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (7min), 02-01 (3min)
-- Trend: Improving velocity
+- Last 5 plans: 01-01 (7min), 02-01 (3min), 02-02 (3min)
+- Trend: Consistent velocity
 
 *Updated after each plan completion*
 
@@ -59,6 +59,9 @@ Recent decisions affecting current work:
 - Duration as numerator/denominator fraction (handles tuplets, JSON-serializable)
 - Discriminated unions with `type` property for Note/Rest/Chord/Tuplet
 - schemaVersion: number in Composition from day 1 for migrations
+- Fraction.js bigint-to-number conversion for JSON serialization
+- Tuplet effective duration = written * (normal/actual) for ratio handling
+- Factory ID generation: timestamp + counter pattern (sufficient for dev)
 
 ### Pending Todos
 
@@ -71,5 +74,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-27
-Stopped at: Completed 02-01-PLAN.md
-Resume file: None - Ready for 02-02-PLAN.md
+Stopped at: Completed 02-02-PLAN.md
+Resume file: None - Ready for 02-03-PLAN.md or 02-04-PLAN.md (Wave 2 parallel)
