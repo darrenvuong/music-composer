@@ -1,4 +1,4 @@
-import { StaveNote, Voice, Accidental } from 'vexflow';
+import { StaveNote, Voice, Accidental, Articulation, Annotation, Dot } from 'vexflow';
 import type {
   NoteElement,
   Note,
@@ -9,6 +9,8 @@ import type {
   TimeSignature,
   Pitch,
   Accidental as AccidentalType,
+  ArticulationType,
+  Dynamic,
 } from 'types';
 
 /**
@@ -82,6 +84,53 @@ function accidentalToVexFlow(accidental: AccidentalType): string {
 const HIGHLIGHT_COLOR = '#2196F3';
 
 /**
+ * Check if a duration is dotted (numerator === 3).
+ * Dotted durations: 3/2 (dotted whole), 3/4 (dotted half), 3/8 (dotted quarter), etc.
+ */
+function isDottedDuration(duration: Duration): boolean {
+  return duration.numerator === 3;
+}
+
+/**
+ * Map ArticulationType to VexFlow articulation code.
+ * See VexFlow articulationCodes in tables.ts
+ */
+function articulationToVexFlow(art: ArticulationType): string {
+  switch (art) {
+    case 'staccato': return 'a.';
+    case 'staccatissimo': return 'av';
+    case 'accent': return 'a>';
+    case 'tenuto': return 'a-';
+    case 'marcato': return 'a^';
+    case 'fermata': return 'a@a';
+  }
+}
+
+/**
+ * Add articulation modifiers to a StaveNote.
+ */
+function addArticulations(staveNote: StaveNote, articulations: ArticulationType[] | undefined): void {
+  if (!articulations || articulations.length === 0) return;
+
+  for (const art of articulations) {
+    const vexCode = articulationToVexFlow(art);
+    const articulation = new Articulation(vexCode);
+    staveNote.addModifier(articulation, 0);
+  }
+}
+
+/**
+ * Add dynamic annotation to a StaveNote.
+ */
+function addDynamic(staveNote: StaveNote, dynamic: Dynamic | undefined): void {
+  if (!dynamic) return;
+
+  const annotation = new Annotation(dynamic);
+  annotation.setVerticalJustification(Annotation.VerticalJustify.BOTTOM);
+  staveNote.addModifier(annotation, 0);
+}
+
+/**
  * Convert a single NoteElement to a VexFlow StaveNote.
  * Handles Note, Rest, and Chord types via discriminated union.
  */
@@ -103,11 +152,20 @@ export function noteElementToStaveNote(
         clef,
       });
 
+      // Add dot if duration is dotted (numerator === 3)
+      if (isDottedDuration(element.duration)) {
+        staveNote.addModifier(new Dot(), 0);
+      }
+
       // Add explicit accidental if specified
       if (note.accidental) {
         const accType = accidentalToVexFlow(note.accidental);
         staveNote.addModifier(new Accidental(accType), 0);
       }
+
+      // Add articulations and dynamics
+      addArticulations(staveNote, note.articulations);
+      addDynamic(staveNote, note.dynamic);
 
       // Apply highlight styling
       if (isHighlighted) {
@@ -120,11 +178,20 @@ export function noteElementToStaveNote(
     case 'rest': {
       // Rest uses 'r' suffix and standard rest position
       const restDuration = duration + 'r';
+      const rest = element as Rest;
       const staveNote = new StaveNote({
         keys: [clef === 'treble' ? 'b/4' : 'd/3'], // Standard rest position
         duration: restDuration,
         clef,
       });
+
+      // Add dot if duration is dotted
+      if (isDottedDuration(element.duration)) {
+        staveNote.addModifier(new Dot(), 0);
+      }
+
+      // Dynamics can appear on rests
+      addDynamic(staveNote, rest.dynamic);
 
       if (isHighlighted) {
         staveNote.setStyle({ fillStyle: HIGHLIGHT_COLOR, strokeStyle: HIGHLIGHT_COLOR });
@@ -142,6 +209,11 @@ export function noteElementToStaveNote(
         clef,
       });
 
+      // Add dot if duration is dotted
+      if (isDottedDuration(element.duration)) {
+        staveNote.addModifier(new Dot(), 0);
+      }
+
       // Add accidentals for each note in chord
       chord.notes.forEach((n, index) => {
         if (n.accidental) {
@@ -149,6 +221,10 @@ export function noteElementToStaveNote(
           staveNote.addModifier(new Accidental(accType), index);
         }
       });
+
+      // Add articulations and dynamics
+      addArticulations(staveNote, chord.articulations);
+      addDynamic(staveNote, chord.dynamic);
 
       if (isHighlighted) {
         staveNote.setStyle({ fillStyle: HIGHLIGHT_COLOR, strokeStyle: HIGHLIGHT_COLOR });
