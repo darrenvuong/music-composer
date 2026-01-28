@@ -5,7 +5,7 @@
  * On web, Metro automatically uses notePlayer.web.ts instead.
  */
 
-import type { Pitch, Duration } from 'types';
+import type { Pitch, Duration, PedalEvent } from 'types';
 
 let isInitialized = false;
 
@@ -104,6 +104,7 @@ export interface ScheduledNote {
   duration: Duration;
   startTime: number;
   id?: string;
+  velocity?: number; // MIDI velocity 0-127
 }
 
 /**
@@ -113,6 +114,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: {
     tempo?: number;
+    pedalEvents?: PedalEvent[];
     onComplete?: () => void;
     onNoteStart?: (noteId: string | undefined, index: number) => void;
   } = {}

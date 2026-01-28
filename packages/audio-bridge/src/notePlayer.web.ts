@@ -3,7 +3,7 @@
  * Loads real piano samples from a CDN for authentic sound.
  */
 
-import type { Pitch, Duration } from 'types';
+import type { Pitch, Duration, PedalEvent } from 'types';
 import * as Soundfont from 'soundfont-player';
 import type { Player } from 'soundfont-player';
 
@@ -175,6 +175,34 @@ export interface ScheduledNote {
   duration: Duration;
   startTime: number; // in seconds from beginning
   id?: string; // optional element ID for tracking
+  velocity?: number; // MIDI velocity 0-127
+}
+
+/**
+ * Find sustain pedal event covering a given time, returning the release time.
+ * Returns null if no sustain pedal is active at that time.
+ */
+function findSustainPedalRelease(
+  noteStartTime: number,
+  pedalEvents: PedalEvent[] | undefined,
+  tempo: number
+): number | null {
+  if (!pedalEvents) return null;
+
+  const quarterNoteSecs = 60 / tempo;
+
+  for (const event of pedalEvents) {
+    if (event.pedalType !== 'sustain') continue;
+
+    const pedalStartSecs = event.startBeat * quarterNoteSecs;
+    const pedalEndSecs = event.endBeat * quarterNoteSecs;
+
+    if (noteStartTime >= pedalStartSecs && noteStartTime < pedalEndSecs) {
+      return pedalEndSecs;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -184,11 +212,12 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: {
     tempo?: number;
+    pedalEvents?: PedalEvent[];
     onComplete?: () => void;
     onNoteStart?: (noteId: string | undefined, index: number) => void;
   } = {}
 ): Promise<void> {
-  const { tempo = 120, onComplete, onNoteStart } = options;
+  const { tempo = 120, pedalEvents, onComplete, onNoteStart } = options;
 
   if (!piano || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -211,22 +240,54 @@ export async function playComposition(
   isPlaying = true;
   playbackTimeoutIds = [];
 
-  console.log(`[audio-bridge] Playing ${notes.length} notes at ${tempo} BPM`);
+  // Sort notes by start time
+  const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
 
-  // Schedule each note
+  // Calculate max end time
   let maxEndTime = 0;
-  notes.forEach((note, index) => {
-    const durationSecs = durationToSeconds(note.duration, tempo);
+  sortedNotes.forEach(note => {
+    let durationSecs = durationToSeconds(note.duration, tempo);
+    const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
+    if (pedalRelease !== null) {
+      const extendedDuration = pedalRelease - note.startTime;
+      if (extendedDuration > durationSecs) {
+        durationSecs = extendedDuration;
+      }
+    }
     const endTime = note.startTime + durationSecs;
     if (endTime > maxEndTime) maxEndTime = endTime;
+  });
 
-    // Schedule note with setTimeout (simple approach for POC)
+  // Schedule each note with setTimeout
+  sortedNotes.forEach((note, index) => {
     const timeoutId = setTimeout(() => {
-      if (isPlaying) {
-        // Notify which note is starting
-        onNoteStart?.(note.id, index);
-        playNote(note.pitch, note.duration, { tempo });
+      if (!isPlaying || !piano || !audioContext) return;
+
+      let durationSecs = durationToSeconds(note.duration, tempo);
+      const midi = pitchToMidi(note.pitch);
+
+      // Extend duration if sustain pedal is active
+      const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
+      if (pedalRelease !== null) {
+        const extendedDuration = pedalRelease - note.startTime;
+        if (extendedDuration > durationSecs) {
+          durationSecs = extendedDuration;
+        }
       }
+
+      const velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+
+      // Play at current audio time
+      piano.play(midi.toString(), audioContext.currentTime, {
+        gain: velocity,
+        duration: durationSecs,
+      });
+
+      // Notify for highlighting
+      if (onNoteStart) {
+        onNoteStart(note.id, index);
+      }
+
     }, note.startTime * 1000);
 
     playbackTimeoutIds.push(timeoutId);
@@ -238,7 +299,7 @@ export async function playComposition(
       isPlaying = false;
       playbackTimeoutIds = [];
       onComplete();
-    }, maxEndTime * 1000 + 100); // Small buffer after last note
+    }, maxEndTime * 1000 + 100);
 
     playbackTimeoutIds.push(completionId);
   }

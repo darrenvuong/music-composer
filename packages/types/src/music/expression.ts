@@ -1,0 +1,82 @@
+import type { Duration } from './duration';
+import type { Dynamic } from './note';
+
+/**
+ * Position in the composition measured in beats from the start.
+ * Uses Duration for sub-beat precision (e.g., beat 2.5 = { numerator: 5, denominator: 2 })
+ */
+export interface BeatPosition {
+  /** Measure number (0-indexed) */
+  measure: number;
+  /** Beat within measure as a fraction */
+  beat: Duration;
+}
+
+/**
+ * Pedal types for piano expression.
+ */
+export type PedalType = 'sustain' | 'sostenuto' | 'soft';
+
+/**
+ * A pedal marking indicating when to press/release a pedal.
+ * Rendered as "Ped." and "*" or bracket lines.
+ */
+export interface PedalEvent {
+  type: 'pedal';
+  /** Which pedal */
+  pedalType: PedalType;
+  /** When pedal is pressed (absolute beat position from start) */
+  startBeat: number;
+  /** When pedal is released */
+  endBeat: number;
+}
+
+/**
+ * Tempo change types.
+ */
+export type TempoChangeType =
+  | 'immediate'     // Instant tempo change
+  | 'ritardando'    // Gradual slowdown (rit.)
+  | 'accelerando'   // Gradual speedup (accel.)
+  | 'fermata';      // Pause/hold
+
+/**
+ * A tempo change event.
+ */
+export interface TempoEvent {
+  type: 'tempo';
+  /** Type of tempo change */
+  changeType: TempoChangeType;
+  /** Beat position where this takes effect */
+  beat: number;
+  /** Target tempo in BPM (for immediate) or end tempo (for gradual) */
+  tempo?: number;
+  /** Duration in beats for gradual changes */
+  duration?: number;
+}
+
+/**
+ * Hairpin/expression direction.
+ */
+export type HairpinDirection = 'crescendo' | 'diminuendo';
+
+/**
+ * A hairpin marking for gradual dynamic changes.
+ * Rendered as opening/closing wedge lines.
+ */
+export interface HairpinEvent {
+  type: 'hairpin';
+  /** Direction of dynamic change */
+  direction: HairpinDirection;
+  /** Starting beat position */
+  startBeat: number;
+  /** Ending beat position */
+  endBeat: number;
+  /** Optional target dynamic at end */
+  targetDynamic?: Dynamic;
+}
+
+/**
+ * Union of all expression/control events.
+ */
+export type ExpressionEvent = PedalEvent | TempoEvent | HairpinEvent;

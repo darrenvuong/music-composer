@@ -15,6 +15,8 @@ import type {
   TimeSignature,
   KeySignature,
   NoteElement,
+  Dynamic,
+  ArticulationType,
 } from 'types';
 import { QUARTER_NOTE } from './duration';
 
@@ -29,7 +31,15 @@ function generateId(prefix: string): string {
 export function createNote(
   pitch: Pitch,
   duration: Duration = QUARTER_NOTE,
-  options?: { accidental?: Accidental; tieStart?: boolean; tieEnd?: boolean }
+  options?: {
+    accidental?: Accidental;
+    tieStart?: boolean;
+    tieEnd?: boolean;
+    velocity?: number;
+    dynamic?: Dynamic;
+    articulations?: ArticulationType[];
+    startBeat?: number;
+  }
 ): Note {
   return {
     type: 'note',
@@ -39,21 +49,36 @@ export function createNote(
     accidental: options?.accidental,
     tieStart: options?.tieStart,
     tieEnd: options?.tieEnd,
+    velocity: options?.velocity,
+    dynamic: options?.dynamic,
+    articulations: options?.articulations,
+    startBeat: options?.startBeat,
   };
 }
 
-export function createRest(duration: Duration = QUARTER_NOTE): Rest {
+export function createRest(
+  duration: Duration = QUARTER_NOTE,
+  options?: { dynamic?: Dynamic }
+): Rest {
   return {
     type: 'rest',
     id: generateId('rest'),
     duration,
+    dynamic: options?.dynamic,
   };
 }
 
 export function createChord(
   notes: { pitch: Pitch; accidental?: Accidental }[],
   duration: Duration = QUARTER_NOTE,
-  options?: { tieStart?: boolean; tieEnd?: boolean }
+  options?: {
+    tieStart?: boolean;
+    tieEnd?: boolean;
+    velocity?: number;
+    dynamic?: Dynamic;
+    articulations?: ArticulationType[];
+    startBeat?: number;
+  }
 ): Chord {
   return {
     type: 'chord',
@@ -62,6 +87,10 @@ export function createChord(
     duration,
     tieStart: options?.tieStart,
     tieEnd: options?.tieEnd,
+    velocity: options?.velocity,
+    dynamic: options?.dynamic,
+    articulations: options?.articulations,
+    startBeat: options?.startBeat,
   };
 }
 

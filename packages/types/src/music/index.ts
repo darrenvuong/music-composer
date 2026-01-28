@@ -1,9 +1,21 @@
 // Core music element types
 export type { Duration, TupletRatio, Tuplet } from './duration';
-export type { Pitch, Accidental, Note, Rest, Chord, NoteElement } from './note';
+export type { Pitch, Accidental, Note, Rest, Chord, NoteElement, Dynamic, ArticulationType } from './note';
 
 // Signature types
 export type { TimeSignature, KeySignature } from './signature';
+
+// Expression/control types
+export type {
+  BeatPosition,
+  PedalType,
+  PedalEvent,
+  TempoChangeType,
+  TempoEvent,
+  HairpinDirection,
+  HairpinEvent,
+  ExpressionEvent,
+} from './expression';
 
 // Hierarchy types
 export type { Measure, MeasureElement } from './measure';

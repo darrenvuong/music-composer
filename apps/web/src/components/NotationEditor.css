@@ -1,0 +1,109 @@
+.notation-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #fff;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-size: 18px;
+  color: #666;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e0e0e0;
+  gap: 12px;
+}
+
+.signature-buttons {
+  display: flex;
+  gap: 8px;
+  position: relative;
+}
+
+.sig-btn {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #f5f5f5;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sig-btn:hover {
+  background: #e8e8e8;
+}
+
+.picker-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  z-index: 100;
+  min-width: 80px;
+}
+
+.picker-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+}
+
+.picker-dropdown button:hover {
+  background: #f0f0f0;
+}
+
+.play-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: #4CAF50;
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.play-btn:hover {
+  background: #43A047;
+}
+
+.play-btn.active {
+  background: #f44336;
+}
+
+.play-btn.active:hover {
+  background: #e53935;
+}
+
+.title {
+  flex: 1;
+  text-align: right;
+  font-size: 16px;
+  font-weight: 500;
+  color: #333;
+}
+
+.score-container {
+  flex: 1;
+  padding: 20px;
+  overflow: auto;
+}

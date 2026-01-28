@@ -1,6 +1,18 @@
 import type { Duration } from './duration';
 
 /**
+ * Dynamic markings indicating loudness level.
+ */
+export type Dynamic = 'ppp' | 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'fff';
+
+/**
+ * Articulation types for note expression.
+ */
+export type ArticulationType =
+  | 'staccato' | 'staccatissimo' | 'accent'
+  | 'tenuto' | 'marcato' | 'fermata';
+
+/**
  * Musical pitch with step, octave, and optional alteration.
  * Uses circle of fifths convention for alterations.
  */
@@ -26,6 +38,14 @@ interface BaseNoteElement {
   tieStart?: boolean;
   /** True if this element ends a tie from the previous element */
   tieEnd?: boolean;
+  /** MIDI velocity 0-127 for per-note loudness */
+  velocity?: number;
+  /** Visual dynamic marking, typically placed only where dynamics change */
+  dynamic?: Dynamic;
+  /** Articulation markings (stacking allowed) */
+  articulations?: ArticulationType[];
+  /** Absolute start time in beats from composition start (for MIDI timing preservation) */
+  startBeat?: number;
 }
 
 /**
