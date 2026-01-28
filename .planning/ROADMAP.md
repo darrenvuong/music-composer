@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
 - [x] **Phase 2: Music Data Model & State** - Core data structures and state management
-- [ ] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
+- [x] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
 - [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
 - [ ] **Phase 6: Authentication & Cloud Sync** - User accounts and cross-device synchronization
@@ -69,15 +69,15 @@ Plans:
 **Plans**: 9 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Install VexFlow, gesture handler, reanimated packages; create music-renderer package with font loading
-- [ ] 03-02-PLAN.md — Create duration selection toolbar (DurationPicker, Toolbar with note/rest toggle and dotted button)
-- [ ] 03-03-PLAN.md — VexFlow conversion utilities (dataToVexFlow, pitchMapping, measureLayout)
-- [ ] 03-04-PLAN.md — VexFlow rendering components (ScoreView, MeasureView, useVexFlowRenderer hook)
-- [ ] 03-05-PLAN.md — Cursor system (useCursor hook, Cursor component for visual insertion point)
-- [ ] 03-06-PLAN.md — Touch-to-note gesture handling (useTouchToNote hook, ScoreView integration)
-- [ ] 03-07-PLAN.md — Signature pickers (TimeSignaturePicker, KeySignaturePicker modals)
-- [ ] 03-08-PLAN.md — NotationEditor screen integrating all components with composition store
-- [ ] 03-09-PLAN.md — Human verification of complete notation editing flow
+- [x] 03-01-PLAN.md — Install VexFlow, gesture handler, reanimated packages; create music-renderer package with font loading
+- [x] 03-02-PLAN.md — Create duration selection toolbar (DurationPicker, Toolbar with note/rest toggle and dotted button)
+- [x] 03-03-PLAN.md — VexFlow conversion utilities (dataToVexFlow, pitchMapping, measureLayout)
+- [x] 03-04-PLAN.md — VexFlow rendering components (ScoreView, MeasureView, useVexFlowRenderer hook)
+- [x] 03-05-PLAN.md — Cursor system (useCursor hook, Cursor component for visual insertion point)
+- [x] 03-06-PLAN.md — Touch-to-note gesture handling (useTouchToNote hook, ScoreView integration)
+- [x] 03-07-PLAN.md — Signature pickers (TimeSignaturePicker, KeySignaturePicker modals)
+- [x] 03-08-PLAN.md — NotationEditor screen integrating all components with composition store
+- [x] 03-09-PLAN.md — Human verification of complete notation editing flow
 
 ### Phase 4: Notation Expression
 **Goal**: Users can add musical expression and correct editing mistakes
@@ -194,7 +194,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 |-------|----------------|--------|-----------|
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
 | 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
-| 3. Basic Notation Editing | 0/9 | Planned | - |
+| 3. Basic Notation Editing | 9/9 | Complete | 2026-01-28 |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
 | 6. Authentication & Cloud Sync | 0/TBD | Not started | - |

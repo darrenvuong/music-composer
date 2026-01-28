@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 3 - Basic Notation Editing
+**Current focus:** Phase 4 - Notation Expression
 
 ## Current Position
 
-Phase: 3 of 10 (Basic Notation Editing)
-Plan: 8 of 9 in current phase
-Status: In progress
-Last activity: 2026-01-27 — Completed 03-08-PLAN.md (NotationEditor Integration)
+Phase: 4 of 10 (Notation Expression)
+Plan: 0 of TBD in current phase
+Status: Ready to plan
+Last activity: 2026-01-28 — Completed Phase 3 verification (03-09-PLAN.md)
 
-Progress: [█████░░░░░] 52%
+Progress: [█████░░░░░] 56%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
-- Average duration: 3.3 min
-- Total execution time: 0.73 hours
+- Total plans completed: 14
+- Average duration: 3.4 min
+- Total execution time: 0.78 hours
 
 **By Phase:**
 
@@ -29,11 +29,11 @@ Progress: [█████░░░░░] 52%
 |-------|-------|-------|----------|
 | 01-project-foundation-setup | 1 | 7min | 7min |
 | 02-music-data-model-state | 4 | 16min | 4min |
-| 03-basic-notation-editing | 8 | 21min | 2.6min |
+| 03-basic-notation-editing | 9 | 36min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 03-04 (2min), 03-05 (3min), 03-06 (2min), 03-07 (3min), 03-08 (3min)
-- Trend: Consistent velocity
+- Last 5 plans: 03-05 (3min), 03-06 (2min), 03-07 (3min), 03-08 (3min), 03-09 (15min)
+- Trend: Verification took longer due to debugging dotted notes
 
 *Updated after each plan completion*
 
@@ -87,6 +87,7 @@ Recent decisions affecting current work:
 - Separate trigger buttons for toolbar integration pattern
 - External cursor ownership - NotationEditor owns cursor via useCursor, passes to ScoreView
 - GestureHandlerRootView wrapper required for gesture support in screens
+- VexFlow requires explicit Dot modifier for dotted notes (duration string 'd' suffix alone insufficient)
 
 ### Pending Todos
 
@@ -98,6 +99,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-01-27
-Stopped at: Completed 03-08-PLAN.md
+Last session: 2026-01-28
+Stopped at: Completed Phase 3 verification
 Resume file: None
