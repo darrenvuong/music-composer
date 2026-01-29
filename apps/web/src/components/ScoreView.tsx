@@ -328,7 +328,13 @@ function renderPedalMarkings(
           pedalMarking = PedalMarking.createSustain([startNote, endNote]);
       }
 
-      // TEXT style shows "Ped." and "*"
+      // Reduce font size (default is 30pt, way too large)
+      pedalMarking.setFont('Bravura,Academico', 18);
+      // Reduce glyph size if renderOptions exists
+      if (pedalMarking.renderOptions) {
+        pedalMarking.renderOptions.glyph_point_size = 20;
+      }
+
       pedalMarking.setContext(context).draw();
     }
   });
