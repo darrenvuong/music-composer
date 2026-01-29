@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
 - [x] **Phase 2: Music Data Model & State** - Core data structures and state management
 - [x] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
-- [ ] **Phase 3.1: Music Model Richness** - Enhance types for tempo, pedals, ties, tuplets, grace notes (INSERTED)
+- [x] **Phase 3.1: Music Model Richness** - Enhance types for tempo, pedals, ties, tuplets, grace notes (INSERTED)
 - [ ] **Phase 3.2: Transcription Pipeline** - Improve MIDI transcription accuracy and coverage (INSERTED)
 - [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
@@ -114,10 +114,15 @@ Plans:
   4. Detect and transcribe ties (same pitch across beat boundaries)
   5. Detect and transcribe tuplets (non-standard rhythmic divisions)
   6. Each improvement manually tested with existing MIDI files
-**Plans**: TBD
+**Plans**: 6 plans
 
 Plans:
-- [ ] 03.2-01: TBD during phase planning
+- [ ] 03.2-01-PLAN.md — Create midi-transcriber package with MIDI parsing and meta extraction
+- [ ] 03.2-02-PLAN.md — Implement Krumhansl-Schmuckler key detection (TDD)
+- [ ] 03.2-03-PLAN.md — Implement velocity-to-dynamics mapping with percentile mode
+- [ ] 03.2-04-PLAN.md — Implement tie detection with gap tolerance
+- [ ] 03.2-05-PLAN.md — Implement tuplet detection with timing analysis
+- [ ] 03.2-06-PLAN.md — Create transcription pipeline orchestrator and verify with MIDI files
 
 ### Phase 4: Notation Expression
 **Goal**: Users can add musical expression and correct editing mistakes
@@ -238,7 +243,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
 | 3. Basic Notation Editing | 9/9 | Complete | 2026-01-28 |
 | 3.1 Music Model Richness | 6/6 | Complete | 2026-01-29 |
-| 3.2 Transcription Pipeline | 0/TBD | Not started | - |
+| 3.2 Transcription Pipeline | 0/6 | Planned | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
 | 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
