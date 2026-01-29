@@ -1,0 +1,114 @@
+/**
+ * MIDI file parser using @tonejs/midi
+ */
+
+import { Midi } from '@tonejs/midi';
+import type { ParsedMIDI, MIDINote, TempoEvent, TimeSignatureEvent, KeySignature } from './types';
+
+/**
+ * Parse a MIDI file buffer and extract all relevant data
+ *
+ * @param buffer - The MIDI file as an ArrayBuffer or Uint8Array
+ * @returns ParsedMIDI object with PPQ, tempo changes, time signatures, key signatures, and notes
+ */
+export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
+  // Parse the MIDI file using @tonejs/midi
+  const midi = new Midi(buffer);
+
+  // Extract PPQ (pulses per quarter note)
+  const ppq = midi.header.ppq;
+
+  // Extract tempo events
+  const tempos: TempoEvent[] = midi.header.tempos.map((t) => ({
+    ticks: t.ticks,
+    bpm: t.bpm,
+    microsecondsPerBeat: Math.round(60000000 / t.bpm), // Convert BPM to microseconds per beat
+  }));
+
+  // Extract time signature events
+  const timeSignatures: TimeSignatureEvent[] = midi.header.timeSignatures.map((ts) => ({
+    ticks: ts.ticks,
+    numerator: ts.timeSignature[0],
+    denominator: ts.timeSignature[1],
+  }));
+
+  // Extract key signature (if present)
+  let keySignature: KeySignature | undefined;
+  if (midi.header.keySignatures.length > 0) {
+    // Use the first key signature (most common case)
+    const ks = midi.header.keySignatures[0];
+    keySignature = {
+      key: ks.key,
+      scale: ks.scale as "major" | "minor",
+      sharpsFlats: calculateSharpsFlats(ks.key, ks.scale),
+      confidence: 1.0, // Explicit meta event = full confidence
+    };
+  }
+
+  // Extract all notes from all tracks
+  const notes: MIDINote[] = [];
+  for (const track of midi.tracks) {
+    for (const note of track.notes) {
+      notes.push({
+        midi: note.midi,
+        name: note.name,
+        ticks: note.ticks,
+        durationTicks: note.durationTicks,
+        velocity: Math.round(note.velocity * 127), // Convert normalized velocity (0-1) to MIDI velocity (0-127)
+      });
+    }
+  }
+
+  return {
+    ppq,
+    tempos,
+    timeSignatures,
+    keySignature,
+    notes,
+  };
+}
+
+/**
+ * Calculate the number of sharps (positive) or flats (negative) for a key signature
+ */
+function calculateSharpsFlats(key: string, scale: string): number {
+  // Circle of fifths for major keys
+  const majorKeys: Record<string, number> = {
+    'C': 0,
+    'G': 1,
+    'D': 2,
+    'A': 3,
+    'E': 4,
+    'B': 5,
+    'F#': 6,
+    'Gb': -6,
+    'Db': -5,
+    'Ab': -4,
+    'Eb': -3,
+    'Bb': -2,
+    'F': -1,
+  };
+
+  // Minor keys are 3 semitones below their relative major
+  const minorKeys: Record<string, number> = {
+    'Am': 0,
+    'Em': 1,
+    'Bm': 2,
+    'F#m': 3,
+    'C#m': 4,
+    'G#m': 5,
+    'D#m': 6,
+    'Ebm': -6,
+    'Bbm': -5,
+    'Fm': -4,
+    'Cm': -3,
+    'Gm': -2,
+    'Dm': -1,
+  };
+
+  if (scale === 'major') {
+    return majorKeys[key] ?? 0;
+  } else {
+    return minorKeys[key] ?? 0;
+  }
+}
