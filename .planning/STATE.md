@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 3.2 of 12 (Transcription Pipeline - INSERTED)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-01-29 — Completed Phase 3.1 (Music Model Richness) - 6 plans
+Plan: 1 of TBD in current phase
+Status: In progress
+Last activity: 2026-01-29 — Completed 03.2-01-PLAN.md
 
-Progress: [██████░░░░] 62%
+Progress: [██████░░░░] 63%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 20
-- Average duration: 3.5 min
-- Total execution time: 1.17 hours
+- Total plans completed: 21
+- Average duration: 3.6 min
+- Total execution time: 1.24 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [██████░░░░] 62%
 | 02-music-data-model-state | 4 | 16min | 4min |
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
+| 03.2-transcription-pipeline | 1 | 4min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 03.1-02 (3min), 03.1-03 (4min), 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min)
-- Trend: Feature richness plans steady at ~5 min each
+- Last 5 plans: 03.1-03 (4min), 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min), 03.2-01 (4min)
+- Trend: Consistent 4-5 min execution, 7min for complex rendering plans
 
 *Updated after each plan completion*
 
@@ -103,6 +104,14 @@ Recent decisions affecting current work:
 - Grace notes play as 1/16th notes just before main note (-15 velocity)
 - Feature Test demo includes all features for visual/audio verification
 
+**From Phase 03.2 execution:**
+- @tonejs/midi for MIDI parsing instead of raw MIDI file parsing
+- Two-stage parsing: parseMidiFile extracts all data, extractMeta provides high-level metadata
+- Default values for missing meta events: 120 BPM tempo, 4/4 time signature
+- Key signature confidence=1.0 for explicit meta events, <1.0 for future inference
+- ParsedMIDI as comprehensive parsed data structure
+- MetaData as simplified metadata interface with sensible defaults
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -120,6 +129,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-01-28
-Stopped at: Completed Phase 3 verification
+Last session: 2026-01-29
+Stopped at: Completed 03.2-01-PLAN.md
 Resume file: None
