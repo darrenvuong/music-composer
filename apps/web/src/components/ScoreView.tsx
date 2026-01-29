@@ -1,8 +1,14 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental } from 'vexflow';
-import type { Composition, Pitch, NoteElement, MeasureElement } from 'types';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote } from 'vexflow';
+import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
+
+/** Collected note info for pedal rendering */
+interface CollectedNote {
+  staveNote: StaveNote;
+  globalBeat: number; // Cumulative beat position across all measures
+}
 
 interface StaveInfo {
   topLineY: number;
@@ -48,6 +54,9 @@ export function ScoreView({
     context.fillRect(0, 0, width, height);
     context.setFillStyle('#000');
 
+    // Collect notes for pedal rendering
+    const collectedNotes: CollectedNote[] = [];
+
     // Render each row
     rows.forEach((rowMeasureIndices, rowIndex) => {
       renderRow(
@@ -59,9 +68,15 @@ export function ScoreView({
         keySignature,
         highlightedElementId,
         stavesRef.current,
+        collectedNotes,
         composition.tempo
       );
     });
+
+    // Render pedal markings after all notes are drawn
+    if (composition.pedalEvents && composition.pedalEvents.length > 0 && collectedNotes.length > 0) {
+      renderPedalMarkings(context, composition.pedalEvents, collectedNotes);
+    }
 
     // Empty composition - draw empty stave
     if (measures.length === 0) {
@@ -143,10 +158,12 @@ function renderRow(
   keySignature: { fifths: number },
   highlightedElementId: string | null | undefined,
   stavesInfo: StaveInfo[],
+  collectedNotes: CollectedNote[],
   tempo?: number
 ): void {
   const rowY = rowIndex * LAYOUT.STAVE_HEIGHT + 50;
   let x = LAYOUT.MARGIN;
+  const beatsPerMeasure = timeSignature.numerator;
 
   measureIndices.forEach((measureIndex, indexInRow) => {
     const isFirstInRow = indexInRow === 0;
@@ -180,9 +197,9 @@ function renderRow(
     const lineSpacing = (bottomLineY - topLineY) / 4;
     stavesInfo.push({ topLineY, bottomLineY, lineSpacing });
 
-    // Render notes
+    // Render notes and collect them for pedal rendering
     if (measure && measure.elements.length > 0) {
-      renderMeasureNotes(
+      const staveNotes = renderMeasureNotes(
         context,
         stave,
         measure.elements,
@@ -192,6 +209,23 @@ function renderRow(
         isFirstInRow,
         highlightedElementId
       );
+
+      // Calculate beat position for each note in this measure
+      const measureStartBeat = measureIndex * beatsPerMeasure;
+      let currentBeat = measureStartBeat;
+      const noteElements = measure.elements.filter((el): el is NoteElement => el.type !== 'tuplet');
+
+      staveNotes.forEach((staveNote, i) => {
+        collectedNotes.push({
+          staveNote,
+          globalBeat: currentBeat,
+        });
+        // Advance beat by note duration
+        const el = noteElements[i];
+        if (el) {
+          currentBeat += (el.duration.numerator / el.duration.denominator) * beatsPerMeasure;
+        }
+      });
     }
 
     x += staveWidth;
@@ -207,7 +241,7 @@ function renderMeasureNotes(
   staveWidth: number,
   isFirstInRow: boolean,
   highlightedElementId: string | null | undefined
-): void {
+): StaveNote[] {
   const voice = new Voice({
     numBeats: timeSignature.numerator,
     beatValue: timeSignature.denominator,
@@ -225,6 +259,8 @@ function renderMeasureNotes(
   const formattingWidth = staveWidth - (isFirstInRow ? LAYOUT.CLEF_WIDTH : 30);
   new Formatter().joinVoices([voice]).format([voice], formattingWidth);
   voice.draw(context, stave);
+
+  return staveNotes;
 }
 
 function renderEmptyStave(
@@ -246,6 +282,54 @@ function renderEmptyStave(
     topLineY,
     bottomLineY,
     lineSpacing: (bottomLineY - topLineY) / 4,
+  });
+}
+
+function renderPedalMarkings(
+  context: ReturnType<Renderer['getContext']>,
+  pedalEvents: PedalEvent[],
+  collectedNotes: CollectedNote[]
+): void {
+  // Find the closest note to a given beat position
+  const findNoteAtBeat = (targetBeat: number): StaveNote | null => {
+    let closestNote: CollectedNote | null = null;
+    let closestDiff = Infinity;
+
+    for (const note of collectedNotes) {
+      const diff = Math.abs(note.globalBeat - targetBeat);
+      if (diff < closestDiff) {
+        closestDiff = diff;
+        closestNote = note;
+      }
+    }
+
+    return closestNote?.staveNote ?? null;
+  };
+
+  // Create and draw pedal markings
+  pedalEvents.forEach(event => {
+    const startNote = findNoteAtBeat(event.startBeat);
+    const endNote = findNoteAtBeat(event.endBeat);
+
+    if (startNote && endNote) {
+      let pedalMarking: PedalMarking;
+
+      switch (event.pedalType) {
+        case 'sustain':
+          pedalMarking = PedalMarking.createSustain([startNote, endNote]);
+          break;
+        case 'sostenuto':
+          pedalMarking = PedalMarking.createSostenuto([startNote, endNote]);
+          break;
+        case 'soft':
+          pedalMarking = PedalMarking.createUnaCorda([startNote, endNote]);
+          break;
+        default:
+          pedalMarking = PedalMarking.createSustain([startNote, endNote]);
+      }
+
+      pedalMarking.setContext(context).draw();
+    }
   });
 }
 
