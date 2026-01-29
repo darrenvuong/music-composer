@@ -3,7 +3,7 @@
  */
 
 import { Midi } from '@tonejs/midi';
-import type { ParsedMIDI, MIDINote, TempoEvent, TimeSignatureEvent, KeySignature } from './types';
+import type { ParsedMIDI, MIDINote, MIDIPedalEvent, TempoEvent, TimeSignatureEvent, KeySignature } from './types';
 
 /**
  * Parse a MIDI file buffer and extract all relevant data
@@ -63,12 +63,33 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     }
   }
 
+  // Extract sustain pedal events (CC64) from all tracks
+  const pedalEvents: MIDIPedalEvent[] = [];
+  for (const track of midi.tracks) {
+    // CC64 is sustain pedal
+    const sustainEvents = track.controlChanges?.[64];
+    if (sustainEvents) {
+      for (const event of sustainEvents) {
+        pedalEvents.push({
+          ticks: event.ticks,
+          time: event.time,
+          value: event.value,
+          isDown: event.value >= 0.5, // >= 64/127 is pedal down
+        });
+      }
+    }
+  }
+
+  // Sort pedal events by time
+  pedalEvents.sort((a, b) => a.ticks - b.ticks);
+
   return {
     ppq,
     tempos,
     timeSignatures,
     keySignature,
     notes,
+    pedalEvents,
   };
 }
 

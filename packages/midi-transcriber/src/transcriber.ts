@@ -12,7 +12,7 @@ import { detectTies, type TieInfo } from './tieDetector';
 import { detectTuplets, type TupletInfo } from './tupletDetector';
 import type { ParsedMIDI, MIDINote, MetaData, TranscriptionConfig, KeySignature } from './types';
 import { DEFAULT_CONFIG } from './types';
-import type { KeySignature as CoreKeySignature, TimeSignature } from 'types';
+import type { KeySignature as CoreKeySignature, TimeSignature, PedalEvent } from 'types';
 
 export interface TranscriptionResult {
   /** Original parsed MIDI data */
@@ -38,6 +38,9 @@ export interface TranscriptionResult {
 
   /** Detected tuplets */
   tuplets: TupletInfo[];
+
+  /** Sustain pedal events converted to start/end beats */
+  pedalEvents: PedalEvent[];
 
   /** Overall confidence scores */
   confidence: {
@@ -143,6 +146,9 @@ export function transcribeMidi(
     );
   }
 
+  // Step 9: Convert pedal events
+  const pedalEvents = convertPedalEvents(parsed.pedalEvents, parsed.ppq);
+
   return {
     parsed,
     meta,
@@ -152,6 +158,7 @@ export function transcribeMidi(
     dynamics,
     ties,
     tuplets,
+    pedalEvents,
     confidence: {
       keySignature: inferredKey.confidence,
       ties: avgTieConfidence,
@@ -174,6 +181,46 @@ export function transcribeMidiFromBase64(
     bytes[i] = binary.charCodeAt(i);
   }
   return transcribeMidi(bytes.buffer, config);
+}
+
+/**
+ * Convert raw MIDI pedal events to PedalEvent[] with start/end beats.
+ * Pairs pedal down events with their corresponding pedal up events.
+ */
+function convertPedalEvents(rawEvents: ParsedMIDI['pedalEvents'], ppq: number): PedalEvent[] {
+  const pedalEvents: PedalEvent[] = [];
+  let pedalDownBeat: number | null = null;
+
+  for (const event of rawEvents) {
+    const beat = event.ticks / ppq;
+
+    if (event.isDown && pedalDownBeat === null) {
+      // Pedal pressed
+      pedalDownBeat = beat;
+    } else if (!event.isDown && pedalDownBeat !== null) {
+      // Pedal released - create event
+      pedalEvents.push({
+        type: 'pedal',
+        pedalType: 'sustain',
+        startBeat: pedalDownBeat,
+        endBeat: beat,
+      });
+      pedalDownBeat = null;
+    }
+  }
+
+  // Handle case where pedal is still down at end of file
+  if (pedalDownBeat !== null && rawEvents.length > 0) {
+    const lastEvent = rawEvents[rawEvents.length - 1];
+    pedalEvents.push({
+      type: 'pedal',
+      pedalType: 'sustain',
+      startBeat: pedalDownBeat,
+      endBeat: lastEvent.ticks / ppq + 4, // Extend 4 beats past last event
+    });
+  }
+
+  return pedalEvents;
 }
 
 function keySignatureToString(key: CoreKeySignature | undefined): string {
@@ -200,6 +247,7 @@ export function summarizeTranscription(result: TranscriptionResult): string {
     `Dynamics: ${result.dynamics.length} markings`,
     `Ties: ${result.ties.length} detected`,
     `Tuplets: ${result.tuplets.length} detected`,
+    `Pedal: ${result.pedalEvents.length} sustain events`,
   ];
 
   if (result.warnings.length > 0) {

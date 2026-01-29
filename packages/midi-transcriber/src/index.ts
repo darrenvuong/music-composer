@@ -19,3 +19,6 @@ export {
   summarizeTranscription,
   type TranscriptionResult,
 } from './transcriber';
+
+// Composition converter
+export { toComposition, ticksToDuration, midiToPitch } from './toComposition';

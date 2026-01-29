@@ -49,6 +49,20 @@ export interface TimeSignatureEvent {
 }
 
 /**
+ * Raw MIDI pedal event (sustain pedal CC64)
+ */
+export interface MIDIPedalEvent {
+  /** Time in ticks */
+  ticks: number;
+  /** Time in seconds */
+  time: number;
+  /** Pedal value (0-1 normalized, >= 0.5 is down) */
+  value: number;
+  /** Whether pedal is pressed */
+  isDown: boolean;
+}
+
+/**
  * Key signature information
  */
 export interface KeySignature {
@@ -76,6 +90,8 @@ export interface ParsedMIDI {
   keySignature?: KeySignature;
   /** All notes from all tracks */
   notes: MIDINote[];
+  /** Sustain pedal events (CC64) */
+  pedalEvents: MIDIPedalEvent[];
 }
 
 /**
