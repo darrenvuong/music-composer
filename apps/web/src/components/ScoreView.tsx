@@ -328,8 +328,8 @@ function renderPedalMarkings(
           pedalMarking = PedalMarking.createSustain([startNote, endNote]);
       }
 
-      // Use bracket style (cleaner than text) and reduce sizes
-      pedalMarking.setStyle(PedalMarking.Styles.BRACKET);
+      // Use bracket style (cleaner than text)
+      pedalMarking.setType(PedalMarking.type.BRACKET);
       pedalMarking.setLine(0); // Position closer to staff
 
       pedalMarking.setContext(context).draw();
