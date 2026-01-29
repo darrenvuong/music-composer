@@ -366,8 +366,18 @@ function renderTies(
     // Skip rests
     if (current.element.type === 'rest' || next.element.type === 'rest') continue;
 
-    // Check for tie connection
-    if (current.element.tieStart && next.element.tieEnd) {
+    // Check for tie connection (only notes can have ties, not chords or rests)
+    const currentNote = current.element;
+    const nextNote = next.element;
+
+    if (currentNote.type === 'note' && nextNote.type === 'note' &&
+        currentNote.tieStart && nextNote.tieEnd) {
+      // Verify staveNotes exist before creating tie
+      if (!current.staveNote || !next.staveNote) {
+        console.warn('Tie notes missing staveNote - skipping tie');
+        continue;
+      }
+
       // Create tie between these notes
       const tie = new StaveTie({
         first_note: current.staveNote,
