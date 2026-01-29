@@ -328,16 +328,7 @@ function renderPedalMarkings(
           pedalMarking = PedalMarking.createSustain([startNote, endNote]);
       }
 
-      // Use text style with smaller font
-      pedalMarking.setType(PedalMarking.type.TEXT);
-      // Reduce font size (default is 12)
-      (pedalMarking as unknown as { font: { size: number } }).font = {
-        ...(pedalMarking as unknown as { font: object }).font,
-        size: 10,
-      };
-      // Reduce glyph size (default is 40)
-      (pedalMarking as unknown as { render_options: { glyph_point_size: number } }).render_options.glyph_point_size = 25;
-
+      // TEXT style shows "Ped." and "*"
       pedalMarking.setContext(context).draw();
     }
   });
