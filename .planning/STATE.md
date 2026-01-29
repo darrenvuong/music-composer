@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 3.2 of 12 (Transcription Pipeline - INSERTED)
-Plan: 1 of TBD in current phase
+Plan: 4 of 6 in current phase
 Status: In progress
-Last activity: 2026-01-29 — Completed 03.2-01-PLAN.md
+Last activity: 2026-01-29 — Completed 03.2-04-PLAN.md
 
-Progress: [██████░░░░] 63%
+Progress: [██████░░░░] 66%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 21
-- Average duration: 3.6 min
-- Total execution time: 1.24 hours
+- Total plans completed: 22
+- Average duration: 3.5 min
+- Total execution time: 1.29 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [██████░░░░] 63%
 | 02-music-data-model-state | 4 | 16min | 4min |
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
-| 03.2-transcription-pipeline | 1 | 4min | 4min |
+| 03.2-transcription-pipeline | 2 | 7min | 3.5min |
 
 **Recent Trend:**
-- Last 5 plans: 03.1-03 (4min), 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min), 03.2-01 (4min)
+- Last 5 plans: 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min), 03.2-01 (4min), 03.2-04 (3min)
 - Trend: Consistent 4-5 min execution, 7min for complex rendering plans
 
 *Updated after each plan completion*
@@ -111,6 +111,8 @@ Recent decisions affecting current work:
 - Key signature confidence=1.0 for explicit meta events, <1.0 for future inference
 - ParsedMIDI as comprehensive parsed data structure
 - MetaData as simplified metadata interface with sensible defaults
+- Tie detection with gap tolerance (default 10 ticks) for MIDI timing imprecision
+- Confidence scoring for ties: 1.0 for no gap, linear decrease to 0.7 at maxGapTicks
 
 ### Roadmap Evolution
 
@@ -130,5 +132,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-29
-Stopped at: Completed 03.2-01-PLAN.md
+Stopped at: Completed 03.2-04-PLAN.md
 Resume file: None
