@@ -85,7 +85,9 @@ export function transcribeMidi(
   let inferredKey: InferredKey;
   let keySignature: CoreKeySignature | undefined;
 
-  if (meta.keySignature) {
+  // Check if meta key signature is valid (has defined key name)
+  // @tonejs/midi may return key sig with undefined key after round-trip
+  if (meta.keySignature && meta.keySignature.key) {
     // Use meta event key signature
     keySignature = convertKeySignature(meta.keySignature);
     inferredKey = {
