@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 3.2 of 12 (Transcription Pipeline - INSERTED)
-Plan: 4 of 6 in current phase
+Plan: 5 of 6 in current phase
 Status: In progress
-Last activity: 2026-01-29 — Completed 03.2-04-PLAN.md
+Last activity: 2026-01-29 — Completed 03.2-05-PLAN.md
 
-Progress: [██████░░░░] 66%
+Progress: [██████░░░░] 69%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 22
+- Total plans completed: 23
 - Average duration: 3.5 min
-- Total execution time: 1.29 hours
+- Total execution time: 1.34 hours
 
 **By Phase:**
 
@@ -31,11 +31,11 @@ Progress: [██████░░░░] 66%
 | 02-music-data-model-state | 4 | 16min | 4min |
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
-| 03.2-transcription-pipeline | 2 | 7min | 3.5min |
+| 03.2-transcription-pipeline | 3 | 10min | 3.3min |
 
 **Recent Trend:**
-- Last 5 plans: 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min), 03.2-01 (4min), 03.2-04 (3min)
-- Trend: Consistent 4-5 min execution, 7min for complex rendering plans
+- Last 5 plans: 03.1-05 (5min), 03.1-06 (7min), 03.2-01 (4min), 03.2-04 (3min), 03.2-05 (3min)
+- Trend: Consistent 3-4 min execution for transcription plans
 
 *Updated after each plan completion*
 
@@ -113,6 +113,9 @@ Recent decisions affecting current work:
 - MetaData as simplified metadata interface with sensible defaults
 - Tie detection with gap tolerance (default 10 ticks) for MIDI timing imprecision
 - Confidence scoring for ties: 1.0 for no gap, linear decrease to 0.7 at maxGapTicks
+- Tuplet detection using sliding window with timing tolerance
+- Confidence scoring for tuplets: 1.0 for perfect timing, degrades with error
+- 0.5 minimum confidence threshold for tuplet detection
 
 ### Roadmap Evolution
 
@@ -132,5 +135,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-29
-Stopped at: Completed 03.2-04-PLAN.md
+Stopped at: Completed 03.2-05-PLAN.md
 Resume file: None
