@@ -15,6 +15,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Project Foundation & Setup** - Cross-platform monorepo, tooling, and scaffolding
 - [x] **Phase 2: Music Data Model & State** - Core data structures and state management
 - [x] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
+- [ ] **Phase 3.1: Music Model Richness** - Enhance types for tempo, pedals, ties, tuplets, grace notes (INSERTED)
+- [ ] **Phase 3.2: Transcription Pipeline** - Improve MIDI transcription accuracy and coverage (INSERTED)
 - [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
 - [ ] **Phase 6: Authentication & Cloud Sync** - User accounts and cross-device synchronization
@@ -78,6 +80,44 @@ Plans:
 - [x] 03-07-PLAN.md — Signature pickers (TimeSignaturePicker, KeySignaturePicker modals)
 - [x] 03-08-PLAN.md — NotationEditor screen integrating all components with composition store
 - [x] 03-09-PLAN.md — Human verification of complete notation editing flow
+
+### Phase 3.1: Music Model Richness (INSERTED)
+**Goal**: Incrementally enhance music data types to support fuller expression
+**Depends on**: Phase 3
+**Why Inserted**: Gap analysis revealed model limitations discovered during MIDI transcription work
+**Success Criteria** (what must be TRUE):
+  1. Evaluate current models and frontend code for refactor needs before enhancements
+  2. Tempo changes extractable from MIDI and renderable on score
+  3. Additional pedals (soft/sostenuto) supported in types and playback
+  4. Ties between same-pitch notes detected and rendered
+  5. Tuplet rhythms (triplets, etc.) supported in types
+  6. Grace notes supported in types and rendered
+  7. Each increment manually tested before proceeding to next
+**Plans**: 6 plans
+
+Plans:
+- [ ] 03.1-01-PLAN.md — Evaluate current rendering code for refactoring needs before enhancements
+- [ ] 03.1-02-PLAN.md — Add tempo marking rendering (StaveTempo on first measure)
+- [ ] 03.1-03-PLAN.md — Add pedal marking rendering (sustain, sostenuto, soft)
+- [ ] 03.1-04-PLAN.md — Add tie rendering between same-pitch notes
+- [ ] 03.1-05-PLAN.md — Add tuplet rendering with bracket and ratio number
+- [ ] 03.1-06-PLAN.md — Add GraceNote type and rendering
+
+### Phase 3.2: Transcription Pipeline (INSERTED)
+**Goal**: Improve MIDI transcription accuracy and coverage
+**Depends on**: Phase 3.1 (needs model enhancements first)
+**Why Inserted**: Transcription gaps discovered during demo song imports
+**Success Criteria** (what must be TRUE):
+  1. Auto-extract tempo and time signature from MIDI meta events
+  2. Auto-detect key signature from pitch distribution
+  3. Derive dynamics markings (pp-ff) from velocity ranges
+  4. Detect and transcribe ties (same pitch across beat boundaries)
+  5. Detect and transcribe tuplets (non-standard rhythmic divisions)
+  6. Each improvement manually tested with existing MIDI files
+**Plans**: TBD
+
+Plans:
+- [ ] 03.2-01: TBD during phase planning
 
 ### Phase 4: Notation Expression
 **Goal**: Users can add musical expression and correct editing mistakes
@@ -188,13 +228,15 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
 | 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
 | 3. Basic Notation Editing | 9/9 | Complete | 2026-01-28 |
+| 3.1 Music Model Richness | 0/6 | Ready to execute | - |
+| 3.2 Transcription Pipeline | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
 | 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
