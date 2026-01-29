@@ -11,3 +11,11 @@ export * from './keyDetector';
 export * from './tieDetector';
 export * from './tupletDetector';
 export * from './dynamicsMapper';
+
+// Pipeline
+export {
+  transcribeMidi,
+  transcribeMidiFromBase64,
+  summarizeTranscription,
+  type TranscriptionResult,
+} from './transcriber';
