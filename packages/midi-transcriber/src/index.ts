@@ -7,6 +7,7 @@
 export * from './types';
 export * from './parser';
 export * from './metaExtractor';
+export * from './keyDetector';
 export * from './tieDetector';
 export * from './tupletDetector';
 export * from './dynamicsMapper';
