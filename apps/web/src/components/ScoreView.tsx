@@ -378,12 +378,12 @@ function renderTies(
         continue;
       }
 
-      // Create tie between these notes
+      // Create tie between these notes (VexFlow 5 uses camelCase)
       const tie = new StaveTie({
-        first_note: current.staveNote,
-        last_note: next.staveNote,
-        first_indices: [0],
-        last_indices: [0],
+        firstNote: current.staveNote,
+        lastNote: next.staveNote,
+        firstIndices: [0],
+        lastIndices: [0],
       });
 
       tie.setContext(context).draw();
