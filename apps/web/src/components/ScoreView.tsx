@@ -58,7 +58,8 @@ export function ScoreView({
         timeSignature,
         keySignature,
         highlightedElementId,
-        stavesRef.current
+        stavesRef.current,
+        composition.tempo
       );
     });
 
@@ -141,7 +142,8 @@ function renderRow(
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
   highlightedElementId: string | null | undefined,
-  stavesInfo: StaveInfo[]
+  stavesInfo: StaveInfo[],
+  tempo?: number
 ): void {
   const rowY = rowIndex * LAYOUT.STAVE_HEIGHT + 50;
   let x = LAYOUT.MARGIN;
@@ -159,6 +161,14 @@ function renderRow(
       if (rowIndex === 0) {
         stave.addTimeSignature(`${timeSignature.numerator}/${timeSignature.denominator}`);
         stave.addKeySignature(keySignatureToVexFlow(keySignature.fifths));
+        // Add tempo marking on first measure
+        if (tempo) {
+          const durationMap: Record<number, string> = {
+            1: 'w', 2: 'h', 4: 'q', 8: '8', 16: '16',
+          };
+          const duration = durationMap[timeSignature.denominator] ?? 'q';
+          stave.setTempo({ duration, bpm: tempo, dots: 0 }, -30);
+        }
       }
     }
 
