@@ -1,4 +1,4 @@
-import { StaveNote, Voice, Accidental, Articulation, Annotation, Dot } from 'vexflow';
+import { StaveNote, Voice, Accidental, Articulation, Annotation, Dot, StaveTempo } from 'vexflow';
 import type {
   NoteElement,
   Note,
@@ -282,4 +282,31 @@ export function keySignatureToVexFlow(fifths: number): string {
     [5]: 'B', [6]: 'F#', [7]: 'C#',
   };
   return keyMap[fifths] ?? 'C';
+}
+
+/**
+ * Create VexFlow StaveTempo from BPM value.
+ * @param bpm - Beats per minute
+ * @param beatDuration - Duration value for beat (4 = quarter, 8 = eighth)
+ * @returns StaveTempo instance
+ */
+export function createTempoMarking(
+  bpm: number,
+  beatDuration: number = 4
+): StaveTempo {
+  // Map beat duration to VexFlow duration string
+  const durationMap: Record<number, string> = {
+    1: 'w',   // whole
+    2: 'h',   // half
+    4: 'q',   // quarter
+    8: '8',   // eighth
+    16: '16', // sixteenth
+  };
+  const duration = durationMap[beatDuration] ?? 'q';
+
+  return new StaveTempo({
+    duration,
+    bpm,
+    dots: 0,
+  }, 0, 0);
 }

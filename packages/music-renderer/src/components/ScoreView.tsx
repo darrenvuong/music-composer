@@ -217,6 +217,9 @@ export function ScoreView({
         showTimeSignature: isFirstMeasure,
         showKeySignature: isFirstMeasure,
         highlightedElementId,
+        // Add tempo for first measure only
+        tempo: isFirstMeasure ? composition.tempo : undefined,
+        beatValue: composition.timeSignature.denominator,
       });
 
       // Store stave reference for this measure (for pitch calculation)

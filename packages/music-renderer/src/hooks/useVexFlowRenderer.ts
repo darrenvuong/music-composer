@@ -19,6 +19,10 @@ export interface RenderMeasureOptions {
   showTimeSignature?: boolean;
   showKeySignature?: boolean;
   highlightedElementId?: string | null;
+  /** Tempo BPM for first measure */
+  tempo?: number;
+  /** Time signature denominator for beat value */
+  beatValue?: number;
 }
 
 export interface UseVexFlowRendererResult {
@@ -75,6 +79,16 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
     // Add key signature
     if (showKeySignature && keySignature) {
       stave.addKeySignature(keySignatureToVexFlow(keySignature.fifths));
+    }
+
+    // Add tempo marking (first measure only, along with time/key signature)
+    if (options.tempo && showTimeSignature) {
+      // Map beat duration to VexFlow duration string
+      const durationMap: Record<number, string> = {
+        1: 'w', 2: 'h', 4: 'q', 8: '8', 16: '16',
+      };
+      const duration = durationMap[options.beatValue ?? 4] ?? 'q';
+      stave.setTempo({ duration, bpm: options.tempo, dots: 0 }, -30);
     }
 
     // Draw stave
