@@ -1,14 +1,15 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote } from 'vexflow';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie } from 'vexflow';
 import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
 
-/** Collected note info for pedal rendering */
+/** Collected note info for pedal and tie rendering */
 interface CollectedNote {
   staveNote: StaveNote;
-  globalBeat: number; // Cumulative beat position across all measures
-  rowIndex: number;   // Which row this note is on (for cross-row filtering)
+  element: NoteElement; // Original element for tie detection
+  globalBeat: number;   // Cumulative beat position across all measures
+  rowIndex: number;     // Which row this note is on (for cross-row filtering)
 }
 
 interface StaveInfo {
@@ -77,6 +78,11 @@ export function ScoreView({
     // Render pedal markings after all notes are drawn
     if (composition.pedalEvents && composition.pedalEvents.length > 0 && collectedNotes.length > 0) {
       renderPedalMarkings(context, composition.pedalEvents, collectedNotes);
+    }
+
+    // Render ties between notes with tieStart/tieEnd flags
+    if (collectedNotes.length > 1) {
+      renderTies(context, collectedNotes);
     }
 
     // Empty composition - draw empty stave
@@ -217,14 +223,15 @@ function renderRow(
       const noteElements = measure.elements.filter((el): el is NoteElement => el.type !== 'tuplet');
 
       staveNotes.forEach((staveNote, i) => {
-        collectedNotes.push({
-          staveNote,
-          globalBeat: currentBeat,
-          rowIndex,
-        });
-        // Advance beat by note duration
         const el = noteElements[i];
         if (el) {
+          collectedNotes.push({
+            staveNote,
+            element: el,
+            globalBeat: currentBeat,
+            rowIndex,
+          });
+          // Advance beat by note duration
           currentBeat += (el.duration.numerator / el.duration.denominator) * beatsPerMeasure;
         }
       });
@@ -345,6 +352,33 @@ function renderPedalMarkings(
 
     pedalMarking.setContext(context).draw();
   });
+}
+
+function renderTies(
+  context: ReturnType<Renderer['getContext']>,
+  collectedNotes: CollectedNote[]
+): void {
+  // Find consecutive notes where one has tieStart and next has tieEnd
+  for (let i = 0; i < collectedNotes.length - 1; i++) {
+    const current = collectedNotes[i];
+    const next = collectedNotes[i + 1];
+
+    // Skip rests
+    if (current.element.type === 'rest' || next.element.type === 'rest') continue;
+
+    // Check for tie connection
+    if (current.element.tieStart && next.element.tieEnd) {
+      // Create tie between these notes
+      const tie = new StaveTie({
+        first_note: current.staveNote,
+        last_note: next.staveNote,
+        first_indices: [0],
+        last_indices: [0],
+      });
+
+      tie.setContext(context).draw();
+    }
+  }
 }
 
 function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | null {
