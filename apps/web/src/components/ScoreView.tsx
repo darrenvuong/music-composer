@@ -8,6 +8,7 @@ import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexf
 interface CollectedNote {
   staveNote: StaveNote;
   globalBeat: number; // Cumulative beat position across all measures
+  rowIndex: number;   // Which row this note is on (for cross-row filtering)
 }
 
 interface StaveInfo {
@@ -219,6 +220,7 @@ function renderRow(
         collectedNotes.push({
           staveNote,
           globalBeat: currentBeat,
+          rowIndex,
         });
         // Advance beat by note duration
         const el = noteElements[i];
@@ -290,8 +292,8 @@ function renderPedalMarkings(
   pedalEvents: PedalEvent[],
   collectedNotes: CollectedNote[]
 ): void {
-  // Find the closest note to a given beat position
-  const findNoteAtBeat = (targetBeat: number): StaveNote | null => {
+  // Find the closest note to a given beat position, returning full info
+  const findNoteInfoAtBeat = (targetBeat: number): CollectedNote | null => {
     let closestNote: CollectedNote | null = null;
     let closestDiff = Infinity;
 
@@ -303,40 +305,45 @@ function renderPedalMarkings(
       }
     }
 
-    return closestNote?.staveNote ?? null;
+    return closestNote;
   };
 
   // Create and draw pedal markings
   pedalEvents.forEach(event => {
-    const startNote = findNoteAtBeat(event.startBeat);
-    const endNote = findNoteAtBeat(event.endBeat);
+    const startNoteInfo = findNoteInfoAtBeat(event.startBeat);
+    const endNoteInfo = findNoteInfoAtBeat(event.endBeat);
 
-    if (startNote && endNote) {
-      let pedalMarking: PedalMarking;
+    // Skip pedals that span multiple rows (causes visual disconnection)
+    if (!startNoteInfo || !endNoteInfo) return;
+    if (startNoteInfo.rowIndex !== endNoteInfo.rowIndex) return;
 
-      switch (event.pedalType) {
-        case 'sustain':
-          pedalMarking = PedalMarking.createSustain([startNote, endNote]);
-          break;
-        case 'sostenuto':
-          pedalMarking = PedalMarking.createSostenuto([startNote, endNote]);
-          break;
-        case 'soft':
-          pedalMarking = PedalMarking.createUnaCorda([startNote, endNote]);
-          break;
-        default:
-          pedalMarking = PedalMarking.createSustain([startNote, endNote]);
-      }
+    const startNote = startNoteInfo.staveNote;
+    const endNote = endNoteInfo.staveNote;
 
-      // Reduce font size (default is 30pt, way too large)
-      pedalMarking.setFont('Bravura,Academico', 18);
-      // Reduce glyph size if renderOptions exists
-      if (pedalMarking.renderOptions) {
-        pedalMarking.renderOptions.glyph_point_size = 20;
-      }
+    let pedalMarking: PedalMarking;
 
-      pedalMarking.setContext(context).draw();
+    switch (event.pedalType) {
+      case 'sustain':
+        pedalMarking = PedalMarking.createSustain([startNote, endNote]);
+        break;
+      case 'sostenuto':
+        pedalMarking = PedalMarking.createSostenuto([startNote, endNote]);
+        break;
+      case 'soft':
+        pedalMarking = PedalMarking.createUnaCorda([startNote, endNote]);
+        break;
+      default:
+        pedalMarking = PedalMarking.createSustain([startNote, endNote]);
     }
+
+    // Reduce font size (default is 30pt, way too large)
+    pedalMarking.setFont('Bravura,Academico', 18);
+    // Reduce glyph size if renderOptions exists
+    if (pedalMarking.renderOptions) {
+      pedalMarking.renderOptions.glyph_point_size = 20;
+    }
+
+    pedalMarking.setContext(context).draw();
   });
 }
 
