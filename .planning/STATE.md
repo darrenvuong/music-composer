@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 3.2 of 12 (Transcription Pipeline - INSERTED)
-Plan: 5 of 6 in current phase
+Plan: 6 of 6 in current phase (02 complete, remaining: 06)
 Status: In progress
-Last activity: 2026-01-29 — Completed 03.2-03-PLAN.md
+Last activity: 2026-01-29 — Completed 03.2-02-PLAN.md (Key Detection)
 
-Progress: [██████░░░░] 70%
+Progress: [███████░░░] 83%
 
 ## Performance Metrics
 
@@ -31,11 +31,11 @@ Progress: [██████░░░░] 70%
 | 02-music-data-model-state | 4 | 16min | 4min |
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
-| 03.2-transcription-pipeline | 4 | 13min | 3.25min |
+| 03.2-transcription-pipeline | 5 | 28min | 5.6min |
 
 **Recent Trend:**
-- Last 5 plans: 03.1-06 (7min), 03.2-01 (4min), 03.2-04 (3min), 03.2-05 (3min), 03.2-03 (3min)
-- Trend: Consistent 3-4 min execution for transcription plans
+- Last 5 plans: 03.2-01 (4min), 03.2-04 (3min), 03.2-05 (3min), 03.2-03 (3min), 03.2-02 (15min)
+- Trend: Key detection TDD plan took longer due to algorithm complexity and type fixes
 
 *Updated after each plan completion*
 
@@ -118,6 +118,9 @@ Recent decisions affecting current work:
 - 0.5 minimum confidence threshold for tuplet detection
 - Dynamics mapping: percentile mode when velocity range < 50
 - Dynamic markings only created where dynamics change
+- Key detection: Krumhansl-Schmuckler algorithm with duration-weighted pitch histogram
+- Minor keys use relative major fifths (A minor = fifths 0, same as C major)
+- Natural minor vs relative major requires tonic emphasis for disambiguation
 
 ### Roadmap Evolution
 
@@ -137,5 +140,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-29
-Stopped at: Completed 03.2-03-PLAN.md
+Stopped at: Completed 03.2-02-PLAN.md (Key Detection)
 Resume file: None
