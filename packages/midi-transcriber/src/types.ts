@@ -6,15 +6,21 @@
  * A single MIDI note event with timing and velocity
  */
 export interface MIDINote {
+  /** Unique identifier for the note */
+  id: string;
   /** MIDI note number (0-127) */
   midi: number;
   /** Note name (e.g., "C4", "F#5") */
   name: string;
+  /** Start time in seconds */
+  time: number;
   /** Start time in ticks */
   ticks: number;
+  /** Duration in seconds */
+  duration: number;
   /** Duration in ticks */
   durationTicks: number;
-  /** Velocity (0-127) */
+  /** Velocity (0.0-1.0 normalized) */
   velocity: number;
 }
 
@@ -85,3 +91,81 @@ export interface MetaData {
   /** Key signature (if present) */
   keySignature?: KeySignature;
 }
+
+/**
+ * Configuration for tuplet detection
+ */
+export interface TupletDetectionConfig {
+  /** Grid size for quantization (8 = 8th notes, 16 = 16th notes) */
+  quantizationGrid: number;
+  /** Tolerance in ticks for timing variations */
+  toleranceTicks: number;
+}
+
+/**
+ * Configuration for tie detection
+ */
+export interface TieDetectionConfig {
+  /** Maximum gap in ticks between notes to consider a tie */
+  maxGapTicks: number;
+  /** Require same pitch for tie detection */
+  requireSamePitch: boolean;
+}
+
+/**
+ * Configuration for dynamics mapping
+ */
+export interface DynamicsConfig {
+  /** Use percentile-based mapping for narrow velocity ranges */
+  usePercentiles: boolean;
+  /** Fixed velocity ranges for each dynamic level [min, max] */
+  ranges: {
+    ppp: [number, number];
+    pp: [number, number];
+    p: [number, number];
+    mp: [number, number];
+    mf: [number, number];
+    f: [number, number];
+    ff: [number, number];
+    fff: [number, number];
+  };
+}
+
+/**
+ * Configuration for transcription process
+ */
+export interface TranscriptionConfig {
+  /** Tuplet detection settings */
+  tupletDetection: TupletDetectionConfig;
+  /** Tie detection settings */
+  tieDetection: TieDetectionConfig;
+  /** Dynamics mapping settings */
+  dynamics: DynamicsConfig;
+}
+
+/**
+ * Default transcription configuration
+ */
+export const DEFAULT_CONFIG: TranscriptionConfig = {
+  tupletDetection: {
+    quantizationGrid: 8, // 8th note grid
+    toleranceTicks: 10, // ~10ms tolerance at 480 PPQ, 120 BPM
+  },
+  tieDetection: {
+    maxGapTicks: 10, // Small gap tolerance for MIDI timing imprecision
+    requireSamePitch: true, // Standard ties require same pitch
+  },
+  dynamics: {
+    usePercentiles: true, // Auto-switch to percentiles for narrow ranges
+    ranges: {
+      ppp: [0, 15],
+      pp: [16, 31],
+      p: [32, 47],
+      mp: [48, 63],
+      mf: [64, 79],
+      f: [80, 95],
+      ff: [96, 111],
+      fff: [112, 127],
+    },
+  },
+};
