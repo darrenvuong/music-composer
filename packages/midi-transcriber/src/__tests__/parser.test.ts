@@ -89,12 +89,10 @@ describe('parseMidiFile', () => {
     expect(result.notes).toHaveLength(2);
     expect(result.notes[0].midi).toBe(60);
     expect(result.notes[0].name).toBe('C4');
-    expect(result.notes[0].velocity).toBeGreaterThan(90); // 0.8 * 127 ≈ 102
-    expect(result.notes[0].velocity).toBeLessThan(110);
+    expect(result.notes[0].velocity).toBeCloseTo(0.8, 1); // Normalized velocity (0-1)
     expect(result.notes[1].midi).toBe(64);
     expect(result.notes[1].name).toBe('E4');
-    expect(result.notes[1].velocity).toBeGreaterThan(70); // 0.6 * 127 ≈ 76
-    expect(result.notes[1].velocity).toBeLessThan(80);
+    expect(result.notes[1].velocity).toBeCloseTo(0.6, 1); // Normalized velocity (0-1)
   });
 
   it('should handle MIDI files with no key signature', () => {

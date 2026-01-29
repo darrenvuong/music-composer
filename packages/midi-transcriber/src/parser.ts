@@ -47,14 +47,18 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
 
   // Extract all notes from all tracks
   const notes: MIDINote[] = [];
+  let noteIndex = 0;
   for (const track of midi.tracks) {
     for (const note of track.notes) {
       notes.push({
+        id: `note_${noteIndex++}`,
         midi: note.midi,
         name: note.name,
+        time: note.time,
         ticks: note.ticks,
+        duration: note.duration,
         durationTicks: note.durationTicks,
-        velocity: Math.round(note.velocity * 127), // Convert normalized velocity (0-1) to MIDI velocity (0-127)
+        velocity: note.velocity, // Keep normalized velocity (0-1)
       });
     }
   }
