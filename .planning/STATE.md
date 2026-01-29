@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 3.2 - Transcription Pipeline (INSERTED)
+**Current focus:** Phase 4 - Notation Expression
 
 ## Current Position
 
-Phase: 3.2 of 12 (Transcription Pipeline - INSERTED) COMPLETE
-Plan: 6 of 6 in current phase (ALL COMPLETE)
-Status: Phase complete
-Last activity: 2026-01-29 — Completed 03.2-06-PLAN.md (Transcription Pipeline)
+Phase: 4 of 12 (Notation Expression)
+Plan: 0 of TBD in current phase
+Status: Not started
+Last activity: 2026-01-29 — Completed Phase 3.2 (Transcription Pipeline)
 
-Progress: [████████░░] 86%
+Progress: [███████░░░] 70%
 
 ## Performance Metrics
 
