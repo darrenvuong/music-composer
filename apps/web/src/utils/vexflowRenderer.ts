@@ -1,6 +1,33 @@
-import { StaveNote, Dot } from 'vexflow';
-import type { Duration, NoteElement, Note, Chord } from 'types';
+import { StaveNote, Dot, Articulation, Annotation, AnnotationVerticalJustify } from 'vexflow';
+import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic } from 'types';
 import { pitchToVexFlowKey } from './pitchUtils';
+
+/**
+ * Map articulation types to VexFlow articulation codes.
+ * See: https://github.com/0xfe/vexflow/wiki/Articulations-&-Ornaments
+ */
+const ARTICULATION_MAP: Record<ArticulationType, string> = {
+  staccato: 'a.',        // dot
+  staccatissimo: 'av',   // wedge/triangle
+  accent: 'a>',          // accent mark
+  tenuto: 'a-',          // horizontal line
+  marcato: 'a^',         // up-pointing wedge (like accent but stronger)
+  fermata: 'a@a',        // fermata (bird's eye)
+};
+
+/**
+ * Map dynamic markings to display text.
+ */
+const DYNAMIC_TEXT: Record<Dynamic, string> = {
+  ppp: 'ppp',
+  pp: 'pp',
+  p: 'p',
+  mp: 'mp',
+  mf: 'mf',
+  f: 'f',
+  ff: 'ff',
+  fff: 'fff',
+};
 
 /**
  * Check if a duration is dotted (numerator === 3).
@@ -105,6 +132,32 @@ export function elementToStaveNote(
       fillStyle: HIGHLIGHT_COLOR,
       strokeStyle: HIGHLIGHT_COLOR,
     });
+  }
+
+  // Add articulations if present
+  if ('articulations' in element && element.articulations && element.articulations.length > 0) {
+    for (const art of element.articulations) {
+      const vexCode = ARTICULATION_MAP[art];
+      if (vexCode) {
+        const articulation = new Articulation(vexCode);
+        // Position fermata above, others follow stem direction
+        if (art === 'fermata') {
+          articulation.setPosition(3); // ABOVE
+        }
+        staveNote.addModifier(articulation, 0);
+      }
+    }
+  }
+
+  // Add dynamic marking if present
+  if ('dynamic' in element && element.dynamic) {
+    const dynamicText = DYNAMIC_TEXT[element.dynamic];
+    if (dynamicText) {
+      const annotation = new Annotation(dynamicText);
+      annotation.setVerticalJustification(AnnotationVerticalJustify.BOTTOM);
+      annotation.setFont('Times', 12, 'bold italic');
+      staveNote.addModifier(annotation, 0);
+    }
   }
 
   return staveNote;
