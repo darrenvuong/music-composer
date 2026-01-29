@@ -8,6 +8,8 @@ export interface DemoElement {
   dynamic?: Dynamic;  // Visual marking
   articulations?: ArticulationType[];  // Stacking allowed
   startBeat?: number;  // Absolute start time in beats (for MIDI timing)
+  tieStart?: boolean;  // Start of a tie to next note
+  tieEnd?: boolean;    // End of a tie from previous note
 }
 
 // Helper to create single notes
@@ -268,7 +270,10 @@ export const HAPPY_BIRTHDAY: DemoElement[] = [
 
   // "Hap-py birth-day to you" (line 4 - final)
   e('F', 5), e('F', 5), n('E', 5),  // "Hap-py birth-"
-  n('C', 5), n('D', 5), h('C', 5),  // "-day to you"
+  n('C', 5), n('D', 5),
+  // Tied notes: two quarter notes instead of one half note (demonstrates tie rendering)
+  { pitches: [{ step: 'C', octave: 5, alter: 0 }], duration: { numerator: 1, denominator: 4 }, tieStart: true },
+  { pitches: [{ step: 'C', octave: 5, alter: 0 }], duration: { numerator: 1, denominator: 4 }, tieEnd: true },
 ];
 
 /**

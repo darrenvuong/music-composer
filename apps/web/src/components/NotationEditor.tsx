@@ -123,6 +123,8 @@ export function NotationEditor() {
           dynamic: element.dynamic,
           articulations: element.articulations,
           startBeat: element.startBeat,
+          tieStart: element.tieStart,
+          tieEnd: element.tieEnd,
         }));
       } else {
         // Multiple pitches = chord
