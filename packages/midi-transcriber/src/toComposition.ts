@@ -1,0 +1,514 @@
+/**
+ * Converter from TranscriptionResult to Composition.
+ *
+ * Transforms MIDI transcription data (with ties, dynamics, tuplets) into a
+ * playable music-engine Composition that can be rendered and played back.
+ */
+
+import type { TranscriptionResult } from './transcriber';
+import type { MIDINote } from './types';
+import type { TieInfo } from './tieDetector';
+import type { DynamicMarking } from './dynamicsMapper';
+import type { TupletInfo } from './tupletDetector';
+import type {
+  Composition,
+  Duration,
+  Pitch,
+  Note,
+  Chord,
+  Rest,
+  Tuplet,
+  Measure,
+  NoteElement,
+  Dynamic,
+  TimeSignature,
+} from 'types';
+
+// Generate unique IDs
+let idCounter = 0;
+function generateId(prefix: string): string {
+  idCounter++;
+  return `${prefix}-${Date.now()}-${idCounter}`;
+}
+
+/**
+ * Standard note values in ticks at 480 PPQ.
+ * Used for duration matching.
+ */
+const STANDARD_DURATIONS: Array<{ ticks: number; duration: Duration; name: string }> = [
+  { ticks: 1920, duration: { numerator: 1, denominator: 1 }, name: 'whole' },
+  { ticks: 1440, duration: { numerator: 3, denominator: 4 }, name: 'dotted half' },
+  { ticks: 960, duration: { numerator: 1, denominator: 2 }, name: 'half' },
+  { ticks: 720, duration: { numerator: 3, denominator: 8 }, name: 'dotted quarter' },
+  { ticks: 480, duration: { numerator: 1, denominator: 4 }, name: 'quarter' },
+  { ticks: 360, duration: { numerator: 3, denominator: 16 }, name: 'dotted eighth' },
+  { ticks: 240, duration: { numerator: 1, denominator: 8 }, name: 'eighth' },
+  { ticks: 180, duration: { numerator: 3, denominator: 32 }, name: 'dotted 16th' },
+  { ticks: 120, duration: { numerator: 1, denominator: 16 }, name: '16th' },
+  { ticks: 60, duration: { numerator: 1, denominator: 32 }, name: '32nd' },
+  { ticks: 30, duration: { numerator: 1, denominator: 64 }, name: '64th' },
+];
+
+/**
+ * Convert MIDI ticks to Duration fraction.
+ * Finds the closest standard note value.
+ */
+export function ticksToDuration(durationTicks: number, ppq: number): Duration {
+  // Scale to standard 480 PPQ
+  const normalizedTicks = (durationTicks / ppq) * 480;
+
+  // Find closest standard duration
+  let bestMatch = STANDARD_DURATIONS[0];
+  let bestDiff = Math.abs(normalizedTicks - bestMatch.ticks);
+
+  for (const candidate of STANDARD_DURATIONS) {
+    const diff = Math.abs(normalizedTicks - candidate.ticks);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestMatch = candidate;
+    }
+  }
+
+  return bestMatch.duration;
+}
+
+/**
+ * Map pitch class (0-11) to step and alter.
+ */
+const PITCH_CLASS_MAP: Array<{ step: Pitch['step']; alter: Pitch['alter'] }> = [
+  { step: 'C', alter: 0 },   // 0
+  { step: 'C', alter: 1 },   // 1 - C#
+  { step: 'D', alter: 0 },   // 2
+  { step: 'D', alter: 1 },   // 3 - D#
+  { step: 'E', alter: 0 },   // 4
+  { step: 'F', alter: 0 },   // 5
+  { step: 'F', alter: 1 },   // 6 - F#
+  { step: 'G', alter: 0 },   // 7
+  { step: 'G', alter: 1 },   // 8 - G#
+  { step: 'A', alter: 0 },   // 9
+  { step: 'A', alter: 1 },   // 10 - A#
+  { step: 'B', alter: 0 },   // 11
+];
+
+/**
+ * Convert MIDI note number to Pitch.
+ */
+export function midiToPitch(midi: number): Pitch {
+  const octave = Math.floor(midi / 12) - 1;
+  const pitchClass = midi % 12;
+  const { step, alter } = PITCH_CLASS_MAP[pitchClass];
+  return { step, octave, alter: alter || undefined };
+}
+
+/**
+ * Build tie lookup maps from TieInfo array.
+ */
+function buildTieMaps(ties: TieInfo[]): {
+  tieStarts: Set<string>;
+  tieEnds: Set<string>;
+} {
+  const tieStarts = new Set<string>();
+  const tieEnds = new Set<string>();
+
+  for (const tie of ties) {
+    tieStarts.add(tie.startNoteId);
+    tieEnds.add(tie.endNoteId);
+  }
+
+  return { tieStarts, tieEnds };
+}
+
+/**
+ * Build dynamics lookup map from DynamicMarking array.
+ * Maps note ID → Dynamic marking.
+ */
+function buildDynamicsMap(dynamics: DynamicMarking[]): Map<string, Dynamic> {
+  const map = new Map<string, Dynamic>();
+  for (const dm of dynamics) {
+    map.set(dm.noteId, dm.dynamic);
+  }
+  return map;
+}
+
+/**
+ * Build tuplet lookup map from TupletInfo array.
+ * Maps note ID → TupletInfo that contains it.
+ */
+function buildTupletMap(tuplets: TupletInfo[]): Map<string, TupletInfo> {
+  const map = new Map<string, TupletInfo>();
+  for (const tuplet of tuplets) {
+    for (const noteId of tuplet.noteIds) {
+      map.set(noteId, tuplet);
+    }
+  }
+  return map;
+}
+
+/**
+ * Group notes that start at the same time into chords.
+ * Notes within a small tick tolerance are considered simultaneous.
+ * Uses chained grouping: if note B is within tolerance of note A, and
+ * note C is within tolerance of note B, all three are grouped together.
+ * This handles arpeggiated chords where notes are played in quick succession.
+ * The chord's duration is taken from the longest note in the group.
+ */
+function groupIntoChords(notes: MIDINote[], tickTolerance: number = 10): MIDINote[][] {
+  if (notes.length === 0) return [];
+
+  // Sort by ticks, then by pitch (lowest to highest)
+  const sorted = [...notes].sort((a, b) => {
+    if (a.ticks !== b.ticks) return a.ticks - b.ticks;
+    return a.midi - b.midi;
+  });
+
+  const groups: MIDINote[][] = [];
+  let currentGroup: MIDINote[] = [sorted[0]];
+
+  for (let i = 1; i < sorted.length; i++) {
+    const note = sorted[i];
+    // Use chained grouping: check against the LAST note in the group
+    // This allows arpeggiated chords spanning more ticks to be grouped
+    const lastInGroup = currentGroup[currentGroup.length - 1];
+
+    // Notes within tolerance of the previous note are part of the same chord
+    if (note.ticks - lastInGroup.ticks <= tickTolerance) {
+      currentGroup.push(note);
+    } else {
+      groups.push(currentGroup);
+      currentGroup = [note];
+    }
+  }
+
+  // Push final group
+  if (currentGroup.length > 0) {
+    groups.push(currentGroup);
+  }
+
+  return groups;
+}
+
+/**
+ * Calculate measure boundaries based on time signature.
+ * Returns tick positions where each measure starts.
+ */
+function getMeasureBoundaries(
+  ppq: number,
+  timeSig: TimeSignature,
+  maxTick: number
+): number[] {
+  // Ticks per measure = PPQ * (4 / denominator) * numerator
+  // e.g., 4/4: 480 * 4 = 1920 ticks per measure
+  // e.g., 3/4: 480 * 3 = 1440 ticks per measure
+  const ticksPerMeasure = ppq * (4 / timeSig.denominator) * timeSig.numerator;
+
+  const boundaries: number[] = [0];
+  let tick = ticksPerMeasure;
+
+  while (tick <= maxTick + ticksPerMeasure) {
+    boundaries.push(tick);
+    tick += ticksPerMeasure;
+  }
+
+  return boundaries;
+}
+
+/**
+ * Create a Note element.
+ */
+function createNote(
+  pitch: Pitch,
+  duration: Duration,
+  options?: {
+    tieStart?: boolean;
+    tieEnd?: boolean;
+    velocity?: number;
+    dynamic?: Dynamic;
+    startBeat?: number;
+  }
+): Note {
+  return {
+    type: 'note',
+    id: generateId('note'),
+    pitch,
+    duration,
+    tieStart: options?.tieStart,
+    tieEnd: options?.tieEnd,
+    velocity: options?.velocity,
+    dynamic: options?.dynamic,
+    startBeat: options?.startBeat,
+  };
+}
+
+/**
+ * Create a Chord element.
+ */
+function createChord(
+  pitches: Pitch[],
+  duration: Duration,
+  options?: {
+    tieStart?: boolean;
+    tieEnd?: boolean;
+    velocity?: number;
+    dynamic?: Dynamic;
+    startBeat?: number;
+  }
+): Chord {
+  return {
+    type: 'chord',
+    id: generateId('chord'),
+    notes: pitches.map(p => ({ pitch: p })),
+    duration,
+    tieStart: options?.tieStart,
+    tieEnd: options?.tieEnd,
+    velocity: options?.velocity,
+    dynamic: options?.dynamic,
+    startBeat: options?.startBeat,
+  };
+}
+
+/**
+ * Create a Tuplet element.
+ */
+function createTuplet(elements: NoteElement[], ratio: { actual: number; normal: number }): Tuplet {
+  return {
+    type: 'tuplet',
+    id: generateId('tuplet'),
+    elements,
+    ratio,
+    bracket: true,
+  };
+}
+
+/**
+ * Create a Measure.
+ */
+function createMeasure(number: number, elements: (Note | Rest | Chord | Tuplet)[] = []): Measure {
+  return {
+    id: generateId('measure'),
+    number,
+    elements,
+  };
+}
+
+/**
+ * Convert TranscriptionResult to Composition.
+ *
+ * @param result - The transcription result from transcribeMidi()
+ * @param title - Optional title for the composition
+ * @returns A playable Composition
+ */
+export function toComposition(result: TranscriptionResult, title?: string): Composition {
+  const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
+  const { ppq, notes } = parsed;
+
+  // Handle empty MIDI files gracefully
+  if (notes.length === 0) {
+    return createEmptyComposition(title ?? 'Untitled', timeSignature, keySignature, meta.tempo);
+  }
+
+  // Build lookup maps
+  const { tieStarts, tieEnds } = buildTieMaps(ties);
+  const dynamicsMap = buildDynamicsMap(dynamics);
+  const tupletMap = buildTupletMap(tuplets);
+
+  // Group notes into chords
+  const noteGroups = groupIntoChords(notes);
+
+  // Calculate measure boundaries
+  const maxTick = Math.max(...notes.map(n => n.ticks + n.durationTicks));
+  const measureBoundaries = getMeasureBoundaries(ppq, timeSignature, maxTick);
+
+  // Process note groups into measures
+  const measures: Measure[] = [];
+  let currentMeasureIdx = 0;
+  let currentMeasure = createMeasure(1);
+
+  // Track which tuplets have been processed
+  const processedTuplets = new Set<TupletInfo>();
+
+  for (const group of noteGroups) {
+    const startTick = group[0].ticks;
+
+    // Find which measure this group belongs to
+    while (
+      currentMeasureIdx < measureBoundaries.length - 1 &&
+      startTick >= measureBoundaries[currentMeasureIdx + 1]
+    ) {
+      // Save current measure if it has elements
+      if (currentMeasure.elements.length > 0) {
+        measures.push(currentMeasure);
+      }
+      currentMeasureIdx++;
+      currentMeasure = createMeasure(currentMeasureIdx + 1);
+    }
+
+    // Check if this group is part of a tuplet
+    const tupletInfo = tupletMap.get(group[0].id);
+    if (tupletInfo && !processedTuplets.has(tupletInfo)) {
+      // Process entire tuplet
+      processedTuplets.add(tupletInfo);
+
+      // Find all note groups that belong to this tuplet
+      const tupletNotes = tupletInfo.noteIds
+        .map(id => notes.find(n => n.id === id))
+        .filter((n): n is MIDINote => n !== undefined);
+
+      // Group tuplet notes into chords
+      const tupletGroups = groupIntoChords(tupletNotes);
+
+      // Create elements for each group in the tuplet
+      const tupletElements: NoteElement[] = tupletGroups.map(tGroup => {
+        return createNoteOrChord(
+          tGroup,
+          ppq,
+          tieStarts,
+          tieEnds,
+          dynamicsMap
+        );
+      });
+
+      const tupletElement = createTuplet(tupletElements, tupletInfo.ratio);
+      currentMeasure.elements.push(tupletElement);
+    } else if (!tupletInfo) {
+      // Regular note or chord (not part of tuplet)
+      const element = createNoteOrChord(
+        group,
+        ppq,
+        tieStarts,
+        tieEnds,
+        dynamicsMap
+      );
+      currentMeasure.elements.push(element);
+    }
+    // If tupletInfo exists but was already processed, skip (note is part of processed tuplet)
+  }
+
+  // Push final measure
+  if (currentMeasure.elements.length > 0) {
+    measures.push(currentMeasure);
+  }
+
+  // Ensure at least one measure exists
+  if (measures.length === 0) {
+    measures.push(createMeasure(1));
+  }
+
+  // Build composition
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: 1,
+    id: generateId('composition'),
+    title: title ?? 'Untitled',
+    timeSignature,
+    keySignature: keySignature ?? { fifths: 0, mode: 'major' },
+    tempo: meta.tempo,
+    tracks: [
+      {
+        id: generateId('track'),
+        name: 'Piano',
+        parts: [
+          {
+            id: generateId('part'),
+            voices: [
+              {
+                id: generateId('voice'),
+                measures,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/**
+ * Create a Note or Chord from a group of MIDINotes.
+ */
+function createNoteOrChord(
+  group: MIDINote[],
+  ppq: number,
+  tieStarts: Set<string>,
+  tieEnds: Set<string>,
+  dynamicsMap: Map<string, Dynamic>
+): Note | Chord {
+  const firstNote = group[0];
+
+  // Use the longest duration from the group (chord notes may have different durations)
+  const longestDurationTicks = Math.max(...group.map(n => n.durationTicks));
+  const duration = ticksToDuration(longestDurationTicks, ppq);
+
+  // Calculate startBeat from ticks
+  const startBeat = firstNote.ticks / ppq;
+
+  // Use first note's ID for tie/dynamic lookups
+  const tieStart = tieStarts.has(firstNote.id);
+  const tieEnd = tieEnds.has(firstNote.id);
+  const dynamic = dynamicsMap.get(firstNote.id);
+
+  // Use the highest velocity from the group
+  const velocity = Math.round(Math.max(...group.map(n => n.velocity)) * 127);
+
+  if (group.length === 1) {
+    // Single note
+    return createNote(midiToPitch(firstNote.midi), duration, {
+      tieStart,
+      tieEnd,
+      velocity,
+      dynamic,
+      startBeat,
+    });
+  } else {
+    // Chord
+    const pitches = group.map(n => midiToPitch(n.midi));
+    return createChord(pitches, duration, {
+      tieStart,
+      tieEnd,
+      velocity,
+      dynamic,
+      startBeat,
+    });
+  }
+}
+
+/**
+ * Create an empty composition for MIDI files with no notes.
+ */
+function createEmptyComposition(
+  title: string,
+  timeSignature: TimeSignature,
+  keySignature: { fifths: number; mode: 'major' | 'minor' } | undefined,
+  tempo: number
+): Composition {
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: 1,
+    id: generateId('composition'),
+    title,
+    timeSignature,
+    keySignature: keySignature ?? { fifths: 0, mode: 'major' },
+    tempo,
+    tracks: [
+      {
+        id: generateId('track'),
+        name: 'Piano',
+        parts: [
+          {
+            id: generateId('part'),
+            voices: [
+              {
+                id: generateId('voice'),
+                measures: [createMeasure(1)],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  };
+}
