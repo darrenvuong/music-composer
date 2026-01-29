@@ -6,10 +6,69 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, PedalEvent } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
+
+/**
+ * Map dynamic markings to MIDI velocity (0-127).
+ */
+const DYNAMIC_TO_VELOCITY: Record<Dynamic, number> = {
+  ppp: 16,
+  pp: 33,
+  p: 49,
+  mp: 64,
+  mf: 80,
+  f: 96,
+  ff: 112,
+  fff: 127,
+};
+
+/**
+ * Apply articulation effects to duration and velocity.
+ * Returns multipliers for duration and velocity adjustment.
+ */
+function applyArticulations(
+  articulations: ArticulationType[] | undefined
+): { durationMultiplier: number; velocityBoost: number } {
+  if (!articulations || articulations.length === 0) {
+    return { durationMultiplier: 1.0, velocityBoost: 0 };
+  }
+
+  let durationMultiplier = 1.0;
+  let velocityBoost = 0;
+
+  for (const art of articulations) {
+    switch (art) {
+      case 'staccato':
+        durationMultiplier = Math.min(durationMultiplier, 0.5);
+        break;
+      case 'staccatissimo':
+        durationMultiplier = Math.min(durationMultiplier, 0.25);
+        break;
+      case 'accent':
+        velocityBoost = Math.max(velocityBoost, 20);
+        break;
+      case 'tenuto':
+        // Full duration, slight emphasis
+        durationMultiplier = Math.max(durationMultiplier, 1.0);
+        velocityBoost = Math.max(velocityBoost, 5);
+        break;
+      case 'marcato':
+        // Accent + staccato
+        durationMultiplier = Math.min(durationMultiplier, 0.5);
+        velocityBoost = Math.max(velocityBoost, 25);
+        break;
+      case 'fermata':
+        // Hold longer
+        durationMultiplier = Math.max(durationMultiplier, 1.5);
+        break;
+    }
+  }
+
+  return { durationMultiplier, velocityBoost };
+}
 
 /**
  * Hook providing composition manipulation actions.
@@ -62,6 +121,7 @@ export function useCompositionActions() {
 
   /**
    * Build scheduled notes for playback from the composition.
+   * Handles ties (merged into single notes), dynamics, and articulations.
    * If notes have startBeat (from MIDI), use that for timing.
    * Otherwise, fall back to sequential timing based on duration.
    */
@@ -72,45 +132,125 @@ export function useCompositionActions() {
     const tempo = composition.tempo ?? 120;
     const scheduledNotes: ScheduledNote[] = [];
     let currentTime = 0;
+    let currentDynamic: Dynamic = 'mf'; // Default dynamic
 
     // Check if we have startBeat data (MIDI timing mode)
     const hasStartBeatData = measures.some(m =>
       m.elements.some(e => 'startBeat' in e && e.startBeat !== undefined)
     );
 
-    for (const measure of measures) {
+    // Flatten all elements for tie lookahead
+    const allElements: Array<{ element: Note | Chord | { type: 'rest'; duration: Duration }; measureIndex: number }> = [];
+    measures.forEach((measure, measureIndex) => {
       for (const element of measure.elements) {
-        // Calculate start time: use startBeat if available, else accumulated time
-        const startTime = hasStartBeatData && 'startBeat' in element && element.startBeat !== undefined
-          ? (element.startBeat * 60) / tempo  // Convert beats to seconds
-          : currentTime;
+        if (element.type === 'note' || element.type === 'chord' || element.type === 'rest') {
+          allElements.push({ element: element as Note | Chord | { type: 'rest'; duration: Duration }, measureIndex });
+        }
+      }
+    });
 
-        if (element.type === 'note') {
-          const note = element as Note;
-          scheduledNotes.push({
-            pitch: note.pitch,
-            duration: note.duration,
-            startTime,
-            id: note.id,
-            velocity: note.velocity,
-          });
-        } else if (element.type === 'chord') {
-          const chord = element as { type: 'chord'; id: string; notes: { pitch: Pitch }[]; duration: Duration; velocity?: number; startBeat?: number };
-          for (const chordNote of chord.notes) {
-            scheduledNotes.push({
-              pitch: chordNote.pitch,
-              duration: chord.duration,
-              startTime,
-              id: chord.id,
-              velocity: chord.velocity,
-            });
+    for (let i = 0; i < allElements.length; i++) {
+      const { element } = allElements[i];
+
+      // Skip tieEnd notes - they don't produce a new attack
+      if (element.type === 'note' && element.tieEnd) {
+        // Still advance time for non-startBeat mode
+        if (!hasStartBeatData) {
+          currentTime += durationToSeconds(element.duration, tempo);
+        }
+        continue;
+      }
+
+      // Update current dynamic if this element has one
+      if ('dynamic' in element && element.dynamic) {
+        currentDynamic = element.dynamic;
+      }
+
+      // Calculate start time
+      const startTime = hasStartBeatData && 'startBeat' in element && element.startBeat !== undefined
+        ? (element.startBeat * 60) / tempo
+        : currentTime;
+
+      if (element.type === 'note') {
+        const note = element as Note;
+
+        // Calculate total duration including tied notes
+        let totalDuration = { ...note.duration };
+        if (note.tieStart) {
+          // Look ahead for tied notes and sum durations
+          let j = i + 1;
+          while (j < allElements.length) {
+            const nextEl = allElements[j].element;
+            if (nextEl.type === 'note' && nextEl.tieEnd) {
+              // Add tied note's duration
+              const tiedDurationSecs = durationToSeconds(nextEl.duration, tempo);
+              const currentDurationSecs = durationToSeconds(totalDuration, tempo);
+              // Convert back to Duration (approximate - use the sum in seconds)
+              totalDuration = {
+                numerator: Math.round((currentDurationSecs + tiedDurationSecs) * tempo / 60 * 4),
+                denominator: 4,
+              };
+              if (nextEl.tieStart) {
+                // Chain continues
+                j++;
+              } else {
+                break;
+              }
+            } else {
+              break;
+            }
           }
         }
 
-        // Only advance currentTime if not using startBeat mode
-        if (!hasStartBeatData && (element.type === 'note' || element.type === 'rest' || element.type === 'chord')) {
-          currentTime += durationToSeconds(element.duration, tempo);
+        // Calculate velocity from dynamic or explicit velocity
+        let velocity = note.velocity ?? DYNAMIC_TO_VELOCITY[currentDynamic];
+
+        // Apply articulations
+        const { durationMultiplier, velocityBoost } = applyArticulations(note.articulations);
+        velocity = Math.min(127, velocity + velocityBoost);
+
+        // Apply duration multiplier (for staccato, etc.)
+        const adjustedDuration: Duration = {
+          numerator: totalDuration.numerator * durationMultiplier,
+          denominator: totalDuration.denominator,
+        };
+
+        scheduledNotes.push({
+          pitch: note.pitch,
+          duration: adjustedDuration,
+          startTime,
+          id: note.id,
+          velocity,
+        });
+      } else if (element.type === 'chord') {
+        const chord = element as Chord;
+
+        // Calculate velocity from dynamic or explicit velocity
+        let velocity = chord.velocity ?? DYNAMIC_TO_VELOCITY[currentDynamic];
+
+        // Apply articulations
+        const { durationMultiplier, velocityBoost } = applyArticulations(chord.articulations);
+        velocity = Math.min(127, velocity + velocityBoost);
+
+        const adjustedDuration: Duration = {
+          numerator: chord.duration.numerator * durationMultiplier,
+          denominator: chord.duration.denominator,
+        };
+
+        for (const chordNote of chord.notes) {
+          scheduledNotes.push({
+            pitch: chordNote.pitch,
+            duration: adjustedDuration,
+            startTime,
+            id: chord.id,
+            velocity,
+          });
         }
+      }
+
+      // Advance currentTime if not using startBeat mode
+      if (!hasStartBeatData && (element.type === 'note' || element.type === 'rest' || element.type === 'chord')) {
+        currentTime += durationToSeconds(element.duration, tempo);
       }
     }
 

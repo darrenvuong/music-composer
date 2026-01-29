@@ -2477,7 +2477,83 @@ export const VOGEL_IM_KAFIG_PEDALS: PedalEvent[] = [
   { type: 'pedal', pedalType: 'sustain', startBeat: 533.194, endBeat: 556.679 },
 ];
 
+/**
+ * FEATURE TEST - Comprehensive demo testing all notation and playback features.
+ * Each measure demonstrates a specific feature for visual and audio verification.
+ *
+ * 4/4 time, C major, tempo 80 (slow enough to hear articulation differences)
+ *
+ * Measure 1: Dynamics (ppp to fff crescendo)
+ * Measure 2: Articulations (staccato, staccatissimo, accent, tenuto)
+ * Measure 3: More articulations (marcato, fermata) + chord
+ * Measure 4: Ties (two quarter notes tied = held half note sound)
+ * Measure 5: Note durations (whole, half, quarter, eighth, sixteenth)
+ * Measure 6: Chords with dynamics
+ * Measure 7: Pedal test (notes under sustain pedal)
+ * Measure 8: Final chord with fermata
+ */
+export const FEATURE_TEST: DemoElement[] = [
+  // Measure 1: Dynamics crescendo - ppp to fff (8 eighth notes)
+  dyn('ppp', e('C', 4)),
+  dyn('pp', e('D', 4)),
+  dyn('p', e('E', 4)),
+  dyn('mp', e('F', 4)),
+  dyn('mf', e('G', 4)),
+  dyn('f', e('A', 4)),
+  dyn('ff', e('B', 4)),
+  dyn('fff', e('C', 5)),
+
+  // Measure 2: Articulations part 1 (4 quarter notes)
+  art(['staccato'], dyn('mf', n('C', 5))),           // Short
+  art(['staccatissimo'], n('D', 5)),                  // Very short
+  art(['accent'], n('E', 5)),                         // Loud attack
+  art(['tenuto'], n('F', 5)),                         // Full duration, slight emphasis
+
+  // Measure 3: Articulations part 2 + chord
+  art(['marcato'], n('G', 5)),                        // Accent + staccato
+  art(['fermata'], h('A', 5)),                        // Held long (half note + fermata)
+  art(['accent'], chord([['C', 5], ['E', 5], ['G', 5]])),  // Accented chord
+
+  // Measure 4: Ties - quarter C tied to quarter C = sounds like half note
+  { pitches: [{ step: 'C', octave: 5, alter: 0 }], duration: { numerator: 1, denominator: 4 }, tieStart: true },
+  { pitches: [{ step: 'C', octave: 5, alter: 0 }], duration: { numerator: 1, denominator: 4 }, tieEnd: true },
+  n('D', 5),  // Separate note for contrast
+  n('E', 5),
+
+  // Measure 5: Note durations (fits in 4/4: 1/2 + 1/4 + 1/8 + 1/8 = 4/4)
+  dyn('f', h('F', 5)),                                // Half note
+  n('G', 5),                                          // Quarter note
+  e('A', 5),                                          // Eighth note
+  e('B', 5),                                          // Eighth note
+
+  // Measure 6: Chords with dynamics
+  dyn('p', hChord([['C', 4], ['E', 4], ['G', 4]])),   // Soft C major chord
+  dyn('f', hChord([['D', 4], ['F', 4], ['A', 4]])),   // Loud D minor chord
+
+  // Measure 7: Notes under pedal (pedal sustains through measure)
+  dyn('mp', n('C', 4)),
+  n('E', 4),
+  n('G', 4),
+  n('C', 5),
+
+  // Measure 8: Final chord with fermata
+  art(['fermata'], dyn('ff', wChord([['C', 4], ['E', 4], ['G', 4], ['C', 5]]))),
+];
+
+// Pedal events for Feature Test - sustain through measure 7
+export const FEATURE_TEST_PEDALS: PedalEvent[] = [
+  { type: 'pedal', pedalType: 'sustain', startBeat: 24, endBeat: 28 },  // Measure 7 (beats 24-28)
+];
+
 export const DEMO_SONGS = {
+  featureTest: {
+    title: 'Feature Test (All Features)',
+    elements: FEATURE_TEST,
+    timeSignature: { numerator: 4, denominator: 4 },
+    keySignature: { fifths: 0, mode: 'major' as const },
+    tempo: 80,
+    pedalEvents: FEATURE_TEST_PEDALS,
+  },
   happyBirthday: {
     title: 'Happy Birthday',
     elements: HAPPY_BIRTHDAY,

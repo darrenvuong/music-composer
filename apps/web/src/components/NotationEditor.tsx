@@ -233,8 +233,15 @@ export function NotationEditor() {
         {/* Demo buttons */}
         <button
           className="sig-btn"
+          onClick={() => loadDemoSong('featureTest')}
+          style={{ marginLeft: 8, background: '#ff6f00', color: '#fff', border: 'none', fontWeight: 'bold' }}
+        >
+          Feature Test
+        </button>
+        <button
+          className="sig-btn"
           onClick={() => loadDemoSong('happyBirthday')}
-          style={{ marginLeft: 8, background: '#2e7d32', color: '#fff', border: 'none' }}
+          style={{ marginLeft: 4, background: '#2e7d32', color: '#fff', border: 'none' }}
         >
           Happy Birthday
         </button>
