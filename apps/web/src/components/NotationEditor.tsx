@@ -250,6 +250,27 @@ export function NotationEditor() {
         >
           Hero Academia
         </button>
+        <button
+          className="sig-btn"
+          onClick={() => loadDemoSong('lilium')}
+          style={{ marginLeft: 4, background: '#7b1fa2', color: '#fff', border: 'none' }}
+        >
+          Lilium
+        </button>
+        <button
+          className="sig-btn"
+          onClick={() => loadDemoSong('loneliness')}
+          style={{ marginLeft: 4, background: '#455a64', color: '#fff', border: 'none' }}
+        >
+          Loneliness
+        </button>
+        <button
+          className="sig-btn"
+          onClick={() => loadDemoSong('vogelImKafig')}
+          style={{ marginLeft: 4, background: '#5d4037', color: '#fff', border: 'none' }}
+        >
+          Vogel im Käfig
+        </button>
 
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
