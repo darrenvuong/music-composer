@@ -328,9 +328,15 @@ function renderPedalMarkings(
           pedalMarking = PedalMarking.createSustain([startNote, endNote]);
       }
 
-      // Use bracket style (cleaner than text)
-      pedalMarking.setType(PedalMarking.type.BRACKET);
-      pedalMarking.setLine(0); // Position closer to staff
+      // Use text style with smaller font
+      pedalMarking.setType(PedalMarking.type.TEXT);
+      // Reduce font size (default is 12)
+      (pedalMarking as unknown as { font: { size: number } }).font = {
+        ...(pedalMarking as unknown as { font: object }).font,
+        size: 10,
+      };
+      // Reduce glyph size (default is 40)
+      (pedalMarking as unknown as { render_options: { glyph_point_size: number } }).render_options.glyph_point_size = 25;
 
       pedalMarking.setContext(context).draw();
     }
