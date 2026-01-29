@@ -49,6 +49,25 @@ interface BaseNoteElement {
 }
 
 /**
+ * A grace note - small ornamental note preceding a main note.
+ * Grace notes don't count toward measure duration.
+ */
+export interface GraceNote {
+  /** Pitch of the grace note */
+  pitch: Pitch;
+  /** Optional accidental display */
+  accidental?: Accidental;
+  /** If true, renders with slash (acciaccatura - crushed note) */
+  slash?: boolean;
+  /**
+   * Optional duration for appoggiatura.
+   * Defaults to eighth note if not specified.
+   * Only affects visual rendering, not playback timing.
+   */
+  duration?: Duration;
+}
+
+/**
  * A single pitched note.
  * Uses discriminant 'type' property for union discrimination.
  */
@@ -56,6 +75,8 @@ export interface Note extends BaseNoteElement {
   type: 'note';
   pitch: Pitch;
   accidental?: Accidental;
+  /** Optional grace notes preceding this note */
+  graceNotes?: GraceNote[];
 }
 
 /**

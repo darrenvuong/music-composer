@@ -6,7 +6,7 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -195,6 +195,26 @@ export function useCompositionActions() {
 
       if (element.type === 'note') {
         const note = element as Note;
+
+        // Schedule grace notes if present (play just before main note)
+        if (note.graceNotes && note.graceNotes.length > 0) {
+          // Grace notes steal time from the main note
+          // Each grace note is about 1/16th of a beat
+          const graceNoteDuration = 60 / tempo / 4; // 1/16th note at current tempo
+          const totalGraceTime = graceNoteDuration * note.graceNotes.length;
+
+          // Schedule each grace note
+          note.graceNotes.forEach((gn: GraceNote, gnIndex: number) => {
+            const graceStartTime = startTime - totalGraceTime + (gnIndex * graceNoteDuration);
+            scheduledNotes.push({
+              pitch: gn.pitch,
+              duration: { numerator: 1, denominator: 16 },
+              startTime: Math.max(0, graceStartTime), // Don't go negative
+              id: `${note.id}-grace-${gnIndex}`,
+              velocity: Math.max(40, (note.velocity ?? DYNAMIC_TO_VELOCITY[currentDynamic]) - 15), // Slightly softer
+            });
+          });
+        }
 
         // Calculate total duration including tied notes
         let totalDuration = { ...note.duration };

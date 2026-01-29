@@ -1,5 +1,5 @@
-import { StaveNote, Dot, Articulation, Annotation, AnnotationVerticalJustify } from 'vexflow';
-import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic } from 'types';
+import { StaveNote, Dot, Articulation, Annotation, AnnotationVerticalJustify, GraceNote as VFGraceNote, GraceNoteGroup } from 'vexflow';
+import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic, GraceNote } from 'types';
 import { pitchToVexFlowKey } from './pitchUtils';
 
 /**
@@ -37,6 +37,32 @@ function isDottedDuration(duration: Duration): boolean {
 }
 
 const HIGHLIGHT_COLOR = '#2196F3';
+
+/**
+ * Convert grace notes to VexFlow GraceNoteGroup.
+ */
+function createGraceNoteGroup(
+  graceNotes: GraceNote[],
+  clef: 'treble' | 'bass'
+): GraceNoteGroup {
+  const vfGraceNotes = graceNotes.map(gn => {
+    // Default grace note duration is eighth note
+    const duration = gn.duration
+      ? durationToVexFlow(gn.duration)
+      : '8';
+
+    const graceNote = new VFGraceNote({
+      keys: [pitchToVexFlowKey(gn.pitch)],
+      duration,
+      clef,
+      slash: gn.slash ?? false,
+    });
+
+    return graceNote;
+  });
+
+  return new GraceNoteGroup(vfGraceNotes);
+}
 
 /**
  * Convert Duration to VexFlow duration string.
@@ -94,6 +120,11 @@ export function elementToStaveNote(
     // Add dot if duration is dotted
     if (isDottedDuration(element.duration)) {
       staveNote.addModifier(new Dot(), 0);
+    }
+    // Add grace notes if present
+    if (note.graceNotes && note.graceNotes.length > 0) {
+      const graceNoteGroup = createGraceNoteGroup(note.graceNotes, clef);
+      staveNote.addModifier(graceNoteGroup, 0);
     }
   } else if (element.type === 'rest') {
     staveNote = new StaveNote({

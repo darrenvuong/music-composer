@@ -17,6 +17,7 @@ import type {
   NoteElement,
   Dynamic,
   ArticulationType,
+  GraceNote,
 } from 'types';
 import { QUARTER_NOTE } from './duration';
 
@@ -39,6 +40,7 @@ export function createNote(
     dynamic?: Dynamic;
     articulations?: ArticulationType[];
     startBeat?: number;
+    graceNotes?: GraceNote[];
   }
 ): Note {
   return {
@@ -53,6 +55,7 @@ export function createNote(
     dynamic: options?.dynamic,
     articulations: options?.articulations,
     startBeat: options?.startBeat,
+    graceNotes: options?.graceNotes,
   };
 }
 

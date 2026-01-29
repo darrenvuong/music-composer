@@ -1,4 +1,4 @@
-import type { Pitch, Duration, Dynamic, ArticulationType, PedalEvent } from 'types';
+import type { Pitch, Duration, Dynamic, ArticulationType, PedalEvent, GraceNote } from 'types';
 
 // Element can be a single note or a chord (multiple pitches)
 export interface DemoElement {
@@ -10,6 +10,7 @@ export interface DemoElement {
   startBeat?: number;  // Absolute start time in beats (for MIDI timing)
   tieStart?: boolean;  // Start of a tie to next note
   tieEnd?: boolean;    // End of a tie from previous note
+  graceNotes?: GraceNote[];  // Grace notes preceding this note
   isTuplet?: false;    // Discriminator for non-tuplet elements
 }
 
@@ -75,6 +76,15 @@ const eChord = (pitches: [Pitch['step'], number, Pitch['alter']?][]): DemoElemen
 export const vel = (v: number, el: DemoElement): DemoElement => ({ ...el, velocity: v });
 const dyn = (d: Dynamic, el: DemoElement): DemoElement => ({ ...el, dynamic: d });
 export const art = (a: ArticulationType[], el: DemoElement): DemoElement => ({ ...el, articulations: a });
+
+// Grace note helper - adds grace notes to a note (step, octave, slash?)
+const grace = (graces: [Pitch['step'], number, boolean?][], el: DemoElement): DemoElement => ({
+  ...el,
+  graceNotes: graces.map(([step, octave, slash = false]) => ({
+    pitch: { step, octave },
+    slash,
+  })),
+});
 
 // Tuplet helper - creates a triplet (3 notes in time of 2)
 const triplet = (elements: DemoElement[]): DemoTuplet => ({
@@ -2560,7 +2570,12 @@ export const FEATURE_TEST: DemoItem[] = [
   n('G', 4),
   n('C', 5),
 
-  // Measure 9: Final chord with fermata
+  // Measure 9: Grace notes (ornamental notes preceding main notes)
+  grace([['D', 5, true]], dyn('mf', n('E', 5))),        // D grace note (slashed) → E
+  grace([['F', 5]], n('G', 5)),                          // F grace note (no slash) → G
+  grace([['A', 5, true], ['B', 5, true]], h('C', 6)),   // A→B grace notes (slashed) → C (half)
+
+  // Measure 10: Final chord with fermata
   art(['fermata'], dyn('ff', wChord([['C', 4], ['E', 4], ['G', 4], ['C', 5]]))),
 ];
 

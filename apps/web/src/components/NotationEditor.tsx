@@ -103,6 +103,7 @@ export function NotationEditor() {
         startBeat: element.startBeat,
         tieStart: element.tieStart,
         tieEnd: element.tieEnd,
+        graceNotes: element.graceNotes,
       });
     } else {
       return createChord(element.pitches.map(p => ({ pitch: p })), element.duration, {

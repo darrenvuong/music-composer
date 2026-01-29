@@ -1,6 +1,6 @@
 // Core music element types
 export type { Duration, TupletRatio, Tuplet } from './duration';
-export type { Pitch, Accidental, Note, Rest, Chord, NoteElement, Dynamic, ArticulationType } from './note';
+export type { Pitch, Accidental, Note, Rest, Chord, NoteElement, Dynamic, ArticulationType, GraceNote } from './note';
 
 // Signature types
 export type { TimeSignature, KeySignature } from './signature';

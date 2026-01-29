@@ -377,10 +377,6 @@ function renderPedalMarkings(
 
     // Reduce font size (default is 30pt, way too large)
     pedalMarking.setFont('Bravura,Academico', 18);
-    // Reduce glyph size if renderOptions exists
-    if (pedalMarking.renderOptions) {
-      pedalMarking.renderOptions.glyph_point_size = 20;
-    }
 
     pedalMarking.setContext(context).draw();
   });
@@ -414,8 +410,8 @@ function renderTies(
       const tie = new StaveTie({
         firstNote: current.staveNote,
         lastNote: next.staveNote,
-        firstIndices: [0],
-        lastIndices: [0],
+        firstIndexes: [0],
+        lastIndexes: [0],
       });
 
       tie.setContext(context).draw();
