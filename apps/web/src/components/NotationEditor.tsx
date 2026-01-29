@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ScoreView } from './ScoreView';
 import { Toolbar } from './Toolbar';
 import { ChordPalette } from './ChordPalette';
@@ -7,6 +7,7 @@ import { useAudio } from '../hooks/useAudio';
 import { useCompositionActions } from '../hooks/useCompositionActions';
 import { applyDot } from '../utils/musicTheory';
 import { DEMO_SONGS } from '../utils/demoSongs';
+import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { ChordType } from '../utils/musicTheory';
 import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, NoteElement } from 'types';
@@ -43,6 +44,9 @@ export function NotationEditor() {
   // Picker visibility
   const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
   const [showKeySigPicker, setShowKeySigPicker] = useState(false);
+
+  // MIDI import ref
+  const midiInputRef = useRef<HTMLInputElement>(null);
 
   // Hooks
   const { isPlaying, playingElementId, playNote, playComposition, stopPlayback } = useAudio();
@@ -194,6 +198,42 @@ export function NotationEditor() {
     setComposition(newComposition);
   }, [setComposition]);
 
+  // Handle MIDI file import
+  const handleMidiImport = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const result = transcribeMidi(buffer);
+      const imported = toComposition(result, file.name.replace(/\.mid$/i, '').replace(/\.midi$/i, ''));
+      setComposition(imported);
+
+      if (result.warnings.length > 0) {
+        console.warn('MIDI import warnings:', result.warnings);
+      }
+
+      // Log transcription summary
+      console.log('MIDI imported:', {
+        title: imported.title,
+        tempo: imported.tempo,
+        timeSignature: `${imported.timeSignature.numerator}/${imported.timeSignature.denominator}`,
+        keySignature: imported.keySignature,
+        notes: result.parsed.notes.length,
+        ties: result.ties.length,
+        dynamics: result.dynamics.length,
+        tuplets: result.tuplets.length,
+        pedalEvents: result.pedalEvents.length,
+      });
+    } catch (error) {
+      console.error('Failed to import MIDI file:', error);
+      alert('Failed to import MIDI file. Please check the console for details.');
+    }
+
+    // Reset input so same file can be imported again
+    event.target.value = '';
+  }, [setComposition]);
+
   if (!isInitialized) {
     return <div className="loading">Initializing...</div>;
   }
@@ -256,6 +296,21 @@ export function NotationEditor() {
         >
           {isPlaying ? 'Stop' : 'Play'}
         </button>
+
+        {/* MIDI Import */}
+        <label
+          className="sig-btn"
+          style={{ marginLeft: 8, background: '#0288d1', color: '#fff', border: 'none', cursor: 'pointer' }}
+        >
+          Import MIDI
+          <input
+            ref={midiInputRef}
+            type="file"
+            accept=".mid,.midi"
+            onChange={handleMidiImport}
+            style={{ display: 'none' }}
+          />
+        </label>
 
         {/* Demo buttons */}
         <button

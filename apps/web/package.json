@@ -17,7 +17,8 @@
     "soundfont-player": "^0.12.0",
     "types": "workspace:*",
     "music-engine": "workspace:*",
-    "audio-bridge": "workspace:*"
+    "audio-bridge": "workspace:*",
+    "midi-transcriber": "workspace:*"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
