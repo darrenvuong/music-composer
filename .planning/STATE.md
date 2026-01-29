@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 4 - Notation Expression
+**Current focus:** Phase 3.2 - Transcription Pipeline (INSERTED)
 
 ## Current Position
 
-Phase: 4 of 10 (Notation Expression)
+Phase: 3.2 of 12 (Transcription Pipeline - INSERTED)
 Plan: 0 of TBD in current phase
 Status: Ready to plan
-Last activity: 2026-01-28 — Completed Phase 3 verification (03-09-PLAN.md)
+Last activity: 2026-01-29 — Completed Phase 3.1 (Music Model Richness) - 6 plans
 
-Progress: [█████░░░░░] 56%
+Progress: [██████░░░░] 62%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 14
-- Average duration: 3.4 min
-- Total execution time: 0.78 hours
+- Total plans completed: 20
+- Average duration: 3.5 min
+- Total execution time: 1.17 hours
 
 **By Phase:**
 
@@ -30,10 +30,11 @@ Progress: [█████░░░░░] 56%
 | 01-project-foundation-setup | 1 | 7min | 7min |
 | 02-music-data-model-state | 4 | 16min | 4min |
 | 03-basic-notation-editing | 9 | 36min | 4min |
+| 03.1-music-model-richness | 6 | 24min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 03-05 (3min), 03-06 (2min), 03-07 (3min), 03-08 (3min), 03-09 (15min)
-- Trend: Verification took longer due to debugging dotted notes
+- Last 5 plans: 03.1-02 (3min), 03.1-03 (4min), 03.1-04 (5min), 03.1-05 (5min), 03.1-06 (7min)
+- Trend: Feature richness plans steady at ~5 min each
 
 *Updated after each plan completion*
 
@@ -88,6 +89,26 @@ Recent decisions affecting current work:
 - External cursor ownership - NotationEditor owns cursor via useCursor, passes to ScoreView
 - GestureHandlerRootView wrapper required for gesture support in screens
 - VexFlow requires explicit Dot modifier for dotted notes (duration string 'd' suffix alone insufficient)
+
+**From Phase 03.1 execution:**
+- Web app (apps/web) used for development instead of music-renderer package
+- VexFlow 5 uses camelCase: numNotes, notesOccupied, firstIndexes, lastIndexes
+- Tempo rendering via StaveTempo modifier on first stave
+- Pedal markings via PedalMarking.createSustain with start/end StaveNotes
+- Ties via StaveTie with firstNote/lastNote references
+- Tuplets via Tuplet wrapper with numNotes and notesOccupied
+- Grace notes via GraceNoteGroup modifier attached to main note
+- Dynamic playback maps ppp-fff to MIDI velocity 16-127
+- Articulation playback applies duration multipliers (staccato 50%, fermata 150%)
+- Grace notes play as 1/16th notes just before main note (-15 velocity)
+- Feature Test demo includes all features for visual/audio verification
+
+### Roadmap Evolution
+
+- Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
+- Phase 3.2 inserted after Phase 3.1: Transcription Pipeline (URGENT) - improve MIDI transcription accuracy
+- Reason: Gap analysis during MIDI transcription revealed model limitations and transcription coverage gaps
+- Approach: Small incremental improvements with manual testing before each next step
 
 ### Pending Todos
 

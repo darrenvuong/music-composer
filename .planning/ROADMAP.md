@@ -96,12 +96,12 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 03.1-01-PLAN.md — Evaluate current rendering code for refactoring needs before enhancements
-- [ ] 03.1-02-PLAN.md — Add tempo marking rendering (StaveTempo on first measure)
-- [ ] 03.1-03-PLAN.md — Add pedal marking rendering (sustain, sostenuto, soft)
-- [ ] 03.1-04-PLAN.md — Add tie rendering between same-pitch notes
-- [ ] 03.1-05-PLAN.md — Add tuplet rendering with bracket and ratio number
-- [ ] 03.1-06-PLAN.md — Add GraceNote type and rendering
+- [x] 03.1-01-PLAN.md — Evaluate current rendering code for refactoring needs before enhancements
+- [x] 03.1-02-PLAN.md — Add tempo marking rendering (StaveTempo on first measure)
+- [x] 03.1-03-PLAN.md — Add pedal marking rendering (sustain, sostenuto, soft)
+- [x] 03.1-04-PLAN.md — Add tie rendering between same-pitch notes
+- [x] 03.1-05-PLAN.md — Add tuplet rendering with bracket and ratio number
+- [x] 03.1-06-PLAN.md — Add GraceNote type and rendering
 
 ### Phase 3.2: Transcription Pipeline (INSERTED)
 **Goal**: Improve MIDI transcription accuracy and coverage
@@ -205,6 +205,8 @@ Plans:
   3. Paid tier user can export sheet music as PDF with proper notation formatting
   4. Exported audio files play correctly in standard media players
   5. Exported MIDI files open correctly in DAW software (GarageBand, Logic, Ableton)
+  6. MIDI export round-trip tests pass (Composition → MIDI → parse → verify events match)
+  7. Dev-mode piano roll visualization available for debugging playback/export issues (velocity, pedal, timing lanes)
 **Plans**: TBD
 
 Plans:
@@ -235,7 +237,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 1. Project Foundation & Setup | 1/1 | Complete | 2026-01-26 |
 | 2. Music Data Model & State | 4/4 | Complete | 2026-01-27 |
 | 3. Basic Notation Editing | 9/9 | Complete | 2026-01-28 |
-| 3.1 Music Model Richness | 0/6 | Ready to execute | - |
+| 3.1 Music Model Richness | 6/6 | Complete | 2026-01-29 |
 | 3.2 Transcription Pipeline | 0/TBD | Not started | - |
 | 4. Notation Expression | 0/TBD | Not started | - |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
