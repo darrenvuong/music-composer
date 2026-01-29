@@ -6,7 +6,7 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -139,24 +139,46 @@ export function useCompositionActions() {
       m.elements.some(e => 'startBeat' in e && e.startBeat !== undefined)
     );
 
-    // Flatten all elements for tie lookahead
-    const allElements: Array<{ element: Note | Chord | { type: 'rest'; duration: Duration }; measureIndex: number }> = [];
+    // Flatten all elements for tie lookahead (including tuplet contents)
+    const allElements: Array<{ element: Note | Chord | { type: 'rest'; duration: Duration }; measureIndex: number; tupletRatio?: { actual: number; normal: number } }> = [];
     measures.forEach((measure, measureIndex) => {
       for (const element of measure.elements) {
-        if (element.type === 'note' || element.type === 'chord' || element.type === 'rest') {
+        if (element.type === 'tuplet') {
+          // Flatten tuplet - add each inner element with the tuplet ratio for duration adjustment
+          const tuplet = element as { type: 'tuplet'; ratio: { actual: number; normal: number }; elements: NoteElement[] };
+          for (const tupletEl of tuplet.elements) {
+            if (tupletEl.type === 'note' || tupletEl.type === 'chord' || tupletEl.type === 'rest') {
+              allElements.push({
+                element: tupletEl as Note | Chord | { type: 'rest'; duration: Duration },
+                measureIndex,
+                tupletRatio: tuplet.ratio,
+              });
+            }
+          }
+        } else if (element.type === 'note' || element.type === 'chord' || element.type === 'rest') {
           allElements.push({ element: element as Note | Chord | { type: 'rest'; duration: Duration }, measureIndex });
         }
       }
     });
 
     for (let i = 0; i < allElements.length; i++) {
-      const { element } = allElements[i];
+      const { element, tupletRatio } = allElements[i];
+
+      // Calculate effective duration (apply tuplet ratio if present)
+      // Triplet: 3 notes in time of 2, so each note is 2/3 of written duration
+      const getEffectiveDuration = (dur: Duration): number => {
+        const baseDuration = durationToSeconds(dur, tempo);
+        if (tupletRatio) {
+          return baseDuration * (tupletRatio.normal / tupletRatio.actual);
+        }
+        return baseDuration;
+      };
 
       // Skip tieEnd notes - they don't produce a new attack
       if (element.type === 'note' && element.tieEnd) {
         // Still advance time for non-startBeat mode
         if (!hasStartBeatData) {
-          currentTime += durationToSeconds(element.duration, tempo);
+          currentTime += getEffectiveDuration(element.duration);
         }
         continue;
       }
@@ -248,9 +270,9 @@ export function useCompositionActions() {
         }
       }
 
-      // Advance currentTime if not using startBeat mode
+      // Advance currentTime if not using startBeat mode (apply tuplet ratio)
       if (!hasStartBeatData && (element.type === 'note' || element.type === 'rest' || element.type === 'chord')) {
-        currentTime += durationToSeconds(element.duration, tempo);
+        currentTime += getEffectiveDuration(element.duration);
       }
     }
 

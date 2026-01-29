@@ -10,7 +10,18 @@ export interface DemoElement {
   startBeat?: number;  // Absolute start time in beats (for MIDI timing)
   tieStart?: boolean;  // Start of a tie to next note
   tieEnd?: boolean;    // End of a tie from previous note
+  isTuplet?: false;    // Discriminator for non-tuplet elements
 }
+
+// Tuplet element containing grouped notes
+export interface DemoTuplet {
+  isTuplet: true;
+  ratio: { actual: number; normal: number };  // e.g., { actual: 3, normal: 2 } for triplet
+  elements: DemoElement[];
+}
+
+// Union type for all demo elements
+export type DemoItem = DemoElement | DemoTuplet;
 
 // Helper to create single notes
 const n = (step: Pitch['step'], octave: number, dur: number = 4, alter: Pitch['alter'] = 0): DemoElement => ({
@@ -64,6 +75,13 @@ const eChord = (pitches: [Pitch['step'], number, Pitch['alter']?][]): DemoElemen
 export const vel = (v: number, el: DemoElement): DemoElement => ({ ...el, velocity: v });
 const dyn = (d: Dynamic, el: DemoElement): DemoElement => ({ ...el, dynamic: d });
 export const art = (a: ArticulationType[], el: DemoElement): DemoElement => ({ ...el, articulations: a });
+
+// Tuplet helper - creates a triplet (3 notes in time of 2)
+const triplet = (elements: DemoElement[]): DemoTuplet => ({
+  isTuplet: true,
+  ratio: { actual: 3, normal: 2 },
+  elements,
+});
 
 // Duration helper for MIDI transcriptions
 const d = (num: number, denom: number): Duration => ({ numerator: num, denominator: denom });
@@ -2487,12 +2505,13 @@ export const VOGEL_IM_KAFIG_PEDALS: PedalEvent[] = [
  * Measure 2: Articulations (staccato, staccatissimo, accent, tenuto)
  * Measure 3: More articulations (marcato, fermata) + chord
  * Measure 4: Ties (two quarter notes tied = held half note sound)
- * Measure 5: Note durations (whole, half, quarter, eighth, sixteenth)
- * Measure 6: Chords with dynamics
- * Measure 7: Pedal test (notes under sustain pedal)
- * Measure 8: Final chord with fermata
+ * Measure 5: Triplet (3 eighth notes in time of 2) + regular notes
+ * Measure 6: Note durations (half, quarter, eighth)
+ * Measure 7: Chords with dynamics
+ * Measure 8: Pedal test (notes under sustain pedal)
+ * Measure 9: Final chord with fermata
  */
-export const FEATURE_TEST: DemoElement[] = [
+export const FEATURE_TEST: DemoItem[] = [
   // Measure 1: Dynamics crescendo - ppp to fff (8 eighth notes)
   dyn('ppp', e('C', 4)),
   dyn('pp', e('D', 4)),
@@ -2520,32 +2539,44 @@ export const FEATURE_TEST: DemoElement[] = [
   n('D', 5),  // Separate note for contrast
   n('E', 5),
 
-  // Measure 5: Note durations (fits in 4/4: 1/2 + 1/4 + 1/8 + 1/8 = 4/4)
+  // Measure 5: Triplet (3 eighth notes in time of 2) + quarter note
+  triplet([e('C', 5), e('D', 5), e('E', 5)]),         // Triplet: C-D-E (sounds like 2 eighths total)
+  n('F', 5),                                          // Quarter note
+  h('G', 5),                                          // Half note
+
+  // Measure 6: Note durations (1/2 + 1/4 + 1/8 + 1/8 = 4/4)
   dyn('f', h('F', 5)),                                // Half note
   n('G', 5),                                          // Quarter note
   e('A', 5),                                          // Eighth note
   e('B', 5),                                          // Eighth note
 
-  // Measure 6: Chords with dynamics
+  // Measure 7: Chords with dynamics
   dyn('p', hChord([['C', 4], ['E', 4], ['G', 4]])),   // Soft C major chord
   dyn('f', hChord([['D', 4], ['F', 4], ['A', 4]])),   // Loud D minor chord
 
-  // Measure 7: Notes under pedal (pedal sustains through measure)
+  // Measure 8: Notes under pedal (pedal sustains through measure)
   dyn('mp', n('C', 4)),
   n('E', 4),
   n('G', 4),
   n('C', 5),
 
-  // Measure 8: Final chord with fermata
+  // Measure 9: Final chord with fermata
   art(['fermata'], dyn('ff', wChord([['C', 4], ['E', 4], ['G', 4], ['C', 5]]))),
 ];
 
-// Pedal events for Feature Test - sustain through measure 7
+// Pedal events for Feature Test - sustain through measure 8
 export const FEATURE_TEST_PEDALS: PedalEvent[] = [
-  { type: 'pedal', pedalType: 'sustain', startBeat: 24, endBeat: 28 },  // Measure 7 (beats 24-28)
+  { type: 'pedal', pedalType: 'sustain', startBeat: 28, endBeat: 32 },  // Measure 8 (beats 28-32)
 ];
 
-export const DEMO_SONGS = {
+export const DEMO_SONGS: Record<string, {
+  title: string;
+  elements: DemoItem[];
+  timeSignature: { numerator: number; denominator: number };
+  keySignature: { fifths: number; mode: 'major' | 'minor' };
+  tempo: number;
+  pedalEvents?: PedalEvent[];
+}> = {
   featureTest: {
     title: 'Feature Test (All Features)',
     elements: FEATURE_TEST,

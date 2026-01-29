@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie } from 'vexflow';
-import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent } from 'types';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet } from 'vexflow';
+import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, Tuplet } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
 
@@ -206,7 +206,7 @@ function renderRow(
 
     // Render notes and collect them for pedal rendering
     if (measure && measure.elements.length > 0) {
-      const staveNotes = renderMeasureNotes(
+      const { staveNotes, flatElements } = renderMeasureNotes(
         context,
         stave,
         measure.elements,
@@ -220,10 +220,9 @@ function renderRow(
       // Calculate beat position for each note in this measure
       const measureStartBeat = measureIndex * beatsPerMeasure;
       let currentBeat = measureStartBeat;
-      const noteElements = measure.elements.filter((el): el is NoteElement => el.type !== 'tuplet');
 
       staveNotes.forEach((staveNote, i) => {
-        const el = noteElements[i];
+        const el = flatElements[i];
         if (el) {
           collectedNotes.push({
             staveNote,
@@ -250,16 +249,44 @@ function renderMeasureNotes(
   staveWidth: number,
   isFirstInRow: boolean,
   highlightedElementId: string | null | undefined
-): StaveNote[] {
+): { staveNotes: StaveNote[]; flatElements: NoteElement[] } {
   const voice = new Voice({
     numBeats: timeSignature.numerator,
     beatValue: timeSignature.denominator,
   });
   voice.setMode(Voice.Mode.SOFT);
 
-  // Filter out tuplets (not yet supported in rendering)
-  const noteElements = elements.filter((el): el is NoteElement => el.type !== 'tuplet');
-  const staveNotes = noteElements.map(el => elementToStaveNote(el, 'treble', highlightedElementId));
+  const staveNotes: StaveNote[] = [];
+  const flatElements: NoteElement[] = []; // Flattened elements including tuplet contents
+  const vfTuplets: VFTuplet[] = [];
+
+  for (const el of elements) {
+    if (el.type === 'tuplet') {
+      // Convert each element in the tuplet to a StaveNote
+      const tuplet = el as Tuplet;
+      const tupletNotes: StaveNote[] = [];
+
+      for (const tupletEl of tuplet.elements) {
+        const staveNote = elementToStaveNote(tupletEl, 'treble', highlightedElementId);
+        staveNotes.push(staveNote);
+        tupletNotes.push(staveNote);
+        flatElements.push(tupletEl);
+      }
+
+      // Create VexFlow Tuplet wrapper
+      const vfTuplet = new VFTuplet(tupletNotes, {
+        numNotes: tuplet.ratio.actual,       // e.g., 3 for triplet
+        notesOccupied: tuplet.ratio.normal,  // e.g., 2 for triplet
+        bracketed: tuplet.bracket ?? true,
+      });
+      vfTuplets.push(vfTuplet);
+    } else {
+      // Regular note/rest/chord
+      const staveNote = elementToStaveNote(el, 'treble', highlightedElementId);
+      staveNotes.push(staveNote);
+      flatElements.push(el);
+    }
+  }
 
   voice.addTickables(staveNotes);
 
@@ -269,7 +296,12 @@ function renderMeasureNotes(
   new Formatter().joinVoices([voice]).format([voice], formattingWidth);
   voice.draw(context, stave);
 
-  return staveNotes;
+  // Draw tuplet brackets after voice is drawn
+  for (const vfTuplet of vfTuplets) {
+    vfTuplet.setContext(context).draw();
+  }
+
+  return { staveNotes, flatElements };
 }
 
 function renderEmptyStave(

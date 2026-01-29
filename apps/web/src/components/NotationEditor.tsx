@@ -2,13 +2,14 @@ import { useState, useCallback, useEffect } from 'react';
 import { ScoreView } from './ScoreView';
 import { Toolbar } from './Toolbar';
 import { ChordPalette } from './ChordPalette';
-import { useCompositionStore, createComposition, createMeasure, createNote, createChord } from 'music-engine';
+import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { useCompositionActions } from '../hooks/useCompositionActions';
 import { applyDot } from '../utils/musicTheory';
 import { DEMO_SONGS } from '../utils/demoSongs';
+import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { ChordType } from '../utils/musicTheory';
-import type { Duration, Pitch, TimeSignature, Measure, PedalEvent } from 'types';
+import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, NoteElement } from 'types';
 import './NotationEditor.css';
 
 const TIME_SIGNATURES: TimeSignature[] = [
@@ -92,6 +93,41 @@ export function NotationEditor() {
     }
   }, [isPlaying, stopPlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo]);
 
+  // Helper to create a note element from DemoElement
+  const createNoteElement = (element: DemoElement): NoteElement => {
+    if (element.pitches.length === 1) {
+      return createNote(element.pitches[0], element.duration, {
+        velocity: element.velocity,
+        dynamic: element.dynamic,
+        articulations: element.articulations,
+        startBeat: element.startBeat,
+        tieStart: element.tieStart,
+        tieEnd: element.tieEnd,
+      });
+    } else {
+      return createChord(element.pitches.map(p => ({ pitch: p })), element.duration, {
+        velocity: element.velocity,
+        dynamic: element.dynamic,
+        articulations: element.articulations,
+        startBeat: element.startBeat,
+      });
+    }
+  };
+
+  // Calculate duration of an element (handling tuplets)
+  const getElementDuration = (item: DemoElement | DemoTuplet): number => {
+    if ('isTuplet' in item && item.isTuplet) {
+      // Tuplet duration = sum of written durations * (normal/actual)
+      // e.g., triplet of 3 eighths: 3 * (1/8) * (2/3) = 2/8 = 1/4
+      const tuplet = item as DemoTuplet;
+      const writtenDuration = tuplet.elements.reduce(
+        (sum, el) => sum + el.duration.numerator / el.duration.denominator, 0
+      );
+      return writtenDuration * (tuplet.ratio.normal / tuplet.ratio.actual);
+    }
+    return (item as DemoElement).duration.numerator / (item as DemoElement).duration.denominator;
+  };
+
   // Load a demo song
   const loadDemoSong = useCallback((songKey: keyof typeof DEMO_SONGS) => {
     const song = DEMO_SONGS[songKey];
@@ -106,8 +142,8 @@ export function NotationEditor() {
     let currentMeasure: Measure = createMeasure(1);
     let currentDuration = 0;
 
-    song.elements.forEach((element) => {
-      const elementDuration = element.duration.numerator / element.duration.denominator;
+    song.elements.forEach((item) => {
+      const elementDuration = getElementDuration(item);
 
       // Check if adding this element would exceed measure capacity
       if (currentDuration + elementDuration > beatsPerMeasure + 0.001) {
@@ -116,26 +152,16 @@ export function NotationEditor() {
         currentDuration = 0;
       }
 
-      // Create note or chord based on number of pitches
-      if (element.pitches.length === 1) {
-        currentMeasure.elements.push(createNote(element.pitches[0], element.duration, {
-          velocity: element.velocity,
-          dynamic: element.dynamic,
-          articulations: element.articulations,
-          startBeat: element.startBeat,
-          tieStart: element.tieStart,
-          tieEnd: element.tieEnd,
-        }));
+      // Check if it's a tuplet or regular element
+      if ('isTuplet' in item && item.isTuplet) {
+        // Create tuplet with inner note elements
+        const tuplet = item as DemoTuplet;
+        const tupletNotes = tuplet.elements.map(el => createNoteElement(el));
+        currentMeasure.elements.push(createTuplet(tupletNotes, tuplet.ratio));
       } else {
-        // Multiple pitches = chord
-        currentMeasure.elements.push(
-          createChord(element.pitches.map(p => ({ pitch: p })), element.duration, {
-            velocity: element.velocity,
-            dynamic: element.dynamic,
-            articulations: element.articulations,
-            startBeat: element.startBeat,
-          })
-        );
+        // Regular note or chord
+        const element = item as DemoElement;
+        currentMeasure.elements.push(createNoteElement(element));
       }
       currentDuration += elementDuration;
 
