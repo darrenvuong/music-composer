@@ -234,6 +234,70 @@ function findSustainPedalRelease(
 }
 
 /**
+ * Check if soft pedal (una corda) is active at a given time.
+ * When active, reduces note velocity/gain.
+ */
+function isSoftPedalActive(
+  noteStartTime: number,
+  pedalEvents: PedalEvent[] | undefined,
+  tempo: number
+): boolean {
+  if (!pedalEvents) return false;
+
+  const quarterNoteSecs = 60 / tempo;
+
+  for (const event of pedalEvents) {
+    if (event.pedalType !== 'soft') continue;
+
+    const pedalStartSecs = event.startBeat * quarterNoteSecs;
+    const pedalEndSecs = event.endBeat * quarterNoteSecs;
+
+    if (noteStartTime >= pedalStartSecs && noteStartTime < pedalEndSecs) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Find sostenuto pedal release time for a note, if applicable.
+ * Sostenuto only sustains notes that were already sounding when pedal was pressed.
+ *
+ * @param noteStartTime - When the note starts (seconds)
+ * @param noteEndTime - When the note would naturally end (seconds)
+ * @param pedalEvents - All pedal events
+ * @param tempo - Current tempo in BPM
+ * @returns Extended end time if sostenuto applies, null otherwise
+ */
+function findSostenutoPedalRelease(
+  noteStartTime: number,
+  noteEndTime: number,
+  pedalEvents: PedalEvent[] | undefined,
+  tempo: number
+): number | null {
+  if (!pedalEvents) return null;
+
+  const quarterNoteSecs = 60 / tempo;
+
+  for (const event of pedalEvents) {
+    if (event.pedalType !== 'sostenuto') continue;
+
+    const pedalStartSecs = event.startBeat * quarterNoteSecs;
+    const pedalEndSecs = event.endBeat * quarterNoteSecs;
+
+    // Sostenuto sustains notes that are ALREADY sounding when pedal is pressed
+    // Note must have started before pedal AND still be sounding when pedal goes down
+    if (noteStartTime < pedalStartSecs && noteEndTime > pedalStartSecs) {
+      // This note was held when sostenuto was pressed - extend to pedal release
+      return pedalEndSecs;
+    }
+  }
+
+  return null;
+}
+
+/**
  * Play a composition using lookahead scheduling for sample-accurate timing.
  *
  * Instead of scheduling all notes upfront with setTimeout (which has timing jitter),
@@ -331,18 +395,40 @@ export async function playComposition(
 
       // Only schedule if the note hasn't already passed
       if (noteAudioTime > currentTime) {
-        // Calculate duration
+        // Calculate base duration
         let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
-        const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
-        if (pedalRelease !== null) {
-          const extendedDuration = pedalRelease - note.startTime;
+        const naturalEndTime = note.startTime + durationSecs;
+
+        // Check sustain pedal (extends all notes while held)
+        const sustainRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
+        if (sustainRelease !== null) {
+          const extendedDuration = sustainRelease - note.startTime;
+          if (extendedDuration > durationSecs) {
+            durationSecs = extendedDuration;
+          }
+        }
+
+        // Check sostenuto pedal (extends notes that were held when pedal pressed)
+        const sostenutoRelease = findSostenutoPedalRelease(
+          note.startTime,
+          naturalEndTime,
+          pedalEvents,
+          tempo
+        );
+        if (sostenutoRelease !== null) {
+          const extendedDuration = sostenutoRelease - note.startTime;
           if (extendedDuration > durationSecs) {
             durationSecs = extendedDuration;
           }
         }
 
         const midi = pitchToMidi(note.pitch);
-        const velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+        let velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+
+        // Apply soft pedal (una corda) - reduces gain by ~30%
+        if (isSoftPedalActive(note.startTime, pedalEvents, tempo)) {
+          velocity *= 0.7;
+        }
 
         // Schedule note on Web Audio timeline (sample-accurate)
         const handle = instrument.play(midi.toString(), noteAudioTime, {
