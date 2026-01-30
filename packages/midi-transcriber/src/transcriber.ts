@@ -140,7 +140,7 @@ export function transcribeMidi(
   }
 
   // Step 6: Dynamics mapping
-  const dynamics = mapVelocityToDynamics(allNotes, config);
+  const dynamics = mapVelocityToDynamics(allNotes, parsed.ppq, config);
 
   // Step 7: Tie detection
   const ties = detectTies(allNotes, config);

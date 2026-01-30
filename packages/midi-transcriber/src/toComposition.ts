@@ -169,12 +169,12 @@ function groupIntoChords(notes: MIDINote[], tickTolerance: number = 10): MIDINot
 
   for (let i = 1; i < sorted.length; i++) {
     const note = sorted[i];
-    // Use chained grouping: check against the LAST note in the group
-    // This allows arpeggiated chords spanning more ticks to be grouped
-    const lastInGroup = currentGroup[currentGroup.length - 1];
+    // Compare against the FIRST note in the group to prevent chained drift
+    // This ensures all notes in a chord are within tolerance of the chord start
+    const firstInGroup = currentGroup[0];
 
-    // Notes within tolerance of the previous note are part of the same chord
-    if (note.ticks - lastInGroup.ticks <= tickTolerance) {
+    // Notes within tolerance of the first note are part of the same chord
+    if (note.ticks - firstInGroup.ticks <= tickTolerance) {
       currentGroup.push(note);
     } else {
       groups.push(currentGroup);
@@ -291,6 +291,18 @@ function createTuplet(elements: NoteElement[], ratio: { actual: number; normal: 
 }
 
 /**
+ * Create a Rest element.
+ */
+function createRest(duration: Duration, startBeat?: number): Rest {
+  return {
+    type: 'rest',
+    id: generateId('rest'),
+    duration,
+    startBeat,
+  };
+}
+
+/**
  * Create a Measure.
  */
 function createMeasure(number: number, elements: (Note | Rest | Chord | Tuplet)[] = []): Measure {
@@ -299,6 +311,102 @@ function createMeasure(number: number, elements: (Note | Rest | Chord | Tuplet)[
     number,
     elements,
   };
+}
+
+/**
+ * Get the start tick of an element.
+ */
+function getElementStartTick(element: Note | Rest | Chord | Tuplet, ppq: number): number {
+  if (element.type === 'tuplet') {
+    // Use first note's startBeat
+    const firstEl = element.elements[0];
+    return (firstEl.startBeat ?? 0) * ppq;
+  }
+  return (element.startBeat ?? 0) * ppq;
+}
+
+/**
+ * Get the duration in ticks of an element.
+ */
+function getElementDurationTicks(element: Note | Rest | Chord | Tuplet, ppq: number): number {
+  if (element.type === 'tuplet') {
+    // Sum of all elements' durations (actually use the tuplet's total duration)
+    // Tuplet elements have their own durations
+    const firstEl = element.elements[0];
+    const lastEl = element.elements[element.elements.length - 1];
+    const startTick = (firstEl.startBeat ?? 0) * ppq;
+    const endTick = (lastEl.startBeat ?? 0) * ppq + (lastEl.durationTicks ?? durationToTicks(lastEl.duration, ppq));
+    return endTick - startTick;
+  }
+  if (element.durationTicks) {
+    return element.durationTicks;
+  }
+  return durationToTicks(element.duration, ppq);
+}
+
+/**
+ * Convert Duration fraction to ticks.
+ */
+function durationToTicks(duration: Duration, ppq: number): number {
+  // Quarter note = ppq ticks
+  // Duration = numerator/denominator where 1/4 = quarter note
+  return ppq * 4 * duration.numerator / duration.denominator;
+}
+
+/**
+ * Fill gaps in a measure with rests.
+ * Elements must have startBeat set for this to work correctly.
+ */
+function fillMeasureWithRests(
+  measure: Measure,
+  measureStartTick: number,
+  measureEndTick: number,
+  ppq: number
+): void {
+  if (measure.elements.length === 0) {
+    // Empty measure - add a whole rest (or appropriate rest for the measure duration)
+    const measureDurationTicks = measureEndTick - measureStartTick;
+    const duration = ticksToDuration(measureDurationTicks, ppq);
+    measure.elements.push(createRest(duration, measureStartTick / ppq));
+    return;
+  }
+
+  // Sort elements by start position
+  const sortedElements = [...measure.elements].sort((a, b) => {
+    const aStart = getElementStartTick(a, ppq);
+    const bStart = getElementStartTick(b, ppq);
+    return aStart - bStart;
+  });
+
+  const newElements: (Note | Rest | Chord | Tuplet)[] = [];
+  let currentTick = measureStartTick;
+
+  for (const element of sortedElements) {
+    const elementStart = getElementStartTick(element, ppq);
+
+    // If there's a gap before this element, add a rest
+    if (elementStart > currentTick + 5) { // 5 tick tolerance for quantization noise
+      const gapTicks = elementStart - currentTick;
+      const restDuration = ticksToDuration(gapTicks, ppq);
+      newElements.push(createRest(restDuration, currentTick / ppq));
+    }
+
+    newElements.push(element);
+
+    // Update current tick to end of this element
+    const elementDuration = getElementDurationTicks(element, ppq);
+    currentTick = Math.max(currentTick, elementStart + elementDuration);
+  }
+
+  // If there's a gap at the end of the measure, add a rest
+  if (measureEndTick > currentTick + 5) {
+    const gapTicks = measureEndTick - currentTick;
+    const restDuration = ticksToDuration(gapTicks, ppq);
+    newElements.push(createRest(restDuration, currentTick / ppq));
+  }
+
+  // Replace measure elements with new elements including rests
+  measure.elements = newElements;
 }
 
 /**
@@ -428,6 +536,14 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
   // Ensure at least one measure exists
   if (measures.length === 0) {
     measures.push(createMeasure(1));
+  }
+
+  // Fill gaps in measures with rests
+  for (let i = 0; i < measures.length; i++) {
+    const measureNum = measures[i].number;
+    const measureStartTick = measureBoundaries[measureNum - 1] ?? 0;
+    const measureEndTick = measureBoundaries[measureNum] ?? measureStartTick + (ppq * 4);
+    fillMeasureWithRests(measures[i], measureStartTick, measureEndTick, ppq);
   }
 
   // Build composition

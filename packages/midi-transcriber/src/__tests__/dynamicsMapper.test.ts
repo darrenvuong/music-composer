@@ -31,7 +31,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 20 to pp', () => {
       const notes = createNotes([20]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('pp');
@@ -39,7 +39,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 64 to mf', () => {
       const notes = createNotes([64]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('mf');
@@ -47,7 +47,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 100 to ff', () => {
       const notes = createNotes([100]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('ff');
@@ -55,7 +55,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 40 to p', () => {
       const notes = createNotes([40]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('p');
@@ -63,7 +63,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 55 to mp', () => {
       const notes = createNotes([55]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('mp');
@@ -71,7 +71,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 85 to f', () => {
       const notes = createNotes([85]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('f');
@@ -79,7 +79,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 5 to ppp', () => {
       const notes = createNotes([5]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('ppp');
@@ -87,7 +87,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('maps velocity 120 to fff', () => {
       const notes = createNotes([120]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('fff');
@@ -103,7 +103,7 @@ describe('mapVelocityToDynamics', () => {
     it('only creates markings when dynamic changes', () => {
       // Three notes at same velocity = one marking
       const notes = createNotes([64, 64, 64]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
     });
@@ -111,7 +111,7 @@ describe('mapVelocityToDynamics', () => {
     it('creates markings at each dynamic change', () => {
       // p -> f -> p = 3 markings
       const notes = createNotes([40, 90, 40]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(3);
       expect(result[0].dynamic).toBe('p');
@@ -130,7 +130,7 @@ describe('mapVelocityToDynamics', () => {
     it('does not create marking for same dynamic level', () => {
       // All in mf range (64-79) = one marking
       const notes = createNotes([65, 70, 75]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(1);
       expect(result[0].dynamic).toBe('mf');
@@ -141,7 +141,7 @@ describe('mapVelocityToDynamics', () => {
     it('uses percentile mapping for narrow velocity range', () => {
       // All velocities between 60-70 (range < 50)
       const notes = createNotes([60, 62, 64, 66, 68, 70]);
-      const result = mapVelocityToDynamics(notes, DEFAULT_CONFIG);
+      const result = mapVelocityToDynamics(notes, 480, DEFAULT_CONFIG);
 
       // Should spread across dynamic range based on percentiles
       // Lowest should be softer, highest should be louder
@@ -157,7 +157,7 @@ describe('mapVelocityToDynamics', () => {
       // Narrow range: 60-70 with more notes for better percentile distribution
       // Need enough notes to get proper percentile spread
       const notes = createNotes([60, 62, 64, 66, 68, 70, 72, 74, 76, 78]);
-      const result = mapVelocityToDynamics(notes, DEFAULT_CONFIG);
+      const result = mapVelocityToDynamics(notes, 480, DEFAULT_CONFIG);
 
       // First note (10th percentile) should be soft
       expect(['ppp', 'pp', 'p'].includes(result[0].dynamic)).toBe(true);
@@ -175,7 +175,7 @@ describe('mapVelocityToDynamics', () => {
         dynamics: { ...DEFAULT_CONFIG.dynamics, usePercentiles: true },
       };
       const notes = createNotes([20, 100]); // Range = 80
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       // Should use fixed ranges: 20 -> pp, 100 -> ff
       expect(result[0].dynamic).toBe('pp');
@@ -198,7 +198,7 @@ describe('mapVelocityToDynamics', () => {
 
     it('sorts notes by time before processing', () => {
       const notes = createNotes([40, 90], [1.0, 0.5]); // Out of order
-      const result = mapVelocityToDynamics(notes, {
+      const result = mapVelocityToDynamics(notes, 480, {
         ...DEFAULT_CONFIG,
         dynamics: { ...DEFAULT_CONFIG.dynamics, usePercentiles: false },
       });
@@ -214,7 +214,7 @@ describe('mapVelocityToDynamics', () => {
       };
       // Test boundary: mp ends at 63, mf starts at 64
       const notes = createNotes([63, 64]);
-      const result = mapVelocityToDynamics(notes, config);
+      const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(2);
       expect(result[0].dynamic).toBe('mp');

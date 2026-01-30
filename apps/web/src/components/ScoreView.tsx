@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet } from 'vexflow';
-import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, Tuplet } from 'types';
+import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
 
@@ -77,7 +77,8 @@ export function ScoreView({
         selectedElementId,
         stavesRef.current,
         collectedNotes,
-        composition.tempo
+        composition.tempo,
+        composition.tempoEvents
       );
     });
 
@@ -145,8 +146,31 @@ export function ScoreView({
 
 // --- Helper Functions ---
 
+/**
+ * Count the actual number of notes in a measure, including notes inside tuplets.
+ * This is used for proper width calculation.
+ */
+function countActualNotes(elements: MeasureElement[]): number {
+  let count = 0;
+  for (const el of elements) {
+    if (el.type === 'tuplet') {
+      // Tuplets contain multiple notes
+      const tuplet = el as Tuplet;
+      count += tuplet.elements.length;
+    } else {
+      // Regular note, rest, or chord
+      count += 1;
+      // Add extra width for notes with grace notes
+      if (el.type === 'note' && 'graceNotes' in el && el.graceNotes && el.graceNotes.length > 0) {
+        count += el.graceNotes.length * 0.5; // Grace notes need some extra width
+      }
+    }
+  }
+  return Math.ceil(count);
+}
+
 function groupMeasuresIntoRows(
-  measures: { elements: unknown[] }[],
+  measures: { elements: MeasureElement[] }[],
   availableWidth: number
 ): number[][] {
   const rows: number[][] = [];
@@ -157,7 +181,7 @@ function groupMeasuresIntoRows(
 
   for (let i = 0; i < numMeasures; i++) {
     const isFirstInRow = currentRow.length === 0;
-    const noteCount = measures[i]?.elements.length ?? 0;
+    const noteCount = measures[i] ? countActualNotes(measures[i].elements) : 0;
     const measureWidth = calculateMeasureWidth(noteCount, isFirstInRow);
 
     if (currentRowWidth + measureWidth > availableWidth - LAYOUT.MARGIN && currentRow.length > 0) {
@@ -188,7 +212,8 @@ function renderRow(
   selectedElementId: string | null | undefined,
   stavesInfo: StaveInfo[],
   collectedNotes: CollectedNote[],
-  tempo?: number
+  tempo?: number,
+  tempoEvents?: TempoEvent[]
 ): void {
   const rowY = rowIndex * LAYOUT.STAVE_HEIGHT + 50;
   let x = LAYOUT.MARGIN;
@@ -197,7 +222,7 @@ function renderRow(
   measureIndices.forEach((measureIndex, indexInRow) => {
     const isFirstInRow = indexInRow === 0;
     const measure = measures[measureIndex];
-    const noteCount = measure?.elements.length ?? 0;
+    const noteCount = measure ? countActualNotes(measure.elements) : 0;
     const staveWidth = calculateMeasureWidth(noteCount, isFirstInRow);
 
     const stave = new Stave(x, rowY, staveWidth);
@@ -218,6 +243,33 @@ function renderRow(
       }
     }
 
+    // Check for tempo change events in this measure
+    let tempoChangeText: string | null = null;
+    if (tempoEvents && tempoEvents.length > 0) {
+      const measureStartBeat = measureIndex * beatsPerMeasure;
+      const measureEndBeat = measureStartBeat + beatsPerMeasure;
+
+      const tempoEvent = tempoEvents.find(event =>
+        event.beat >= measureStartBeat && event.beat < measureEndBeat
+      );
+
+      if (tempoEvent) {
+        const durationMap: Record<number, string> = {
+          1: 'w', 2: 'h', 4: 'q', 8: '8', 16: '16',
+        };
+        const duration = durationMap[timeSignature.denominator] ?? 'q';
+
+        if (tempoEvent.changeType === 'immediate' && tempoEvent.tempo) {
+          // New tempo value (e.g., ♩ = 120)
+          stave.setTempo({ duration, bpm: tempoEvent.tempo, dots: 0 }, 0);
+        } else if (tempoEvent.changeType === 'ritardando') {
+          tempoChangeText = 'rit.';
+        } else if (tempoEvent.changeType === 'accelerando') {
+          tempoChangeText = 'accel.';
+        }
+      }
+    }
+
     stave.setContext(context).draw();
 
     // Store stave info for click detection
@@ -225,6 +277,17 @@ function renderRow(
     const bottomLineY = stave.getYForLine(4);
     const lineSpacing = (bottomLineY - topLineY) / 4;
     stavesInfo.push({ topLineY, bottomLineY, lineSpacing });
+
+    // Draw tempo change text (rit., accel.) above the actual staff lines
+    if (tempoChangeText) {
+      context.save();
+      context.setFont('Times New Roman', 14, 'italic');
+      // Position well above top staff line to avoid collision with triplet brackets
+      const textX = x + (isFirstInRow ? 90 : 20);
+      const textY = topLineY - 30; // Higher up to avoid triplet bracket collision
+      context.fillText(tempoChangeText, textX, textY);
+      context.restore();
+    }
 
     // Render notes and collect them for pedal rendering
     if (measure && measure.elements.length > 0) {

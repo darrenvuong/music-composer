@@ -28,11 +28,13 @@ export interface DynamicMarking {
  * Only creates markings where dynamics change.
  *
  * @param notes - Array of MIDI notes to process
+ * @param ppq - Pulses per quarter note (ticks per beat) for beat calculation
  * @param config - Transcription configuration (uses DEFAULT_CONFIG if not provided)
  * @returns Array of dynamic markings at points where dynamics change
  */
 export function mapVelocityToDynamics(
   notes: MIDINote[],
+  ppq: number = 480,
   config: TranscriptionConfig = DEFAULT_CONFIG
 ): DynamicMarking[] {
   if (notes.length === 0) return [];
@@ -61,7 +63,7 @@ export function mapVelocityToDynamics(
     // Only add marking when dynamic changes
     if (dynamic !== lastDynamic) {
       markings.push({
-        beat: note.time,
+        beat: note.ticks / ppq,  // Use ticks/ppq for beats, not time (seconds)
         dynamic,
         noteId: note.id,
       });
