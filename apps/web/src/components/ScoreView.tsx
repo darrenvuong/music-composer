@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet } from 'vexflow';
-import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet } from 'types';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin } from 'vexflow';
+import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
 
@@ -90,6 +90,11 @@ export function ScoreView({
     // Render ties between notes with tieStart/tieEnd flags
     if (collectedNotes.length > 1) {
       renderTies(context, collectedNotes);
+    }
+
+    // Render hairpin markings (crescendo/diminuendo)
+    if (composition.hairpinEvents && composition.hairpinEvents.length > 0 && collectedNotes.length > 1) {
+      renderHairpinMarkings(context, composition.hairpinEvents, collectedNotes);
     }
 
     // Store collected notes for click detection
@@ -504,6 +509,91 @@ function renderTies(
       tie.setContext(context).draw();
     }
   }
+}
+
+function renderHairpinMarkings(
+  context: ReturnType<Renderer['getContext']>,
+  hairpinEvents: HairpinEvent[],
+  collectedNotes: CollectedNote[]
+): void {
+  // Find the closest note at or after a given beat position
+  const findNoteAtOrAfterBeat = (targetBeat: number): CollectedNote | null => {
+    let closestNote: CollectedNote | null = null;
+    let closestDiff = Infinity;
+
+    for (const note of collectedNotes) {
+      // Only consider notes at or after target beat
+      if (note.globalBeat >= targetBeat - 0.01) {
+        const diff = note.globalBeat - targetBeat;
+        if (diff < closestDiff) {
+          closestDiff = diff;
+          closestNote = note;
+        }
+      }
+    }
+
+    return closestNote;
+  };
+
+  // Find the closest note at or before a given beat position
+  const findNoteAtOrBeforeBeat = (targetBeat: number): CollectedNote | null => {
+    let closestNote: CollectedNote | null = null;
+    let closestDiff = Infinity;
+
+    for (const note of collectedNotes) {
+      // Only consider notes at or before target beat
+      if (note.globalBeat <= targetBeat + 0.01) {
+        const diff = targetBeat - note.globalBeat;
+        if (diff < closestDiff) {
+          closestDiff = diff;
+          closestNote = note;
+        }
+      }
+    }
+
+    return closestNote;
+  };
+
+  // Create and draw hairpin markings
+  hairpinEvents.forEach(event => {
+    const startNoteInfo = findNoteAtOrAfterBeat(event.startBeat);
+    const endNoteInfo = findNoteAtOrBeforeBeat(event.endBeat);
+
+    // Skip if we can't find valid notes
+    if (!startNoteInfo || !endNoteInfo) return;
+
+    // Skip hairpins that span multiple rows (causes visual disconnection)
+    if (startNoteInfo.rowIndex !== endNoteInfo.rowIndex) return;
+
+    // Ensure start is before end
+    if (startNoteInfo.globalBeat >= endNoteInfo.globalBeat) return;
+
+    const startNote = startNoteInfo.staveNote;
+    const endNote = endNoteInfo.staveNote;
+
+    // Create the hairpin using VexFlow's StaveHairpin
+    const hairpinType = event.direction === 'crescendo'
+      ? StaveHairpin.type.CRESC
+      : StaveHairpin.type.DECRESC;
+
+    const hairpin = new StaveHairpin(
+      { firstNote: startNote, lastNote: endNote },
+      hairpinType
+    );
+
+    // Position below the staff (1 = below)
+    hairpin.setPosition(1);
+
+    // Set render options for proper sizing
+    hairpin.setRenderOptions({
+      leftShiftPx: 0,
+      rightShiftPx: 0,
+      height: 10,
+      yShift: 20, // Position below staff
+    });
+
+    hairpin.setContext(context).draw();
+  });
 }
 
 function findNoteAtPosition(clickX: number, clickY: number, notes: CollectedNote[]): CollectedNote | null {

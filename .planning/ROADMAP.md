@@ -17,7 +17,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3: Basic Notation Editing** - Note input, durations, time/key signatures
 - [x] **Phase 3.1: Music Model Richness** - Enhance types for tempo, pedals, ties, tuplets, grace notes (INSERTED)
 - [x] **Phase 3.2: Transcription Pipeline** - Improve MIDI transcription accuracy and coverage (INSERTED)
-- [ ] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
+- [x] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
 - [ ] **Phase 6: Authentication & Cloud Sync** - User accounts and cross-device synchronization
 - [ ] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
@@ -129,14 +129,20 @@ Plans:
 **Depends on**: Phase 3
 **Requirements**: NOT-05, NOT-06, NOT-07
 **Success Criteria** (what must be TRUE):
-  1. User can add articulations (staccato, accent, tenuto, fermata) to notes and see them rendered
-  2. User can add dynamics markings (pp, p, mp, mf, f, ff, crescendo, diminuendo) to measures
-  3. User can undo editing actions and restore previous composition state
-  4. User can redo actions after undoing them
-**Plans**: TBD
+  1. User can add articulations (staccato, accent, tenuto, fermata) to notes and see them rendered ✓
+  2. User can add dynamics markings (pp, p, mp, mf, f, ff, crescendo, diminuendo) to measures ✓
+  3. User can undo editing actions and restore previous composition state ✓
+  4. User can redo actions after undoing them ✓
+**Plans**: 1 plan (implemented during earlier phases)
+
+**Implementation Notes:**
+- Articulations: ArticulationPalette component with staccato, accent, tenuto, marcato, fermata support
+- Point dynamics (pp-fff): DynamicsPalette with velocity mapping for playback
+- Crescendo/diminuendo: HairpinPalette for creating hairpins + VexFlow StaveHairpin rendering + velocity interpolation
+- Undo/redo: Zundo middleware with 100-action history, keyboard shortcuts (Ctrl+Z, Ctrl+Y)
 
 Plans:
-- [ ] 04-01: TBD during phase planning
+- [x] 04-01-PLAN.md — Crescendo/diminuendo UI, rendering, and playback (completed in-session)
 
 ### Phase 5: Audio Playback Engine
 **Goal**: Users can hear their compositions played back with realistic instrument sounds
@@ -244,7 +250,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 3. Basic Notation Editing | 9/9 | Complete | 2026-01-28 |
 | 3.1 Music Model Richness | 6/6 | Complete | 2026-01-29 |
 | 3.2 Transcription Pipeline | 6/6 | Complete | 2026-01-29 |
-| 4. Notation Expression | 0/TBD | Not started | - |
+| 4. Notation Expression | 1/1 | Complete | 2026-01-30 |
 | 5. Audio Playback Engine | 0/TBD | Not started | - |
 | 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
 | 7. Creative Input Methods | 0/TBD | Not started | - |

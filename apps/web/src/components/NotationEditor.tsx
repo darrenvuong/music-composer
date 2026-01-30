@@ -4,6 +4,7 @@ import { Toolbar } from './Toolbar';
 import { ChordPalette } from './ChordPalette';
 import { ArticulationPalette } from './ArticulationPalette';
 import { DynamicsPalette } from './DynamicsPalette';
+import { HairpinPalette } from './HairpinPalette';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { useCompositionActions } from '../hooks/useCompositionActions';
@@ -12,7 +13,7 @@ import { DEMO_SONGS } from '../utils/demoSongs';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { ChordType } from '../utils/musicTheory';
-import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic } from 'types';
+import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
 
 const TIME_SIGNATURES: TimeSignature[] = [
@@ -36,6 +37,7 @@ export function NotationEditor() {
   const setComposition = useCompositionStore((state) => state.setComposition);
   const updateTimeSignature = useCompositionStore((state) => state.updateTimeSignature);
   const updateKeySignature = useCompositionStore((state) => state.updateKeySignature);
+  const addHairpinEvent = useCompositionStore((state) => state.addHairpinEvent);
 
   // Editor state
   const [selectedDuration, setSelectedDuration] = useState<Duration>({ numerator: 1, denominator: 4 });
@@ -48,12 +50,15 @@ export function NotationEditor() {
   const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
   const [showKeySigPicker, setShowKeySigPicker] = useState(false);
 
+  // Hairpin selection state
+  const [pendingHairpin, setPendingHairpin] = useState<{ direction: HairpinDirection; startBeat: number } | null>(null);
+
   // MIDI import ref
   const midiInputRef = useRef<HTMLInputElement>(null);
 
   // Hooks
   const { isPlaying, playingElementId, playNote, playComposition, stopPlayback } = useAudio();
-  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
+  const { composition, appendElement, getScheduledNotes, getPedalEvents, getHairpinEvents, updateElementById } = useCompositionActions();
 
   // Undo/redo state
   const canUndo = useCanUndo();
@@ -207,6 +212,85 @@ export function NotationEditor() {
       }
     });
   }, [selectedElementId, updateElementById]);
+
+  // Get beat position of selected element
+  const getSelectedElementBeat = useCallback((): number | null => {
+    if (!selectedElementId || !composition) return null;
+
+    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+    const beatsPerMeasure = composition.timeSignature.numerator;
+    let currentBeat = 0;
+
+    for (const measure of measures) {
+      for (const element of measure.elements) {
+        if (element.id === selectedElementId) {
+          // Check if element has startBeat (from MIDI)
+          if ('startBeat' in element && element.startBeat !== undefined) {
+            return element.startBeat;
+          }
+          return currentBeat;
+        }
+        // Check inside tuplets
+        if (element.type === 'tuplet') {
+          const tuplet = element as { type: 'tuplet'; ratio: { actual: number; normal: number }; elements: NoteElement[] };
+          let tupletBeatOffset = 0;
+          for (const te of tuplet.elements) {
+            if (te.id === selectedElementId) {
+              if ('startBeat' in te && te.startBeat !== undefined) {
+                return te.startBeat;
+              }
+              return currentBeat + tupletBeatOffset;
+            }
+            // Calculate beat offset within tuplet
+            const writtenDuration = te.duration.numerator / te.duration.denominator * beatsPerMeasure;
+            const actualDuration = writtenDuration * (tuplet.ratio.normal / tuplet.ratio.actual);
+            tupletBeatOffset += actualDuration;
+          }
+          // Advance by tuplet's total duration
+          const tupletTotalWritten = tuplet.elements.reduce(
+            (sum, el) => sum + el.duration.numerator / el.duration.denominator * beatsPerMeasure, 0
+          );
+          currentBeat += tupletTotalWritten * (tuplet.ratio.normal / tuplet.ratio.actual);
+        } else {
+          // Advance by element duration
+          const dur = 'duration' in element ? element.duration : { numerator: 1, denominator: 4 };
+          currentBeat += dur.numerator / dur.denominator * beatsPerMeasure;
+        }
+      }
+    }
+    return null;
+  }, [selectedElementId, composition]);
+
+  // Handle starting a hairpin
+  const handleStartHairpin = useCallback((direction: HairpinDirection) => {
+    const beat = getSelectedElementBeat();
+    if (beat === null) return;
+    setPendingHairpin({ direction, startBeat: beat });
+  }, [getSelectedElementBeat]);
+
+  // Handle canceling a hairpin
+  const handleCancelHairpin = useCallback(() => {
+    setPendingHairpin(null);
+  }, []);
+
+  // Handle completing a hairpin
+  const handleCompleteHairpin = useCallback((targetDynamic?: Dynamic) => {
+    if (!pendingHairpin) return;
+    const endBeat = getSelectedElementBeat();
+    if (endBeat === null || endBeat <= pendingHairpin.startBeat) return;
+
+    const hairpin: HairpinEvent = {
+      type: 'hairpin',
+      direction: pendingHairpin.direction,
+      startBeat: pendingHairpin.startBeat,
+      endBeat,
+      targetDynamic,
+    };
+
+    addHairpinEvent(hairpin);
+    setPendingHairpin(null);
+    setSelectedElementId(null);
+  }, [pendingHairpin, getSelectedElementBeat, addHairpinEvent]);
 
   // Handle play/stop
   const handlePlayStop = useCallback(() => {
@@ -544,6 +628,16 @@ export function NotationEditor() {
         selectedElementId={selectedElementId}
         currentDynamic={getSelectedElementDynamic()}
         onSelectDynamic={handleSelectDynamic}
+      />
+
+      {/* Hairpin Palette */}
+      <HairpinPalette
+        selectedElementId={selectedElementId}
+        selectedElementBeat={getSelectedElementBeat()}
+        pendingHairpin={pendingHairpin}
+        onStartHairpin={handleStartHairpin}
+        onCancelHairpin={handleCancelHairpin}
+        onCompleteHairpin={handleCompleteHairpin}
       />
 
       {/* Score */}

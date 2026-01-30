@@ -7,7 +7,7 @@ import {
   createMeasure,
   addDurations,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, VolumeEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, VolumeEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent, HairpinEvent } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -69,6 +69,46 @@ function applyArticulations(
   }
 
   return { durationMultiplier, velocityBoost };
+}
+
+/**
+ * Apply hairpin velocity interpolation.
+ * Returns adjusted velocity if note is within a hairpin range.
+ */
+function applyHairpinVelocity(
+  noteBeat: number,
+  baseVelocity: number,
+  hairpinEvents: HairpinEvent[] | undefined,
+  dynamicToVelocity: Record<Dynamic, number>
+): number {
+  if (!hairpinEvents || hairpinEvents.length === 0) return baseVelocity;
+
+  // Find hairpin covering this note
+  for (const hairpin of hairpinEvents) {
+    if (noteBeat >= hairpin.startBeat && noteBeat <= hairpin.endBeat) {
+      // Calculate interpolation position: 0.0 (start) to 1.0 (end)
+      const duration = hairpin.endBeat - hairpin.startBeat;
+      if (duration <= 0) continue;
+
+      const position = (noteBeat - hairpin.startBeat) / duration;
+
+      if (hairpin.direction === 'crescendo') {
+        // Crescendo: start at baseVelocity, increase to target
+        const targetVelocity = hairpin.targetDynamic
+          ? dynamicToVelocity[hairpin.targetDynamic]
+          : Math.min(127, baseVelocity + 40); // Default: increase by 40
+        return Math.round(baseVelocity + (targetVelocity - baseVelocity) * position);
+      } else {
+        // Diminuendo: start at baseVelocity, decrease to target
+        const targetVelocity = hairpin.targetDynamic
+          ? dynamicToVelocity[hairpin.targetDynamic]
+          : Math.max(20, baseVelocity - 40); // Default: decrease by 40
+        return Math.round(baseVelocity + (targetVelocity - baseVelocity) * position);
+      }
+    }
+  }
+
+  return baseVelocity;
 }
 
 /**
@@ -330,6 +370,12 @@ export function useCompositionActions() {
         const { durationMultiplier, velocityBoost } = applyArticulations(note.articulations);
         velocity = Math.min(127, velocity + velocityBoost);
 
+        // Apply hairpin velocity interpolation (based on beat position)
+        const noteBeat = 'startBeat' in note && note.startBeat !== undefined
+          ? note.startBeat
+          : startTime * tempo / 60; // Convert time back to approximate beat
+        velocity = applyHairpinVelocity(noteBeat, velocity, composition.hairpinEvents, DYNAMIC_TO_VELOCITY);
+
         // Apply duration multiplier (for staccato, etc.)
         const adjustedDuration: Duration = {
           numerator: totalDuration.numerator * durationMultiplier,
@@ -361,6 +407,12 @@ export function useCompositionActions() {
         // Apply articulations
         const { durationMultiplier, velocityBoost } = applyArticulations(chord.articulations);
         velocity = Math.min(127, velocity + velocityBoost);
+
+        // Apply hairpin velocity interpolation (based on beat position)
+        const chordBeat = 'startBeat' in chord && chord.startBeat !== undefined
+          ? chord.startBeat
+          : startTime * tempo / 60; // Convert time back to approximate beat
+        velocity = applyHairpinVelocity(chordBeat, velocity, composition.hairpinEvents, DYNAMIC_TO_VELOCITY);
 
         const adjustedDuration: Duration = {
           numerator: chord.duration.numerator * durationMultiplier,
@@ -408,6 +460,13 @@ export function useCompositionActions() {
    */
   const getVolumeEvents = useCallback((): VolumeEvent[] => {
     return composition?.volumeEvents ?? [];
+  }, [composition]);
+
+  /**
+   * Get hairpin events from the composition.
+   */
+  const getHairpinEvents = useCallback((): HairpinEvent[] => {
+    return composition?.hairpinEvents ?? [];
   }, [composition]);
 
   /**
@@ -459,6 +518,7 @@ export function useCompositionActions() {
     getScheduledNotes,
     getPedalEvents,
     getVolumeEvents,
+    getHairpinEvents,
     updateElementById,
   };
 }

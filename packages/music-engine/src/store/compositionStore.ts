@@ -8,6 +8,7 @@ import type {
   KeySignature,
   Track,
   Measure,
+  HairpinEvent,
 } from 'types';
 import { storage } from './storage';
 import { addElementToMeasure, removeElementFromMeasure, updateElementInMeasure } from './updateHelpers';
@@ -55,6 +56,10 @@ export interface CompositionState {
   // Track actions
   addTrack: (track: Track) => void;
   removeTrack: (trackId: string) => void;
+
+  // Hairpin actions
+  addHairpinEvent: (hairpin: HairpinEvent) => void;
+  removeHairpinEvent: (startBeat: number, endBeat: number) => void;
 
   // Hydration
   setHydrated: (hydrated: boolean) => void;
@@ -252,6 +257,32 @@ export const useCompositionStore = create<CompositionState>()(
               composition: {
                 ...state.composition,
                 tracks: state.composition.tracks.filter((t) => t.id !== trackId),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        addHairpinEvent: (hairpin) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                hairpinEvents: [...(state.composition.hairpinEvents ?? []), hairpin],
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        removeHairpinEvent: (startBeat, endBeat) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                hairpinEvents: (state.composition.hairpinEvents ?? []).filter(
+                  (h) => h.startBeat !== startBeat || h.endBeat !== endBeat
+                ),
                 updatedAt: new Date().toISOString(),
               },
             };
