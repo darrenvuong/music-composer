@@ -23,6 +23,10 @@ export interface RenderMeasureOptions {
   tempo?: number;
   /** Time signature denominator for beat value */
   beatValue?: number;
+  /** Tempo change text (e.g., "rit.", "accel.") to display above staff */
+  tempoChangeText?: string;
+  /** New tempo value for tempo change (shown as ♩ = X) */
+  tempoChangeValue?: number;
 }
 
 export interface UseVexFlowRendererResult {
@@ -89,6 +93,21 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
       };
       const duration = durationMap[options.beatValue ?? 4] ?? 'q';
       stave.setTempo({ duration, bpm: options.tempo, dots: 0 }, -30);
+    }
+
+    // Add tempo change marking (rit., accel., or new tempo)
+    if (options.tempoChangeValue) {
+      // Show new tempo value
+      const durationMap: Record<number, string> = {
+        1: 'w', 2: 'h', 4: 'q', 8: '8', 16: '16',
+      };
+      const duration = durationMap[options.beatValue ?? 4] ?? 'q';
+      stave.setTempo({ duration, bpm: options.tempoChangeValue, dots: 0 }, -30);
+    } else if (options.tempoChangeText) {
+      // Show tempo change text (rit., accel.)
+      stave.setText(options.tempoChangeText, 3, { // 3 = above staff
+        shift_y: -10,
+      });
     }
 
     // Draw stave

@@ -4,7 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { Renderer } from 'vexflow';
 import type { RenderContext, Stave } from 'vexflow';
-import type { Composition, Measure, Duration } from 'types';
+import type { Composition, Measure, Duration, TempoEvent } from 'types';
 import { useVexFlowRenderer } from '../hooks/useVexFlowRenderer';
 import { useTouchToNote, NotePlacementEvent } from '../hooks/useTouchToNote';
 import type { CursorState, CursorActions } from '../hooks/useCursor';
@@ -194,6 +194,21 @@ export function ScoreView({
     return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${elementCount}-${highlightedElementId ?? 'none'}`;
   }, [composition, measures, highlightedElementId]);
 
+  // Helper to find tempo event for a measure
+  const findTempoEventForMeasure = useCallback((measureIndex: number, tempoEvents: TempoEvent[] | undefined) => {
+    if (!tempoEvents || tempoEvents.length === 0 || !composition) return null;
+
+    // Calculate beat range for this measure
+    const beatsPerMeasure = composition.timeSignature.numerator;
+    const measureStartBeat = measureIndex * beatsPerMeasure;
+    const measureEndBeat = measureStartBeat + beatsPerMeasure;
+
+    // Find tempo event that starts within this measure
+    return tempoEvents.find(event =>
+      event.beat >= measureStartBeat && event.beat < measureEndBeat
+    ) ?? null;
+  }, [composition]);
+
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
     if (!composition || measures.length === 0) return;
@@ -205,6 +220,28 @@ export function ScoreView({
       const measure = measures[layout.measureIndex];
       const isFirstOnLine = index === 0 || measureLayouts[index - 1].lineIndex !== layout.lineIndex;
       const isFirstMeasure = index === 0;
+
+      // Check for tempo change in this measure
+      const tempoEvent = findTempoEventForMeasure(layout.measureIndex, composition.tempoEvents);
+      let tempoChangeText: string | undefined;
+      let tempoChangeValue: number | undefined;
+
+      if (tempoEvent) {
+        switch (tempoEvent.changeType) {
+          case 'ritardando':
+            tempoChangeText = 'rit.';
+            break;
+          case 'accelerando':
+            tempoChangeText = 'accel.';
+            break;
+          case 'immediate':
+            tempoChangeValue = tempoEvent.tempo;
+            break;
+          case 'fermata':
+            // Fermata is handled via articulations on notes
+            break;
+        }
+      }
 
       const stave = renderMeasure(context, measure, {
         x: layout.x,
@@ -220,12 +257,14 @@ export function ScoreView({
         // Add tempo for first measure only
         tempo: isFirstMeasure ? composition.tempo : undefined,
         beatValue: composition.timeSignature.denominator,
+        tempoChangeText,
+        tempoChangeValue,
       });
 
       // Store stave reference for this measure (for pitch calculation)
       staveRefs.current.set(layout.measureIndex, stave);
     });
-  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId]);
+  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId, findTempoEventForMeasure]);
 
   // Handle element press (native version receives more args)
   const handleElementPress = useCallback((elementId: string | undefined, _className?: string) => {
