@@ -65,6 +65,20 @@ export interface MIDIPedalEvent {
 }
 
 /**
+ * MIDI control change event for volume/expression (CC7, CC11)
+ */
+export interface MIDIVolumeEvent {
+  /** Time in ticks */
+  ticks: number;
+  /** Time in seconds */
+  time: number;
+  /** Value (0-1 normalized) */
+  value: number;
+  /** Type: 'volume' (CC7) or 'expression' (CC11) */
+  type: 'volume' | 'expression';
+}
+
+/**
  * Key signature information
  */
 export interface KeySignature {
@@ -92,8 +106,10 @@ export interface ParsedMIDI {
   keySignature?: KeySignature;
   /** All notes from all tracks */
   notes: MIDINote[];
-  /** Sustain pedal events (CC64) */
+  /** Pedal events (CC64 sustain, CC66 sostenuto, CC67 soft) */
   pedalEvents: MIDIPedalEvent[];
+  /** Volume and expression events (CC7, CC11) */
+  volumeEvents: MIDIVolumeEvent[];
 }
 
 /**

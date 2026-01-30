@@ -92,6 +92,25 @@ export interface TimeSignatureEvent {
 }
 
 /**
+ * Volume control type.
+ */
+export type VolumeType = 'volume' | 'expression';
+
+/**
+ * A volume/expression change event (CC7 volume, CC11 expression).
+ * These control the overall gain level of playback.
+ */
+export interface VolumeEvent {
+  type: 'volume';
+  /** Type: 'volume' (CC7) or 'expression' (CC11) */
+  volumeType: VolumeType;
+  /** Beat position where this takes effect */
+  beat: number;
+  /** Value 0-1 (normalized from MIDI 0-127) */
+  value: number;
+}
+
+/**
  * Union of all expression/control events.
  */
-export type ExpressionEvent = PedalEvent | TempoEvent | HairpinEvent | TimeSignatureEvent;
+export type ExpressionEvent = PedalEvent | TempoEvent | HairpinEvent | TimeSignatureEvent | VolumeEvent;

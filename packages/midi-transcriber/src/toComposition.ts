@@ -24,6 +24,7 @@ import type {
   TimeSignature,
   TempoEvent,
   TimeSignatureEvent,
+  VolumeEvent,
 } from 'types';
 
 // Generate unique IDs
@@ -309,7 +310,7 @@ function createMeasure(number: number, elements: (Note | Rest | Chord | Tuplet)[
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
   const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
-  const { ppq, notes, tempos, timeSignatures } = parsed;
+  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents } = parsed;
 
   // Convert MIDI tempo events to core TempoEvent format
   // Skip the first tempo (used as base tempo) and include all changes
@@ -327,6 +328,14 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     beat: ts.ticks / ppq,
     numerator: ts.numerator,
     denominator: ts.denominator,
+  }));
+
+  // Convert MIDI volume/expression events to core VolumeEvent format
+  const volumeEvents: VolumeEvent[] = midiVolumeEvents.map(v => ({
+    type: 'volume' as const,
+    volumeType: v.type,
+    beat: v.ticks / ppq,
+    value: v.value,
   }));
 
   // Handle empty MIDI files gracefully
@@ -450,6 +459,7 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
     tempoEvents: tempoEvents.length > 0 ? tempoEvents : undefined,
     timeSignatureEvents: timeSignatureEvents.length > 0 ? timeSignatureEvents : undefined,
+    volumeEvents: volumeEvents.length > 0 ? volumeEvents : undefined,
     createdAt: now,
     updatedAt: now,
   };

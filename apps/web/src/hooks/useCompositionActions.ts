@@ -6,7 +6,7 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, VolumeEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -395,6 +395,13 @@ export function useCompositionActions() {
   }, [composition]);
 
   /**
+   * Get volume/expression events from the composition.
+   */
+  const getVolumeEvents = useCallback((): VolumeEvent[] => {
+    return composition?.volumeEvents ?? [];
+  }, [composition]);
+
+  /**
    * Update an element by its ID.
    * Searches through all measures to find the element and applies the updater.
    */
@@ -442,6 +449,7 @@ export function useCompositionActions() {
     appendElement,
     getScheduledNotes,
     getPedalEvents,
+    getVolumeEvents,
     updateElementById,
   };
 }

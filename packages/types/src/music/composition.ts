@@ -1,6 +1,6 @@
 import type { Track } from './track';
 import type { TimeSignature, KeySignature } from './signature';
-import type { PedalEvent, TempoEvent, HairpinEvent, TimeSignatureEvent } from './expression';
+import type { PedalEvent, TempoEvent, HairpinEvent, TimeSignatureEvent, VolumeEvent } from './expression';
 
 /**
  * Root composition type representing a complete musical piece.
@@ -33,6 +33,8 @@ export interface Composition {
   tempoEvents?: TempoEvent[];
   /** Time signature change events (mid-piece changes) */
   timeSignatureEvents?: TimeSignatureEvent[];
+  /** Volume/expression events (CC7, CC11) */
+  volumeEvents?: VolumeEvent[];
   /** Hairpin events (crescendo, diminuendo) */
   hairpinEvents?: HairpinEvent[];
   /** ISO timestamp of creation */

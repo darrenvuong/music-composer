@@ -3,7 +3,7 @@
  */
 
 import { Midi } from '@tonejs/midi';
-import type { ParsedMIDI, MIDINote, MIDIPedalEvent, TempoEvent, TimeSignatureEvent, KeySignature } from './types';
+import type { ParsedMIDI, MIDINote, MIDIPedalEvent, MIDIVolumeEvent, TempoEvent, TimeSignatureEvent, KeySignature } from './types';
 
 /**
  * Parse a MIDI file buffer and extract all relevant data
@@ -93,6 +93,33 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
   // Sort pedal events by time
   pedalEvents.sort((a, b) => a.ticks - b.ticks);
 
+  // Extract volume/expression events (CC7, CC11) from all tracks
+  const volumeEvents: MIDIVolumeEvent[] = [];
+
+  const volumeCCs: Array<{ cc: number; type: 'volume' | 'expression' }> = [
+    { cc: 7, type: 'volume' },
+    { cc: 11, type: 'expression' },
+  ];
+
+  for (const track of midi.tracks) {
+    for (const { cc, type } of volumeCCs) {
+      const events = track.controlChanges?.[cc];
+      if (events) {
+        for (const event of events) {
+          volumeEvents.push({
+            ticks: event.ticks,
+            time: event.time,
+            value: event.value,
+            type,
+          });
+        }
+      }
+    }
+  }
+
+  // Sort volume events by time
+  volumeEvents.sort((a, b) => a.ticks - b.ticks);
+
   return {
     ppq,
     tempos,
@@ -100,6 +127,7 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     keySignature,
     notes,
     pedalEvents,
+    volumeEvents,
   };
 }
 

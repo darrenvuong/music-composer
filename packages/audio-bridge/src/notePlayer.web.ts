@@ -3,7 +3,7 @@
  * Loads real piano samples from a CDN for authentic sound.
  */
 
-import type { Pitch, Duration, PedalEvent } from 'types';
+import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
 import * as Soundfont from 'soundfont-player';
 import type { Player } from 'soundfont-player';
 
@@ -298,6 +298,41 @@ function findSostenutoPedalRelease(
 }
 
 /**
+ * Get the effective volume level at a given time.
+ * Combines CC7 (channel volume) and CC11 (expression) into a single multiplier.
+ * Both default to 1.0 if no events are present.
+ */
+function getVolumeAtTime(
+  noteStartTime: number,
+  volumeEvents: VolumeEvent[] | undefined,
+  tempo: number
+): number {
+  if (!volumeEvents || volumeEvents.length === 0) return 1.0;
+
+  const quarterNoteSecs = 60 / tempo;
+
+  // Find the most recent volume and expression values before this time
+  let volume = 1.0;  // CC7 default
+  let expression = 1.0;  // CC11 default
+
+  for (const event of volumeEvents) {
+    const eventTimeSecs = event.beat * quarterNoteSecs;
+
+    // Only consider events before or at the note start time
+    if (eventTimeSecs > noteStartTime) break;
+
+    if (event.volumeType === 'volume') {
+      volume = event.value;
+    } else if (event.volumeType === 'expression') {
+      expression = event.value;
+    }
+  }
+
+  // Combine volume and expression (multiplicative)
+  return volume * expression;
+}
+
+/**
  * Play a composition using lookahead scheduling for sample-accurate timing.
  *
  * Instead of scheduling all notes upfront with setTimeout (which has timing jitter),
@@ -312,11 +347,12 @@ export async function playComposition(
   options: {
     tempo?: number;
     pedalEvents?: PedalEvent[];
+    volumeEvents?: VolumeEvent[];
     onComplete?: () => void;
     onNoteStart?: (noteId: string | undefined, index: number) => void;
   } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, onComplete, onNoteStart } = options;
+  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart } = options;
 
   if (!piano || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -429,6 +465,9 @@ export async function playComposition(
         if (isSoftPedalActive(note.startTime, pedalEvents, tempo)) {
           velocity *= 0.7;
         }
+
+        // Apply volume/expression (CC7, CC11)
+        velocity *= getVolumeAtTime(note.startTime, volumeEvents, tempo);
 
         // Schedule note on Web Audio timeline (sample-accurate)
         const handle = instrument.play(midi.toString(), noteAudioTime, {

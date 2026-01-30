@@ -15,6 +15,8 @@ export type {
   HairpinDirection,
   HairpinEvent,
   TimeSignatureEvent,
+  VolumeType,
+  VolumeEvent,
   ExpressionEvent,
 } from './expression';
 
