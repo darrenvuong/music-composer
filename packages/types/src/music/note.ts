@@ -46,6 +46,10 @@ interface BaseNoteElement {
   articulations?: ArticulationType[];
   /** Absolute start time in beats from composition start (for MIDI timing preservation) */
   startBeat?: number;
+  /** Original MIDI duration in ticks (for playback fidelity, PPQ-dependent) */
+  durationTicks?: number;
+  /** PPQ (pulses per quarter note) for interpreting durationTicks */
+  ppq?: number;
 }
 
 /**

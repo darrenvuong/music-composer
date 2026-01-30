@@ -117,6 +117,28 @@ export function transcribeMidi(
     denominator: meta.timeSignatureDenominator,
   };
 
+  // Info about tempo changes (now supported)
+  if (parsed.tempos.length > 1) {
+    const tempoChanges = parsed.tempos.slice(1).map(t => `${t.bpm.toFixed(0)} BPM at beat ${(t.ticks / parsed.ppq).toFixed(1)}`);
+    // Log info but don't warn - tempo changes are now supported
+    console.log(
+      `MIDI has ${parsed.tempos.length} tempo events. Base: ${meta.tempo.toFixed(0)} BPM. ` +
+      `Changes: ${tempoChanges.join(', ')}`
+    );
+  }
+
+  // Info about time signature changes (now supported)
+  if (parsed.timeSignatures.length > 1) {
+    const timeSigChanges = parsed.timeSignatures.slice(1).map(ts =>
+      `${ts.numerator}/${ts.denominator} at beat ${(ts.ticks / parsed.ppq).toFixed(1)}`
+    );
+    // Log info but don't warn - time signature changes are now supported
+    console.log(
+      `MIDI has ${parsed.timeSignatures.length} time signature events. Base: ${timeSignature.numerator}/${timeSignature.denominator}. ` +
+      `Changes: ${timeSigChanges.join(', ')}`
+    );
+  }
+
   // Step 6: Dynamics mapping
   const dynamics = mapVelocityToDynamics(allNotes, config);
 
@@ -186,38 +208,48 @@ export function transcribeMidiFromBase64(
 /**
  * Convert raw MIDI pedal events to PedalEvent[] with start/end beats.
  * Pairs pedal down events with their corresponding pedal up events.
+ * Handles sustain (CC64), sostenuto (CC66), and soft (CC67) pedals.
  */
 function convertPedalEvents(rawEvents: ParsedMIDI['pedalEvents'], ppq: number): PedalEvent[] {
   const pedalEvents: PedalEvent[] = [];
-  let pedalDownBeat: number | null = null;
+
+  // Track pedal down state for each pedal type
+  const pedalDownBeat: Record<'sustain' | 'sostenuto' | 'soft', number | null> = {
+    sustain: null,
+    sostenuto: null,
+    soft: null,
+  };
 
   for (const event of rawEvents) {
     const beat = event.ticks / ppq;
+    const pedalType = event.pedalType;
 
-    if (event.isDown && pedalDownBeat === null) {
+    if (event.isDown && pedalDownBeat[pedalType] === null) {
       // Pedal pressed
-      pedalDownBeat = beat;
-    } else if (!event.isDown && pedalDownBeat !== null) {
+      pedalDownBeat[pedalType] = beat;
+    } else if (!event.isDown && pedalDownBeat[pedalType] !== null) {
       // Pedal released - create event
       pedalEvents.push({
         type: 'pedal',
-        pedalType: 'sustain',
-        startBeat: pedalDownBeat,
+        pedalType,
+        startBeat: pedalDownBeat[pedalType]!,
         endBeat: beat,
       });
-      pedalDownBeat = null;
+      pedalDownBeat[pedalType] = null;
     }
   }
 
-  // Handle case where pedal is still down at end of file
-  if (pedalDownBeat !== null && rawEvents.length > 0) {
-    const lastEvent = rawEvents[rawEvents.length - 1];
-    pedalEvents.push({
-      type: 'pedal',
-      pedalType: 'sustain',
-      startBeat: pedalDownBeat,
-      endBeat: lastEvent.ticks / ppq + 4, // Extend 4 beats past last event
-    });
+  // Handle cases where pedals are still down at end of file
+  const lastEventTicks = rawEvents.length > 0 ? rawEvents[rawEvents.length - 1].ticks : 0;
+  for (const pedalType of ['sustain', 'sostenuto', 'soft'] as const) {
+    if (pedalDownBeat[pedalType] !== null) {
+      pedalEvents.push({
+        type: 'pedal',
+        pedalType,
+        startBeat: pedalDownBeat[pedalType]!,
+        endBeat: lastEventTicks / ppq + 4, // Extend 4 beats past last event
+      });
+    }
   }
 
   return pedalEvents;

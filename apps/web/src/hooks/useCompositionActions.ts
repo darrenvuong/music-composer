@@ -6,7 +6,7 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote, MeasureElement, Tuplet } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -68,6 +68,72 @@ function applyArticulations(
   }
 
   return { durationMultiplier, velocityBoost };
+}
+
+/**
+ * Build a tempo map for converting beats to time.
+ * Returns a function that converts beat position to time in seconds.
+ */
+function buildBeatToTimeConverter(
+  baseTempo: number,
+  tempoEvents: TempoEvent[] = []
+): (beat: number) => number {
+  // Sort tempo events by beat
+  const sortedEvents = [...tempoEvents]
+    .filter(e => e.tempo !== undefined)
+    .sort((a, b) => a.beat - b.beat);
+
+  if (sortedEvents.length === 0) {
+    // No tempo changes - use simple calculation
+    return (beat: number) => (beat * 60) / baseTempo;
+  }
+
+  // Build tempo segments: each segment has a start beat, start time, and tempo
+  interface TempoSegment {
+    startBeat: number;
+    startTime: number;
+    tempo: number;
+  }
+
+  const segments: TempoSegment[] = [
+    { startBeat: 0, startTime: 0, tempo: baseTempo }
+  ];
+
+  let currentTime = 0;
+  let currentBeat = 0;
+  let currentTempo = baseTempo;
+
+  for (const event of sortedEvents) {
+    // Calculate time elapsed from previous segment to this tempo change
+    const beatDelta = event.beat - currentBeat;
+    const timeDelta = (beatDelta * 60) / currentTempo;
+    currentTime += timeDelta;
+    currentBeat = event.beat;
+    currentTempo = event.tempo!;
+
+    segments.push({
+      startBeat: currentBeat,
+      startTime: currentTime,
+      tempo: currentTempo,
+    });
+  }
+
+  // Return converter function
+  return (beat: number): number => {
+    // Find the segment this beat falls into
+    let segment = segments[0];
+    for (let i = segments.length - 1; i >= 0; i--) {
+      if (beat >= segments[i].startBeat) {
+        segment = segments[i];
+        break;
+      }
+    }
+
+    // Calculate time within this segment
+    const beatInSegment = beat - segment.startBeat;
+    const timeInSegment = (beatInSegment * 60) / segment.tempo;
+    return segment.startTime + timeInSegment;
+  };
 }
 
 /**
@@ -135,6 +201,9 @@ export function useCompositionActions() {
     let currentTime = 0;
     let currentDynamic: Dynamic = 'mf'; // Default dynamic
 
+    // Build beat-to-time converter that handles tempo changes
+    const beatToTime = buildBeatToTimeConverter(tempo, composition.tempoEvents);
+
     // Check if we have startBeat data (MIDI timing mode)
     const hasStartBeatData = measures.some(m =>
       m.elements.some(e => 'startBeat' in e && e.startBeat !== undefined)
@@ -189,9 +258,9 @@ export function useCompositionActions() {
         currentDynamic = element.dynamic;
       }
 
-      // Calculate start time
+      // Calculate start time (using tempo map for accurate timing with tempo changes)
       const startTime = hasStartBeatData && 'startBeat' in element && element.startBeat !== undefined
-        ? (element.startBeat * 60) / tempo
+        ? beatToTime(element.startBeat)
         : currentTime;
 
       if (element.type === 'note') {
@@ -258,12 +327,21 @@ export function useCompositionActions() {
           denominator: totalDuration.denominator,
         };
 
+        // Calculate durationSeconds from durationTicks if available (preserves exact MIDI timing)
+        let durationSeconds: number | undefined;
+        if (note.durationTicks !== undefined && note.ppq !== undefined) {
+          const durationInBeats = note.durationTicks / note.ppq;
+          // Use base tempo for tick-based duration (tempo changes affect timing, not note length)
+          durationSeconds = (durationInBeats * 60) / tempo * durationMultiplier;
+        }
+
         scheduledNotes.push({
           pitch: note.pitch,
           duration: adjustedDuration,
           startTime,
           id: note.id,
           velocity,
+          durationSeconds,
         });
       } else if (element.type === 'chord') {
         const chord = element as Chord;
@@ -280,6 +358,14 @@ export function useCompositionActions() {
           denominator: chord.duration.denominator,
         };
 
+        // Calculate durationSeconds from durationTicks if available (preserves exact MIDI timing)
+        let durationSeconds: number | undefined;
+        if (chord.durationTicks !== undefined && chord.ppq !== undefined) {
+          const durationInBeats = chord.durationTicks / chord.ppq;
+          // Use base tempo for tick-based duration (tempo changes affect timing, not note length)
+          durationSeconds = (durationInBeats * 60) / tempo * durationMultiplier;
+        }
+
         for (const chordNote of chord.notes) {
           scheduledNotes.push({
             pitch: chordNote.pitch,
@@ -287,6 +373,7 @@ export function useCompositionActions() {
             startTime,
             id: chord.id,
             velocity,
+            durationSeconds,
           });
         }
       }

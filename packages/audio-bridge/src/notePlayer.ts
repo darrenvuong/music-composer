@@ -105,6 +105,8 @@ export interface ScheduledNote {
   startTime: number;
   id?: string;
   velocity?: number; // MIDI velocity 0-127
+  /** Optional precise duration in seconds (overrides Duration-based calculation) */
+  durationSeconds?: number;
 }
 
 /**

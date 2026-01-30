@@ -176,6 +176,8 @@ export interface ScheduledNote {
   startTime: number; // in seconds from beginning
   id?: string; // optional element ID for tracking
   velocity?: number; // MIDI velocity 0-127
+  /** Optional precise duration in seconds (overrides Duration-based calculation) */
+  durationSeconds?: number;
 }
 
 /**
@@ -246,7 +248,8 @@ export async function playComposition(
   // Calculate max end time
   let maxEndTime = 0;
   sortedNotes.forEach(note => {
-    let durationSecs = durationToSeconds(note.duration, tempo);
+    // Use precise durationSeconds if available, otherwise calculate from Duration
+    let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
     const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
     if (pedalRelease !== null) {
       const extendedDuration = pedalRelease - note.startTime;
@@ -263,7 +266,8 @@ export async function playComposition(
     const timeoutId = setTimeout(() => {
       if (!isPlaying || !piano || !audioContext) return;
 
-      let durationSecs = durationToSeconds(note.duration, tempo);
+      // Use precise durationSeconds if available, otherwise calculate from Duration
+      let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
       const midi = pitchToMidi(note.pitch);
 
       // Extend duration if sustain pedal is active

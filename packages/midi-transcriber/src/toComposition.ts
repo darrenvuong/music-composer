@@ -22,6 +22,8 @@ import type {
   NoteElement,
   Dynamic,
   TimeSignature,
+  TempoEvent,
+  TimeSignatureEvent,
 } from 'types';
 
 // Generate unique IDs
@@ -224,6 +226,8 @@ function createNote(
     velocity?: number;
     dynamic?: Dynamic;
     startBeat?: number;
+    durationTicks?: number;
+    ppq?: number;
   }
 ): Note {
   return {
@@ -236,6 +240,8 @@ function createNote(
     velocity: options?.velocity,
     dynamic: options?.dynamic,
     startBeat: options?.startBeat,
+    durationTicks: options?.durationTicks,
+    ppq: options?.ppq,
   };
 }
 
@@ -251,6 +257,8 @@ function createChord(
     velocity?: number;
     dynamic?: Dynamic;
     startBeat?: number;
+    durationTicks?: number;
+    ppq?: number;
   }
 ): Chord {
   return {
@@ -263,6 +271,8 @@ function createChord(
     velocity: options?.velocity,
     dynamic: options?.dynamic,
     startBeat: options?.startBeat,
+    durationTicks: options?.durationTicks,
+    ppq: options?.ppq,
   };
 }
 
@@ -299,7 +309,25 @@ function createMeasure(number: number, elements: (Note | Rest | Chord | Tuplet)[
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
   const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
-  const { ppq, notes } = parsed;
+  const { ppq, notes, tempos, timeSignatures } = parsed;
+
+  // Convert MIDI tempo events to core TempoEvent format
+  // Skip the first tempo (used as base tempo) and include all changes
+  const tempoEvents: TempoEvent[] = tempos.slice(1).map(t => ({
+    type: 'tempo' as const,
+    changeType: 'immediate' as const,
+    beat: t.ticks / ppq,
+    tempo: t.bpm,
+  }));
+
+  // Convert MIDI time signature events to core TimeSignatureEvent format
+  // Skip the first (used as base time signature) and include all changes
+  const timeSignatureEvents: TimeSignatureEvent[] = timeSignatures.slice(1).map(ts => ({
+    type: 'timeSignature' as const,
+    beat: ts.ticks / ppq,
+    numerator: ts.numerator,
+    denominator: ts.denominator,
+  }));
 
   // Handle empty MIDI files gracefully
   if (notes.length === 0) {
@@ -420,6 +448,8 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
       },
     ],
     pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+    tempoEvents: tempoEvents.length > 0 ? tempoEvents : undefined,
+    timeSignatureEvents: timeSignatureEvents.length > 0 ? timeSignatureEvents : undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -460,6 +490,8 @@ function createNoteOrChord(
       velocity,
       dynamic,
       startBeat,
+      durationTicks: longestDurationTicks,
+      ppq,
     });
   } else {
     // Chord
@@ -470,6 +502,8 @@ function createNoteOrChord(
       velocity,
       dynamic,
       startBeat,
+      durationTicks: longestDurationTicks,
+      ppq,
     });
   }
 }

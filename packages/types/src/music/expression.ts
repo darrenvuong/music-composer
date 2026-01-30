@@ -77,6 +77,21 @@ export interface HairpinEvent {
 }
 
 /**
+ * A time signature change event.
+ * The initial time signature is stored in Composition.timeSignature.
+ * This captures mid-piece changes.
+ */
+export interface TimeSignatureEvent {
+  type: 'timeSignature';
+  /** Beat position where this takes effect */
+  beat: number;
+  /** New numerator (beats per measure) */
+  numerator: number;
+  /** New denominator (beat unit) */
+  denominator: number;
+}
+
+/**
  * Union of all expression/control events.
  */
-export type ExpressionEvent = PedalEvent | TempoEvent | HairpinEvent;
+export type ExpressionEvent = PedalEvent | TempoEvent | HairpinEvent | TimeSignatureEvent;

@@ -49,7 +49,7 @@ export interface TimeSignatureEvent {
 }
 
 /**
- * Raw MIDI pedal event (sustain pedal CC64)
+ * Raw MIDI pedal event (CC64 sustain, CC66 sostenuto, CC67 soft)
  */
 export interface MIDIPedalEvent {
   /** Time in ticks */
@@ -60,6 +60,8 @@ export interface MIDIPedalEvent {
   value: number;
   /** Whether pedal is pressed */
   isDown: boolean;
+  /** Type of pedal: 'sustain' (CC64), 'sostenuto' (CC66), 'soft' (CC67) */
+  pedalType: 'sustain' | 'sostenuto' | 'soft';
 }
 
 /**

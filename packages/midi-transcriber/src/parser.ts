@@ -63,19 +63,29 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     }
   }
 
-  // Extract sustain pedal events (CC64) from all tracks
+  // Extract pedal events (CC64 sustain, CC66 sostenuto, CC67 soft) from all tracks
   const pedalEvents: MIDIPedalEvent[] = [];
+
+  // Pedal CC numbers and their types
+  const pedalCCs: Array<{ cc: number; pedalType: 'sustain' | 'sostenuto' | 'soft' }> = [
+    { cc: 64, pedalType: 'sustain' },
+    { cc: 66, pedalType: 'sostenuto' },
+    { cc: 67, pedalType: 'soft' },
+  ];
+
   for (const track of midi.tracks) {
-    // CC64 is sustain pedal
-    const sustainEvents = track.controlChanges?.[64];
-    if (sustainEvents) {
-      for (const event of sustainEvents) {
-        pedalEvents.push({
-          ticks: event.ticks,
-          time: event.time,
-          value: event.value,
-          isDown: event.value >= 0.5, // >= 64/127 is pedal down
-        });
+    for (const { cc, pedalType } of pedalCCs) {
+      const events = track.controlChanges?.[cc];
+      if (events) {
+        for (const event of events) {
+          pedalEvents.push({
+            ticks: event.ticks,
+            time: event.time,
+            value: event.value,
+            isDown: event.value >= 0.5, // >= 64/127 is pedal down
+            pedalType,
+          });
+        }
       }
     }
   }
