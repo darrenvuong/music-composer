@@ -133,7 +133,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None yet.
+- **Fix pause/resume playback timing** - Currently resumes from incorrect position (4-6 notes back). Affects `packages/audio-bridge/src/notePlayer.web.ts` resumePlayback() function. Issue likely in how pausedAtTime and note filtering interact with lookahead scheduling.
 
 ### Blockers/Concerns
 
