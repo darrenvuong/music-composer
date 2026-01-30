@@ -7,6 +7,8 @@ import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
+import { setInstrument } from 'audio-bridge';
+import type { InstrumentType } from 'audio-bridge';
 import { useCompositionActions } from '../hooks/useCompositionActions';
 import { applyDot } from '../utils/musicTheory';
 import { DEMO_SONGS } from '../utils/demoSongs';
@@ -37,6 +39,7 @@ export function NotationEditor() {
   const setComposition = useCompositionStore((state) => state.setComposition);
   const updateTimeSignature = useCompositionStore((state) => state.updateTimeSignature);
   const updateKeySignature = useCompositionStore((state) => state.updateKeySignature);
+  const updateTempo = useCompositionStore((state) => state.updateTempo);
   const addHairpinEvent = useCompositionStore((state) => state.addHairpinEvent);
 
   // Editor state
@@ -50,6 +53,29 @@ export function NotationEditor() {
   const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
   const [showKeySigPicker, setShowKeySigPicker] = useState(false);
 
+  // Metronome state
+  const [metronomeEnabled, setMetronomeEnabled] = useState(false);
+
+  // Instrument state
+  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentType>('piano');
+  const [isInstrumentLoading, setIsInstrumentLoading] = useState(false);
+
+  // Handle instrument change
+  const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
+    if (instrument === selectedInstrument || isInstrumentLoading) return;
+
+    setIsInstrumentLoading(true);
+    try {
+      await setInstrument(instrument);
+      setSelectedInstrument(instrument);
+    } catch (error) {
+      console.error('Failed to load instrument:', error);
+    } finally {
+      setIsInstrumentLoading(false);
+    }
+  }, [selectedInstrument, isInstrumentLoading]);
+
+
   // Hairpin selection state
   const [pendingHairpin, setPendingHairpin] = useState<{ direction: HairpinDirection; startBeat: number } | null>(null);
 
@@ -57,8 +83,8 @@ export function NotationEditor() {
   const midiInputRef = useRef<HTMLInputElement>(null);
 
   // Hooks
-  const { isPlaying, playingElementId, playNote, playComposition, stopPlayback } = useAudio();
-  const { composition, appendElement, getScheduledNotes, getPedalEvents, getHairpinEvents, updateElementById } = useCompositionActions();
+  const { isPlaying, isPaused, playingElementId, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
+  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
 
   // Undo/redo state
   const canUndo = useCanUndo();
@@ -292,10 +318,12 @@ export function NotationEditor() {
     setSelectedElementId(null);
   }, [pendingHairpin, getSelectedElementBeat, addHairpinEvent]);
 
-  // Handle play/stop
-  const handlePlayStop = useCallback(() => {
+  // Handle play/pause toggle
+  const handlePlayPause = useCallback(() => {
     if (isPlaying) {
-      stopPlayback();
+      pausePlayback();
+    } else if (isPaused) {
+      resumePlayback();
     } else {
       const notes = getScheduledNotes();
       if (notes.length > 0) {
@@ -303,10 +331,17 @@ export function NotationEditor() {
         playComposition(notes, {
           tempo: composition?.tempo ?? 120,
           pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+          metronome: metronomeEnabled,
+          timeSignature: composition?.timeSignature,
         });
       }
     }
-  }, [isPlaying, stopPlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo]);
+  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, metronomeEnabled]);
+
+  // Handle stop (return to beginning)
+  const handleStop = useCallback(() => {
+    stopPlayback();
+  }, [stopPlayback]);
 
   // Helper to create a note element from DemoElement
   const createNoteElement = (element: DemoElement): NoteElement => {
@@ -526,13 +561,92 @@ export function NotationEditor() {
           Redo
         </button>
 
+        {/* Tempo Control */}
+        <div className="tempo-control" style={{ marginLeft: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <label style={{ fontSize: 12, color: '#666' }}>BPM:</label>
+          <input
+            type="number"
+            min={40}
+            max={240}
+            value={composition?.tempo ?? 120}
+            onChange={(e) => {
+              const val = parseInt(e.target.value, 10);
+              if (!isNaN(val) && val >= 40 && val <= 240) {
+                updateTempo(val);
+              }
+            }}
+            disabled={isPlaying}
+            style={{
+              width: 50,
+              padding: '4px 6px',
+              border: '1px solid #ccc',
+              borderRadius: 4,
+              fontSize: 13,
+              textAlign: 'center',
+            }}
+          />
+        </div>
+
+        {/* Metronome Toggle */}
+        <button
+          className={`sig-btn ${metronomeEnabled ? 'active' : ''}`}
+          onClick={() => setMetronomeEnabled(!metronomeEnabled)}
+          disabled={isPlaying}
+          style={{
+            marginLeft: 4,
+            background: metronomeEnabled ? '#4caf50' : '#e0e0e0',
+            color: metronomeEnabled ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: metronomeEnabled ? 'bold' : 'normal',
+          }}
+          title="Toggle metronome"
+        >
+          Metronome
+        </button>
+
+        {/* Instrument Selector */}
+        <select
+          value={selectedInstrument}
+          onChange={(e) => handleInstrumentChange(e.target.value as InstrumentType)}
+          disabled={isPlaying || isInstrumentLoading}
+          style={{
+            marginLeft: 8,
+            padding: '4px 8px',
+            border: '1px solid #ccc',
+            borderRadius: 4,
+            fontSize: 13,
+            cursor: isPlaying || isInstrumentLoading ? 'not-allowed' : 'pointer',
+            opacity: isInstrumentLoading ? 0.6 : 1,
+          }}
+          title="Select instrument"
+        >
+          <option value="piano">Piano</option>
+          <option value="electric-piano">Electric Piano</option>
+          <option value="organ">Organ</option>
+          <option value="strings">Strings</option>
+          <option value="synth">Synth</option>
+        </select>
+        {isInstrumentLoading && (
+          <span style={{ marginLeft: 4, fontSize: 12, color: '#666' }}>Loading...</span>
+        )}
+
+
         <button
           className={`play-btn ${isPlaying ? 'active' : ''}`}
-          onClick={handlePlayStop}
+          onClick={handlePlayPause}
           style={{ marginLeft: 8 }}
         >
-          {isPlaying ? 'Stop' : 'Play'}
+          {isPlaying ? 'Pause' : isPaused ? 'Resume' : 'Play'}
         </button>
+        {(isPlaying || isPaused) && (
+          <button
+            className="sig-btn"
+            onClick={handleStop}
+            style={{ marginLeft: 4, background: '#c62828', color: '#fff', border: 'none' }}
+          >
+            Stop
+          </button>
+        )}
 
         {/* MIDI Import */}
         <label

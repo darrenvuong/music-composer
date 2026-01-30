@@ -44,10 +44,17 @@ export {
   stopAllNotes,
   // Composition playback
   isPlaybackActive,
+  isPlaybackPaused,
+  getPlaybackPosition,
   stopPlayback,
+  pausePlayback,
+  resumePlayback,
   playComposition,
+  // Instrument selection
+  setInstrument,
+  getCurrentInstrument,
 } from './notePlayer';
-export type { ScheduledNote } from './notePlayer';
+export type { ScheduledNote, PlayCompositionOptions, InstrumentType } from './notePlayer';
 
 // Legacy interface (will be expanded in Phase 5)
 export interface AudioPlayer {

@@ -1,16 +1,42 @@
 /**
  * Web implementation of note player using smplr SplendidGrandPiano.
  * Uses high-quality Steinway samples with 4 velocity layers.
+ * Also supports other instruments via Soundfont.
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
-import { SplendidGrandPiano } from 'smplr';
+import { SplendidGrandPiano, Soundfont } from 'smplr';
 
-// Audio context and piano instrument
+/**
+ * Available instrument types.
+ */
+export type InstrumentType = 'piano' | 'electric-piano' | 'organ' | 'strings' | 'synth';
+
+/**
+ * Soundfont instrument names for each type.
+ */
+const SOUNDFONT_NAMES: Record<Exclude<InstrumentType, 'piano'>, string> = {
+  'electric-piano': 'electric_grand_piano',
+  'organ': 'church_organ',
+  'strings': 'string_ensemble_1',
+  'synth': 'synth_brass_1',
+};
+
+/**
+ * Common instrument interface.
+ */
+interface InstrumentPlayer {
+  start: (options: { note: number; velocity: number; duration: number; time: number }) => () => void;
+  stop: () => void;
+}
+
+// Audio context and instrument
 let audioContext: AudioContext | null = null;
-let piano: SplendidGrandPiano | null = null;
+let currentInstrument: InstrumentPlayer | null = null;
+let currentInstrumentType: InstrumentType = 'piano';
 let isInitialized = false;
 let isLoading = false;
+let isLoadingInstrument = false;
 
 // Reverb and output nodes
 let pianoOutput: GainNode | null = null;  // Piano connects here
@@ -33,6 +59,13 @@ const PAN_RANGE = 0.15; // Subtle stereo: -0.15 (left) to +0.15 (right)
 // Track currently playing notes for dynamic panning
 const activeNotes: Map<number, { midi: number; endTime: number }> = new Map();
 let noteIdCounter = 0;
+
+// Metronome settings
+let metronomeGain: GainNode | null = null;
+const METRONOME_FREQUENCY_ACCENT = 1000; // Hz for accent beat (beat 1)
+const METRONOME_FREQUENCY_NORMAL = 800;  // Hz for normal beats
+const METRONOME_DURATION = 0.05;         // Click duration in seconds
+const METRONOME_VOLUME = 0.3;            // Volume (0-1)
 
 /**
  * Calculate stereo pan position for a MIDI note.
@@ -153,7 +186,39 @@ function createReverbImpulse(
 }
 
 /**
- * Initialize audio and load piano soundfont.
+ * Load a specific instrument type.
+ */
+async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPlayer> {
+  if (!audioContext || !pianoOutput) {
+    throw new Error('Audio context not initialized');
+  }
+
+  console.log(`[audio-bridge] Loading instrument: ${type}...`);
+
+  if (type === 'piano') {
+    // Use high-quality SplendidGrandPiano for piano
+    const piano = new SplendidGrandPiano(audioContext, {
+      destination: pianoOutput,
+    });
+    await piano.load;
+    console.log('[audio-bridge] SplendidGrandPiano loaded');
+    return piano as unknown as InstrumentPlayer;
+  } else {
+    // Use Soundfont for other instruments
+    const instrumentName = SOUNDFONT_NAMES[type];
+    console.log(`[audio-bridge] Loading Soundfont: ${instrumentName}...`);
+    const soundfont = new Soundfont(audioContext, {
+      instrument: instrumentName,
+      destination: pianoOutput,
+    });
+    await soundfont.load;
+    console.log(`[audio-bridge] Soundfont ${instrumentName} loaded`);
+    return soundfont as unknown as InstrumentPlayer;
+  }
+}
+
+/**
+ * Initialize audio and load default piano soundfont.
  */
 export async function initAudio(): Promise<void> {
   if (isInitialized || isLoading) return;
@@ -170,7 +235,7 @@ export async function initAudio(): Promise<void> {
 
     console.log('[audio-bridge] Setting up audio chain...');
 
-    // Create piano output node (soundfont connects here)
+    // Create instrument output node (all instruments connect here)
     pianoOutput = audioContext.createGain();
     pianoOutput.gain.value = 1.0;
 
@@ -192,9 +257,14 @@ export async function initAudio(): Promise<void> {
     wetGain.gain.value = REVERB_WET_MIX;
     masterOutput.gain.value = 1.0;
 
+    // Create metronome gain node
+    metronomeGain = audioContext.createGain();
+    metronomeGain.gain.value = METRONOME_VOLUME;
+
     // Wire up the audio chain:
-    // pianoOutput -> panner -> dryGain -> masterOutput -> destination
-    //                      \-> wetGain -> convolver -> masterOutput
+    // instrumentOutput -> panner -> dryGain -> masterOutput -> destination
+    //                           \-> wetGain -> convolver -> masterOutput
+    // metronomeGain -> masterOutput (no reverb on metronome)
     masterOutput.connect(audioContext.destination);
     dryGain.connect(masterOutput);
     reverbConvolver.connect(masterOutput);
@@ -202,19 +272,14 @@ export async function initAudio(): Promise<void> {
     stereoPanner.connect(dryGain);
     stereoPanner.connect(wetGain);
     pianoOutput.connect(stereoPanner);
+    metronomeGain.connect(masterOutput);
 
-    console.log('[audio-bridge] Loading SplendidGrandPiano samples...');
-
-    // Load Steinway piano samples (4 velocity layers)
-    // Routed through our output chain for reverb and stereo positioning
-    piano = new SplendidGrandPiano(audioContext, {
-      destination: pianoOutput,
-    });
-    await piano.load;
+    // Load default instrument (piano)
+    currentInstrument = await loadInstrumentByType(currentInstrumentType);
 
     isInitialized = true;
     isLoading = false;
-    console.log('[audio-bridge] SplendidGrandPiano loaded with reverb');
+    console.log('[audio-bridge] Audio initialized');
   } catch (error) {
     isLoading = false;
     console.error('[audio-bridge] Failed to initialize audio:', error);
@@ -223,10 +288,88 @@ export async function initAudio(): Promise<void> {
 }
 
 /**
+ * Set the current instrument.
+ * Returns a promise that resolves when the instrument is loaded.
+ */
+export async function setInstrument(type: InstrumentType): Promise<void> {
+  if (type === currentInstrumentType && currentInstrument) {
+    return; // Already using this instrument
+  }
+
+  if (isLoadingInstrument) {
+    console.warn('[audio-bridge] Already loading an instrument, please wait');
+    return;
+  }
+
+  isLoadingInstrument = true;
+
+  try {
+    // Stop any currently playing notes
+    stopAllNotes();
+
+    currentInstrumentType = type;
+
+    if (isInitialized && audioContext && pianoOutput) {
+      // Load the new instrument
+      currentInstrument = await loadInstrumentByType(type);
+      console.log(`[audio-bridge] Switched to ${type}`);
+    }
+  } catch (error) {
+    console.error(`[audio-bridge] Failed to load instrument ${type}:`, error);
+    // Revert to piano on error
+    if (type !== 'piano') {
+      currentInstrumentType = 'piano';
+      try {
+        currentInstrument = await loadInstrumentByType('piano');
+      } catch {
+        // Ignore secondary error
+      }
+    }
+    throw error;
+  } finally {
+    isLoadingInstrument = false;
+  }
+}
+
+/**
+ * Get the current instrument type.
+ */
+export function getCurrentInstrument(): InstrumentType {
+  return 'piano';
+}
+
+/**
  * Check if audio is initialized.
  */
 export function isAudioInitialized(): boolean {
   return isInitialized;
+}
+
+/**
+ * Schedule a metronome click at a specific audio time.
+ * @param audioTime - The exact time on the audio clock to play the click
+ * @param isAccent - Whether this is an accent beat (beat 1) or normal beat
+ */
+function scheduleMetronomeClick(audioTime: number, isAccent: boolean): void {
+  if (!audioContext || !metronomeGain) return;
+
+  // Create oscillator for the click
+  const oscillator = audioContext.createOscillator();
+  const clickGain = audioContext.createGain();
+
+  oscillator.type = 'sine';
+  oscillator.frequency.value = isAccent ? METRONOME_FREQUENCY_ACCENT : METRONOME_FREQUENCY_NORMAL;
+
+  // Quick attack, quick decay for a clean click
+  clickGain.gain.setValueAtTime(0, audioTime);
+  clickGain.gain.linearRampToValueAtTime(isAccent ? 1.0 : 0.7, audioTime + 0.005);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, audioTime + METRONOME_DURATION);
+
+  oscillator.connect(clickGain);
+  clickGain.connect(metronomeGain);
+
+  oscillator.start(audioTime);
+  oscillator.stop(audioTime + METRONOME_DURATION + 0.01);
 }
 
 /**
@@ -249,7 +392,7 @@ export function playNote(
 ): void {
   const { tempo = 120, velocity = 0.7 } = options;
 
-  if (!piano || !audioContext) {
+  if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
     initAudio().then(() => playNote(pitch, duration, options));
     return;
@@ -267,7 +410,7 @@ export function playNote(
   // Play the note with SplendidGrandPiano
   // smplr uses velocity 0-127, convert from 0-1 range and clamp
   const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
-  piano.start({
+  currentInstrument.start({
     note: midi,
     velocity: clampedVelocity,
     duration: durationSecs,
@@ -292,8 +435,8 @@ export function playChord(
  * Stop all currently playing notes.
  */
 export function stopAllNotes(): void {
-  if (piano) {
-    piano.stop(); // smplr's stop() stops all playing notes
+  if (currentInstrument) {
+    currentInstrument.stop(); // smplr's stop() stops all playing notes
     console.log('[audio-bridge] Stopped all notes');
   }
 }
@@ -304,9 +447,23 @@ const SCHEDULE_INTERVAL = 25;  // Check every 25ms
 
 // Playback state
 let isPlaying = false;
+let isPaused = false;
 let schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
 let highlightTimeoutIds: ReturnType<typeof setTimeout>[] = [];
 let scheduledNoteHandles: Array<{ stop: () => void }> = [];
+
+// Pause/resume state
+let pausedAtTime = 0; // Elapsed time when paused (seconds)
+let pausedNotes: ScheduledNote[] = [];
+let pausedOptions: {
+  tempo: number;
+  pedalEvents?: PedalEvent[];
+  volumeEvents?: VolumeEvent[];
+  onComplete?: () => void;
+  onNoteStart?: (noteId: string | undefined, index: number) => void;
+  metronome?: boolean;
+  timeSignature?: { numerator: number; denominator: number };
+} | null = null;
 
 /**
  * Check if composition is currently playing.
@@ -316,10 +473,34 @@ export function isPlaybackActive(): boolean {
 }
 
 /**
- * Stop composition playback.
+ * Check if playback is paused.
+ */
+export function isPlaybackPaused(): boolean {
+  return isPaused;
+}
+
+/**
+ * Get current playback position in seconds (0 if not playing/paused).
+ */
+export function getPlaybackPosition(): number {
+  if (isPaused) return pausedAtTime;
+  if (!isPlaying || !audioContext || !playbackStartTimeRef) return 0;
+  return audioContext.currentTime - playbackStartTimeRef;
+}
+
+// Reference to playback start time for position tracking
+let playbackStartTimeRef: number | null = null;
+
+/**
+ * Stop composition playback completely (resets to beginning).
  */
 export function stopPlayback(): void {
   isPlaying = false;
+  isPaused = false;
+  pausedAtTime = 0;
+  pausedNotes = [];
+  pausedOptions = null;
+  playbackStartTimeRef = null;
 
   // Stop the scheduler loop
   if (schedulerIntervalId !== null) {
@@ -347,6 +528,85 @@ export function stopPlayback(): void {
 }
 
 /**
+ * Pause composition playback (can resume from this position).
+ */
+export function pausePlayback(): void {
+  if (!isPlaying || isPaused) return;
+
+  // Record pause position
+  if (audioContext && playbackStartTimeRef !== null) {
+    pausedAtTime = audioContext.currentTime - playbackStartTimeRef;
+  }
+
+  isPaused = true;
+  isPlaying = false;
+
+  // Stop the scheduler loop
+  if (schedulerIntervalId !== null) {
+    clearInterval(schedulerIntervalId);
+    schedulerIntervalId = null;
+  }
+
+  // Clear UI highlight timeouts
+  highlightTimeoutIds.forEach(id => clearTimeout(id));
+  highlightTimeoutIds = [];
+
+  // Stop all scheduled notes
+  scheduledNoteHandles.forEach(handle => {
+    try {
+      handle.stop();
+    } catch {
+      // Ignore errors from already-finished notes
+    }
+  });
+  scheduledNoteHandles = [];
+
+  // Stop any currently sounding notes
+  stopAllNotes();
+  console.log('[audio-bridge] Playback paused at', pausedAtTime.toFixed(2), 'seconds');
+}
+
+/**
+ * Resume playback from paused position.
+ * Returns true if resumed, false if nothing to resume.
+ */
+export async function resumePlayback(): Promise<boolean> {
+  if (!isPaused || !pausedNotes.length || !pausedOptions) {
+    console.warn('[audio-bridge] Nothing to resume');
+    return false;
+  }
+
+  isPaused = false;
+
+  // Resume from slightly BEFORE the pause point to avoid missing notes.
+  // We subtract a small buffer because:
+  // 1. When we pause, some notes might be mid-play or just about to play
+  // 2. We stopped all scheduled notes, so they need to be rescheduled
+  // 3. A small overlap (50ms) is barely perceptible, but missing notes is very noticeable
+  const RESUME_SAFETY_BUFFER = 0.05; // 50ms
+  const resumePoint = Math.max(0, pausedAtTime - RESUME_SAFETY_BUFFER);
+
+  // Use >= to include notes that start exactly at the resume point
+  const remainingNotes = pausedNotes.filter(note => note.startTime >= resumePoint);
+
+  // Adjust start times relative to resume point
+  const adjustedNotes = remainingNotes.map(note => ({
+    ...note,
+    startTime: note.startTime - resumePoint,
+  }));
+
+  console.log('[audio-bridge] Resuming from', resumePoint.toFixed(2), 'seconds (paused at', pausedAtTime.toFixed(2) + ') with', adjustedNotes.length, 'remaining notes');
+
+  // Play remaining notes
+  await playComposition(adjustedNotes, {
+    ...pausedOptions,
+    _isResume: true, // Internal flag to prevent clearing pause state
+  } as Parameters<typeof playComposition>[1]);
+
+  return true;
+}
+
+/**
  * Play a sequence of notes with timing.
  * Each note has a pitch, duration, and start time offset.
  */
@@ -358,6 +618,19 @@ export interface ScheduledNote {
   velocity?: number; // MIDI velocity 0-127
   /** Optional precise duration in seconds (overrides Duration-based calculation) */
   durationSeconds?: number;
+}
+
+/**
+ * Options for playComposition.
+ */
+export interface PlayCompositionOptions {
+  tempo?: number;
+  pedalEvents?: PedalEvent[];
+  volumeEvents?: VolumeEvent[];
+  onComplete?: () => void;
+  onNoteStart?: (noteId: string | undefined, index: number) => void;
+  metronome?: boolean;
+  timeSignature?: { numerator: number; denominator: number };
 }
 
 /**
@@ -498,22 +771,16 @@ function getVolumeAtTime(
  */
 export async function playComposition(
   notes: ScheduledNote[],
-  options: {
-    tempo?: number;
-    pedalEvents?: PedalEvent[];
-    volumeEvents?: VolumeEvent[];
-    onComplete?: () => void;
-    onNoteStart?: (noteId: string | undefined, index: number) => void;
-  } = {}
+  options: PlayCompositionOptions & { _isResume?: boolean } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart } = options;
+  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, _isResume } = options;
 
-  if (!piano || !audioContext) {
+  if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
     await initAudio();
   }
 
-  if (!piano || !audioContext) {
+  if (!currentInstrument || !audioContext) {
     console.error('[audio-bridge] Failed to initialize audio for playback');
     return;
   }
@@ -523,10 +790,16 @@ export async function playComposition(
     await audioContext.resume();
   }
 
-  // Stop any current playback
-  stopPlayback();
+  // Stop any current playback (but preserve pause state if resuming)
+  if (!_isResume) {
+    stopPlayback();
+    // Store notes and options for potential resume
+    pausedNotes = notes;
+    pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome, timeSignature };
+  }
 
   isPlaying = true;
+  isPaused = false;
   highlightTimeoutIds = [];
   scheduledNoteHandles = [];
 
@@ -542,6 +815,11 @@ export async function playComposition(
     if (onComplete) onComplete();
     return;
   }
+
+  // Metronome timing
+  const beatsPerMeasure = timeSignature.numerator;
+  const beatDuration = 60 / tempo; // Duration of one beat in seconds
+  let nextMetronomeBeat = 0; // Next beat number to schedule (0-indexed)
 
   // Calculate max end time for completion detection
   let maxEndTime = 0;
@@ -560,11 +838,12 @@ export async function playComposition(
 
   // Record when playback started on the audio clock
   const playbackStartTime = audioContext.currentTime;
+  playbackStartTimeRef = playbackStartTime; // Store for position tracking
   let nextNoteIndex = 0;
 
   // Capture references for the scheduler closure
   const ctx = audioContext;
-  const instrument = piano;
+  const instrument = currentInstrument;
 
   /**
    * Scheduler function - runs every SCHEDULE_INTERVAL ms.
@@ -657,6 +936,26 @@ export async function playComposition(
       }
 
       nextNoteIndex++;
+    }
+
+    // Schedule metronome clicks if enabled
+    if (metronome) {
+      // Schedule all beats within the lookahead window
+      while (true) {
+        const nextBeatTime = nextMetronomeBeat * beatDuration;
+        if (nextBeatTime >= scheduleUntil || nextBeatTime > maxEndTime) break;
+
+        const beatAudioTime = playbackStartTime + nextBeatTime;
+
+        // Only schedule if the beat hasn't already passed
+        if (beatAudioTime > currentTime) {
+          // Beat 1 of each measure gets accent (0, beatsPerMeasure, 2*beatsPerMeasure, etc.)
+          const isAccent = (nextMetronomeBeat % beatsPerMeasure) === 0;
+          scheduleMetronomeClick(beatAudioTime, isAccent);
+        }
+
+        nextMetronomeBeat++;
+      }
     }
 
     // Check if all notes have been scheduled and playback is complete
