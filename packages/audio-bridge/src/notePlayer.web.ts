@@ -144,9 +144,15 @@ export function stopAllNotes(): void {
   }
 }
 
+// Lookahead scheduling constants
+const LOOKAHEAD_TIME = 0.1;    // Schedule 100ms ahead
+const SCHEDULE_INTERVAL = 25;  // Check every 25ms
+
 // Playback state
 let isPlaying = false;
-let playbackTimeoutIds: NodeJS.Timeout[] = [];
+let schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
+let highlightTimeoutIds: ReturnType<typeof setTimeout>[] = [];
+let scheduledNoteHandles: Array<{ stop: () => void }> = [];
 
 /**
  * Check if composition is currently playing.
@@ -160,8 +166,28 @@ export function isPlaybackActive(): boolean {
  */
 export function stopPlayback(): void {
   isPlaying = false;
-  playbackTimeoutIds.forEach(id => clearTimeout(id));
-  playbackTimeoutIds = [];
+
+  // Stop the scheduler loop
+  if (schedulerIntervalId !== null) {
+    clearInterval(schedulerIntervalId);
+    schedulerIntervalId = null;
+  }
+
+  // Clear UI highlight timeouts
+  highlightTimeoutIds.forEach(id => clearTimeout(id));
+  highlightTimeoutIds = [];
+
+  // Stop all scheduled notes
+  scheduledNoteHandles.forEach(handle => {
+    try {
+      handle.stop();
+    } catch {
+      // Ignore errors from already-finished notes
+    }
+  });
+  scheduledNoteHandles = [];
+
+  // Also stop any currently sounding notes
   stopAllNotes();
   console.log('[audio-bridge] Playback stopped');
 }
@@ -208,7 +234,14 @@ function findSustainPedalRelease(
 }
 
 /**
- * Play a composition (sequence of notes with timing).
+ * Play a composition using lookahead scheduling for sample-accurate timing.
+ *
+ * Instead of scheduling all notes upfront with setTimeout (which has timing jitter),
+ * we use a scheduler loop that runs every 25ms and schedules notes 100ms ahead
+ * on the Web Audio timeline. This provides:
+ * - Sample-accurate audio timing
+ * - Resilience to background tab throttling
+ * - Efficient memory usage for long compositions
  */
 export async function playComposition(
   notes: ScheduledNote[],
@@ -240,15 +273,20 @@ export async function playComposition(
   stopPlayback();
 
   isPlaying = true;
-  playbackTimeoutIds = [];
+  highlightTimeoutIds = [];
+  scheduledNoteHandles = [];
 
   // Sort notes by start time
   const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
 
-  // Calculate max end time
+  if (sortedNotes.length === 0) {
+    if (onComplete) onComplete();
+    return;
+  }
+
+  // Calculate max end time for completion detection
   let maxEndTime = 0;
   sortedNotes.forEach(note => {
-    // Use precise durationSeconds if available, otherwise calculate from Duration
     let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
     const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
     if (pedalRelease !== null) {
@@ -261,50 +299,102 @@ export async function playComposition(
     if (endTime > maxEndTime) maxEndTime = endTime;
   });
 
-  // Schedule each note with setTimeout
-  sortedNotes.forEach((note, index) => {
-    const timeoutId = setTimeout(() => {
-      if (!isPlaying || !piano || !audioContext) return;
+  // Record when playback started on the audio clock
+  const playbackStartTime = audioContext.currentTime;
+  let nextNoteIndex = 0;
 
-      // Use precise durationSeconds if available, otherwise calculate from Duration
-      let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
-      const midi = pitchToMidi(note.pitch);
+  // Capture references for the scheduler closure
+  const ctx = audioContext;
+  const instrument = piano;
 
-      // Extend duration if sustain pedal is active
-      const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
-      if (pedalRelease !== null) {
-        const extendedDuration = pedalRelease - note.startTime;
-        if (extendedDuration > durationSecs) {
-          durationSecs = extendedDuration;
+  /**
+   * Scheduler function - runs every SCHEDULE_INTERVAL ms.
+   * Schedules all notes within the lookahead window onto the Web Audio timeline.
+   */
+  function scheduler() {
+    if (!isPlaying || !ctx || !instrument) return;
+
+    const currentTime = ctx.currentTime;
+    const elapsedTime = currentTime - playbackStartTime;
+    const scheduleUntil = elapsedTime + LOOKAHEAD_TIME;
+
+    // Schedule all notes that fall within the lookahead window
+    while (
+      nextNoteIndex < sortedNotes.length &&
+      sortedNotes[nextNoteIndex].startTime < scheduleUntil
+    ) {
+      const note = sortedNotes[nextNoteIndex];
+      const noteIndex = nextNoteIndex;
+
+      // Calculate when this note should play on the audio timeline
+      const noteAudioTime = playbackStartTime + note.startTime;
+
+      // Only schedule if the note hasn't already passed
+      if (noteAudioTime > currentTime) {
+        // Calculate duration
+        let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
+        const pedalRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
+        if (pedalRelease !== null) {
+          const extendedDuration = pedalRelease - note.startTime;
+          if (extendedDuration > durationSecs) {
+            durationSecs = extendedDuration;
+          }
+        }
+
+        const midi = pitchToMidi(note.pitch);
+        const velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+
+        // Schedule note on Web Audio timeline (sample-accurate)
+        const handle = instrument.play(midi.toString(), noteAudioTime, {
+          gain: velocity,
+          duration: durationSecs,
+        });
+        scheduledNoteHandles.push(handle);
+
+        // Schedule UI highlight callback
+        if (onNoteStart) {
+          const delayMs = (noteAudioTime - currentTime) * 1000;
+          const timeoutId = setTimeout(() => {
+            if (isPlaying) {
+              onNoteStart(note.id, noteIndex);
+            }
+          }, Math.max(0, delayMs));
+          highlightTimeoutIds.push(timeoutId);
         }
       }
 
-      const velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+      nextNoteIndex++;
+    }
 
-      // Play at current audio time
-      piano.play(midi.toString(), audioContext.currentTime, {
-        gain: velocity,
-        duration: durationSecs,
-      });
+    // Check if all notes have been scheduled and playback is complete
+    if (nextNoteIndex >= sortedNotes.length) {
+      // All notes scheduled - wait for playback to finish, then call onComplete
+      const remainingTime = (playbackStartTime + maxEndTime) - ctx.currentTime;
 
-      // Notify for highlighting
-      if (onNoteStart) {
-        onNoteStart(note.id, index);
+      if (remainingTime <= 0) {
+        // Playback finished
+        stopScheduler();
+        if (onComplete) onComplete();
+      } else if (remainingTime < LOOKAHEAD_TIME) {
+        // Almost done - schedule the completion callback
+        stopScheduler();
+        const completionTimeout = setTimeout(() => {
+          isPlaying = false;
+          if (onComplete) onComplete();
+        }, remainingTime * 1000 + 50);
+        highlightTimeoutIds.push(completionTimeout);
       }
-
-    }, note.startTime * 1000);
-
-    playbackTimeoutIds.push(timeoutId);
-  });
-
-  // Schedule completion callback
-  if (onComplete) {
-    const completionId = setTimeout(() => {
-      isPlaying = false;
-      playbackTimeoutIds = [];
-      onComplete();
-    }, maxEndTime * 1000 + 100);
-
-    playbackTimeoutIds.push(completionId);
+    }
   }
+
+  function stopScheduler() {
+    if (schedulerIntervalId !== null) {
+      clearInterval(schedulerIntervalId);
+      schedulerIntervalId = null;
+    }
+  }
+
+  // Start the scheduler loop
+  scheduler(); // Run immediately once
+  schedulerIntervalId = setInterval(scheduler, SCHEDULE_INTERVAL);
 }
