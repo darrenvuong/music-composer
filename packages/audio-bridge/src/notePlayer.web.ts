@@ -207,8 +207,9 @@ export async function initAudio(): Promise<void> {
     console.log('[audio-bridge] Loading piano soundfont...');
 
     // Load acoustic grand piano, routed through our output chain
+    // FluidR3_GM has better sample quality than MusyngKite
     piano = await Soundfont.instrument(audioContext, 'acoustic_grand_piano', {
-      soundfont: 'MusyngKite',
+      soundfont: 'FluidR3_GM',
       destination: pianoOutput,
     });
 
