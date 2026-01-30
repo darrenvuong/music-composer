@@ -13,6 +13,17 @@ let piano: Player | null = null;
 let isInitialized = false;
 let isLoading = false;
 
+// Reverb and output nodes
+let pianoOutput: GainNode | null = null;  // Piano connects here
+let reverbConvolver: ConvolverNode | null = null;
+let dryGain: GainNode | null = null;
+let wetGain: GainNode | null = null;
+let masterOutput: GainNode | null = null;
+
+// Default reverb settings
+const REVERB_DECAY = 2.0;     // Reverb tail length in seconds
+const REVERB_WET_MIX = 0.15;  // 15% wet signal (subtle room)
+
 /**
  * Convert Pitch to MIDI note number.
  */
@@ -50,6 +61,31 @@ function durationToSeconds(duration: Duration, tempo: number = 120): number {
 }
 
 /**
+ * Generate a simple room reverb impulse response.
+ * Creates an exponentially decaying noise buffer that simulates room acoustics.
+ */
+function createReverbImpulse(
+  context: AudioContext,
+  duration: number = 2.0,
+  decay: number = 2.0
+): AudioBuffer {
+  const sampleRate = context.sampleRate;
+  const length = sampleRate * duration;
+  const impulse = context.createBuffer(2, length, sampleRate);
+
+  for (let channel = 0; channel < 2; channel++) {
+    const channelData = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) {
+      // Exponentially decaying white noise
+      const envelope = Math.exp(-i / (sampleRate * decay / 3));
+      channelData[i] = (Math.random() * 2 - 1) * envelope;
+    }
+  }
+
+  return impulse;
+}
+
+/**
  * Initialize audio and load piano soundfont.
  */
 export async function initAudio(): Promise<void> {
@@ -65,16 +101,47 @@ export async function initAudio(): Promise<void> {
       await audioContext.resume();
     }
 
+    console.log('[audio-bridge] Setting up audio chain...');
+
+    // Create piano output node (soundfont connects here)
+    pianoOutput = audioContext.createGain();
+    pianoOutput.gain.value = 1.0;
+
+    // Create reverb convolver
+    reverbConvolver = audioContext.createConvolver();
+    reverbConvolver.buffer = createReverbImpulse(audioContext, REVERB_DECAY, REVERB_DECAY);
+
+    // Create gain nodes for dry/wet mix
+    dryGain = audioContext.createGain();
+    wetGain = audioContext.createGain();
+    masterOutput = audioContext.createGain();
+
+    // Set initial mix levels
+    dryGain.gain.value = 1 - REVERB_WET_MIX;
+    wetGain.gain.value = REVERB_WET_MIX;
+    masterOutput.gain.value = 1.0;
+
+    // Wire up the audio chain:
+    // pianoOutput -> dryGain -> masterOutput -> destination
+    //            \-> wetGain -> convolver -> masterOutput
+    masterOutput.connect(audioContext.destination);
+    dryGain.connect(masterOutput);
+    reverbConvolver.connect(masterOutput);
+    wetGain.connect(reverbConvolver);
+    pianoOutput.connect(dryGain);
+    pianoOutput.connect(wetGain);
+
     console.log('[audio-bridge] Loading piano soundfont...');
 
-    // Load acoustic grand piano from CDN
+    // Load acoustic grand piano, routed through our output chain
     piano = await Soundfont.instrument(audioContext, 'acoustic_grand_piano', {
       soundfont: 'MusyngKite',
+      destination: pianoOutput,
     });
 
     isInitialized = true;
     isLoading = false;
-    console.log('[audio-bridge] Piano soundfont loaded');
+    console.log('[audio-bridge] Piano soundfont loaded with reverb');
   } catch (error) {
     isLoading = false;
     console.error('[audio-bridge] Failed to initialize audio:', error);
@@ -87,6 +154,16 @@ export async function initAudio(): Promise<void> {
  */
 export function isAudioInitialized(): boolean {
   return isInitialized;
+}
+
+/**
+ * Set the reverb wet/dry mix.
+ * @param wetAmount - 0.0 (no reverb) to 1.0 (full reverb), default 0.15
+ */
+export function setReverbMix(wetAmount: number): void {
+  const clamped = Math.max(0, Math.min(1, wetAmount));
+  if (dryGain) dryGain.gain.value = 1 - clamped;
+  if (wetGain) wetGain.gain.value = clamped;
 }
 
 /**
