@@ -59,7 +59,9 @@ export function linePositionToPitch(position: number): Pitch {
 export function pitchToVexFlowKey(pitch: Pitch): string {
   let note = pitch.step.toLowerCase();
   if (pitch.alter === 1) note += '#';
+  else if (pitch.alter === 2) note += '##';
   else if (pitch.alter === -1) note += 'b';
+  else if (pitch.alter === -2) note += 'bb';
   return `${note}/${pitch.octave}`;
 }
 
@@ -94,6 +96,8 @@ export function pitchToMidi(pitch: Pitch): number {
 export function pitchToString(pitch: Pitch): string {
   let note = pitch.step;
   if (pitch.alter === 1) note += '#';
+  else if (pitch.alter === 2) note += '##';
   else if (pitch.alter === -1) note += 'b';
+  else if (pitch.alter === -2) note += 'bb';
   return `${note}${pitch.octave}`;
 }

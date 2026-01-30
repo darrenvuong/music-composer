@@ -99,7 +99,6 @@ export function calculateStaffLayout(
   showKeySignatureOnFirst = true
 ): MeasureLayout[] {
   const cfg = { ...DEFAULT_LAYOUT_CONFIG, ...config };
-  const availableWidth = cfg.viewportWidth - cfg.leftMargin - cfg.rightMargin;
 
   const layouts: MeasureLayout[] = [];
   let currentX = cfg.leftMargin;

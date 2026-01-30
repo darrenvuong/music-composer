@@ -251,3 +251,32 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 8. Freemium & Tier Management | 0/TBD | Not started | - |
 | 9. Export Capabilities | 0/TBD | Not started | - |
 | 10. Cross-Platform Deployment | 0/TBD | Not started | - |
+
+## Future Work (Backlog)
+
+Items identified for future phases, not yet scheduled:
+
+### Multi-Track MIDI Support
+**Priority**: Low (nice-to-have)
+**Discovered**: Phase 3.2 transcription work
+**Description**: Currently, MIDI files with multiple tracks are merged into a single piano track during transcription. Full multi-track support would require:
+1. **Data Model**: Already supports multiple tracks, but toComposition() merges to single track
+2. **Transcription**: Preserve track separation, detect instrument per track
+3. **Visual Notation**: Render multiple staves (grand staff, orchestral score)
+4. **Audio Playback**: Play multiple tracks with different instruments simultaneously
+5. **UI**: Track management (add/remove/rename tracks, per-track instrument selection)
+
+**Effort**: Large - touches all layers of the stack
+**Suggested Phase**: After Phase 10 (post-MVP enhancement)
+
+### Self-Host Piano Samples or Use Reliable CDN
+**Priority**: Medium (reliability improvement)
+**Discovered**: Bug fix session - GitHub Pages CDN outage
+**Description**: The `smplr` library loads piano samples from `danigb.github.io` (GitHub Pages), which can be slow or unreliable. Options:
+1. **Self-host samples**: Download ~50MB of SplendidGrandPiano samples, serve from own CDN or `/public` folder
+2. **Use alternative CDN**: Mirror samples to jsDelivr, Cloudflare R2, or AWS S3
+3. **Add fallback**: Implement retry logic with fallback to simpler Soundfont or Web Audio oscillator synthesis
+
+**Current workaround**: None - relies on external GitHub Pages availability
+**Effort**: Small-Medium
+**Suggested Phase**: Phase 5 (Audio Playback Engine) or later

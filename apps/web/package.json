@@ -8,20 +8,25 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
+    "audio-bridge": "workspace:*",
+    "midi-transcriber": "workspace:*",
+    "music-engine": "workspace:*",
+    "music-renderer": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "vexflow": "^5.0.0",
     "soundfont-player": "^0.12.0",
     "types": "workspace:*",
-    "music-engine": "workspace:*",
-    "audio-bridge": "workspace:*",
-    "midi-transcriber": "workspace:*"
+    "vexflow": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
@@ -30,8 +35,10 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
+    "jsdom": "^27.4.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.46.4",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^4.0.18"
   }
 }

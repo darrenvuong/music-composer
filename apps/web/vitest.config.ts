@@ -1,0 +1,19 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
+  resolve: {
+    alias: {
+      'music-engine': '../../../packages/music-engine/src',
+      'types': '../../../packages/types/src',
+      'audio-bridge': '../../../packages/audio-bridge/src',
+    },
+  },
+});

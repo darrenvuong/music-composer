@@ -5,6 +5,7 @@ import {
   createRest,
   createChord,
   createMeasure,
+  addDurations,
 } from 'music-engine';
 import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, VolumeEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
@@ -269,24 +270,38 @@ export function useCompositionActions() {
         // Schedule grace notes if present (play just before main note)
         if (note.graceNotes && note.graceNotes.length > 0) {
           // Grace notes steal time from the main note
-          // Each grace note is about 1/16th of a beat
-          const graceNoteDuration = 60 / tempo / 4; // 1/16th note at current tempo
-          const totalGraceTime = graceNoteDuration * note.graceNotes.length;
+          // Calculate total grace note time based on actual durations
+          const quarterNoteSecs = 60 / tempo;
+          const wholeNoteSecs = quarterNoteSecs * 4;
 
-          // Schedule each grace note
+          // Calculate duration in seconds for each grace note
+          const graceNoteDurations = note.graceNotes.map(gn => {
+            // Use provided duration or default to 1/16 note
+            const dur = gn.duration ?? { numerator: 1, denominator: 16 };
+            return (dur.numerator / dur.denominator) * wholeNoteSecs;
+          });
+
+          const totalGraceTime = graceNoteDurations.reduce((sum, d) => sum + d, 0);
+
+          // Schedule each grace note with its actual duration
+          let graceTimeOffset = 0;
           note.graceNotes.forEach((gn: GraceNote, gnIndex: number) => {
-            const graceStartTime = startTime - totalGraceTime + (gnIndex * graceNoteDuration);
+            const graceStartTime = startTime - totalGraceTime + graceTimeOffset;
+            const gnDuration = gn.duration ?? { numerator: 1, denominator: 16 };
+
             scheduledNotes.push({
               pitch: gn.pitch,
-              duration: { numerator: 1, denominator: 16 },
+              duration: gnDuration,
               startTime: Math.max(0, graceStartTime), // Don't go negative
               id: `${note.id}-grace-${gnIndex}`,
               velocity: Math.max(40, (note.velocity ?? DYNAMIC_TO_VELOCITY[currentDynamic]) - 15), // Slightly softer
             });
+
+            graceTimeOffset += graceNoteDurations[gnIndex];
           });
         }
 
-        // Calculate total duration including tied notes
+        // Calculate total duration including tied notes using precise fraction arithmetic
         let totalDuration = { ...note.duration };
         if (note.tieStart) {
           // Look ahead for tied notes and sum durations
@@ -294,14 +309,8 @@ export function useCompositionActions() {
           while (j < allElements.length) {
             const nextEl = allElements[j].element;
             if (nextEl.type === 'note' && nextEl.tieEnd) {
-              // Add tied note's duration
-              const tiedDurationSecs = durationToSeconds(nextEl.duration, tempo);
-              const currentDurationSecs = durationToSeconds(totalDuration, tempo);
-              // Convert back to Duration (approximate - use the sum in seconds)
-              totalDuration = {
-                numerator: Math.round((currentDurationSecs + tiedDurationSecs) * tempo / 60 * 4),
-                denominator: 4,
-              };
+              // Add tied note's duration using Fraction.js for precision
+              totalDuration = addDurations(totalDuration, nextEl.duration);
               if (nextEl.tieStart) {
                 // Chain continues
                 j++;

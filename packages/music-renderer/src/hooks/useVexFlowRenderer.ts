@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { Stave, Voice, Formatter, Accidental } from 'vexflow';
+import { Stave, Formatter, Accidental } from 'vexflow';
 import type { RenderContext } from 'vexflow';
 import type { Measure, TimeSignature, KeySignature } from 'types';
 import {
@@ -105,8 +105,9 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
       stave.setTempo({ duration, bpm: options.tempoChangeValue, dots: 0 }, -30);
     } else if (options.tempoChangeText) {
       // Show tempo change text (rit., accel.)
-      stave.setText(options.tempoChangeText, 3, { // 3 = above staff
-        shift_y: -10,
+      // VexFlow StaveModifierPosition: 0=LEFT, 1=RIGHT, 2=ABOVE, 3=BELOW, 4=BEGIN, 5=END
+      stave.setStaveText(options.tempoChangeText, 2, {
+        shiftY: -10,
       });
     }
 

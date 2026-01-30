@@ -265,10 +265,11 @@ export function playNote(
   const noteName = pitchToNoteName(pitch);
 
   // Play the note with SplendidGrandPiano
-  // smplr uses velocity 0-127, convert from 0-1 range
+  // smplr uses velocity 0-127, convert from 0-1 range and clamp
+  const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
   piano.start({
     note: midi,
-    velocity: Math.round(velocity * 127),
+    velocity: clampedVelocity,
     duration: durationSecs,
     time: audioContext.currentTime,
   });
@@ -532,6 +533,11 @@ export async function playComposition(
   // Sort notes by start time
   const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
 
+  // Sort volume events by beat (required for getVolumeAtTime's early-exit optimization)
+  const sortedVolumeEvents = volumeEvents
+    ? [...volumeEvents].sort((a, b) => a.beat - b.beat)
+    : undefined;
+
   if (sortedNotes.length === 0) {
     if (onComplete) onComplete();
     return;
@@ -573,6 +579,7 @@ export async function playComposition(
 
     // Schedule all notes that fall within the lookahead window
     while (
+      isPlaying &&
       nextNoteIndex < sortedNotes.length &&
       sortedNotes[nextNoteIndex].startTime < scheduleUntil
     ) {
@@ -620,16 +627,18 @@ export async function playComposition(
         }
 
         // Apply volume/expression (CC7, CC11)
-        velocity *= getVolumeAtTime(note.startTime, volumeEvents, tempo);
+        velocity *= getVolumeAtTime(note.startTime, sortedVolumeEvents, tempo);
 
         // Track note for stereo positioning
         trackNoteForPanning(midi, durationSecs);
 
         // Schedule note on Web Audio timeline (sample-accurate)
         // smplr uses velocity 0-127, we have 0-1 range at this point
+        // Clamp to valid MIDI range after all modifiers applied
+        const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
         const stopFn = instrument.start({
           note: midi,
-          velocity: Math.round(velocity * 127),
+          velocity: clampedVelocity,
           duration: durationSecs,
           time: noteAudioTime,
         });
@@ -651,20 +660,24 @@ export async function playComposition(
     }
 
     // Check if all notes have been scheduled and playback is complete
-    if (nextNoteIndex >= sortedNotes.length) {
+    if (isPlaying && nextNoteIndex >= sortedNotes.length) {
       // All notes scheduled - wait for playback to finish, then call onComplete
       const remainingTime = (playbackStartTime + maxEndTime) - ctx.currentTime;
 
       if (remainingTime <= 0) {
         // Playback finished
         stopScheduler();
+        isPlaying = false;
         if (onComplete) onComplete();
       } else if (remainingTime < LOOKAHEAD_TIME) {
         // Almost done - schedule the completion callback
         stopScheduler();
         const completionTimeout = setTimeout(() => {
-          isPlaying = false;
-          if (onComplete) onComplete();
+          // Check again in case stopPlayback was called
+          if (isPlaying) {
+            isPlaying = false;
+            if (onComplete) onComplete();
+          }
         }, remainingTime * 1000 + 50);
         highlightTimeoutIds.push(completionTimeout);
       }

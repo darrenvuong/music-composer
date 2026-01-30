@@ -1,4 +1,4 @@
-import type { Pitch, Duration, MeasureElement } from 'types';
+import type { Pitch, Duration, MeasureElement, Tuplet } from 'types';
 
 /**
  * Chord type definitions.
@@ -53,12 +53,21 @@ export function durationToSeconds(duration: Duration, tempo: number = 120): numb
 
 /**
  * Calculate total duration of elements (as fraction of whole note).
- * Filters out tuplets which don't have a simple duration property.
+ * Properly handles tuplets by calculating their actual time duration.
  */
 export function getTotalDuration(elements: MeasureElement[]): number {
   return elements.reduce((sum, el) => {
-    // Tuplets need special handling - skip for now
-    if (el.type === 'tuplet') return sum;
+    if (el.type === 'tuplet') {
+      // Calculate tuplet duration: sum written durations, then apply ratio
+      // Example: triplet of 3 eighth notes (3 × 1/8) in time of 2 (ratio 3:2)
+      // Actual duration = (3/8) × (2/3) = 1/4
+      const tuplet = el as Tuplet;
+      const writtenSum = tuplet.elements.reduce((tupletSum, tupletEl) => {
+        return tupletSum + tupletEl.duration.numerator / tupletEl.duration.denominator;
+      }, 0);
+      // Actual duration = written × (normal / actual)
+      return sum + writtenSum * (tuplet.ratio.normal / tuplet.ratio.actual);
+    }
     return sum + el.duration.numerator / el.duration.denominator;
   }, 0);
 }

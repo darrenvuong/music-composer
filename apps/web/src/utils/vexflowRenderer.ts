@@ -1,6 +1,7 @@
 import { StaveNote, Dot, Articulation, Annotation, AnnotationVerticalJustify, GraceNote as VFGraceNote, GraceNoteGroup } from 'vexflow';
 import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic, GraceNote } from 'types';
-import { pitchToVexFlowKey } from './pitchUtils';
+// Import from music-renderer utils directly to avoid React Native imports
+import { durationToVexFlow, pitchToVexFlowKey } from 'music-renderer/src/utils/dataToVexFlow';
 
 /**
  * Map articulation types to VexFlow articulation codes.
@@ -63,38 +64,6 @@ function createGraceNoteGroup(
   });
 
   return new GraceNoteGroup(vfGraceNotes);
-}
-
-/**
- * Convert Duration to VexFlow duration string.
- */
-export function durationToVexFlow(duration: Duration): string {
-  const { numerator, denominator } = duration;
-
-  if (numerator === 1) {
-    switch (denominator) {
-      case 1: return 'w';
-      case 2: return 'h';
-      case 4: return 'q';
-      case 8: return '8';
-      case 16: return '16';
-      case 32: return '32';
-      default: return 'q';
-    }
-  }
-
-  // Dotted notes (3/2 of base duration)
-  if (numerator === 3) {
-    switch (denominator) {
-      case 2: return 'wd';   // dotted whole
-      case 4: return 'hd';   // dotted half
-      case 8: return 'qd';   // dotted quarter
-      case 16: return '8d';  // dotted eighth
-      case 32: return '16d'; // dotted sixteenth
-    }
-  }
-
-  return 'q';
 }
 
 /**

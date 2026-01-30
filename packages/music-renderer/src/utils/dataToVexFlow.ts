@@ -270,8 +270,8 @@ export function measureToVoice(
 
       // Create VexFlow tuplet bracket
       const vfTuplet = new VFTuplet(tupletNotes, {
-        num_notes: tuplet.ratio.actual,      // e.g., 3 for triplet
-        notes_occupied: tuplet.ratio.normal, // e.g., 2 for triplet
+        numNotes: tuplet.ratio.actual,       // e.g., 3 for triplet
+        notesOccupied: tuplet.ratio.normal,  // e.g., 2 for triplet
         bracketed: tuplet.bracket ?? true,
         location: 1, // 1 = above staff
       });
