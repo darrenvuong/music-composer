@@ -6,7 +6,7 @@ import {
   createChord,
   createMeasure,
 } from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote } from 'types';
+import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, NoteElement, GraceNote, MeasureElement, Tuplet } from 'types';
 import type { ScheduledNote } from 'audio-bridge';
 import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
 import type { ChordType } from '../utils/musicTheory';
@@ -76,6 +76,7 @@ function applyArticulations(
 export function useCompositionActions() {
   const composition = useCompositionStore((state) => state.composition);
   const addElement = useCompositionStore((state) => state.addElement);
+  const updateElement = useCompositionStore((state) => state.updateElement);
   const addMeasure = useCompositionStore((state) => state.addMeasure);
 
   /**
@@ -306,10 +307,54 @@ export function useCompositionActions() {
     return composition?.pedalEvents ?? [];
   }, [composition]);
 
+  /**
+   * Update an element by its ID.
+   * Searches through all measures to find the element and applies the updater.
+   */
+  const updateElementById = useCallback((
+    elementId: string,
+    updater: (element: MeasureElement) => MeasureElement
+  ) => {
+    if (!composition) return;
+
+    const track = composition.tracks[0];
+    const part = track?.parts[0];
+    const voice = part?.voices[0];
+    if (!track || !part || !voice) return;
+
+    // Find the measure containing this element
+    for (const measure of voice.measures) {
+      const elementIndex = measure.elements.findIndex(el => el.id === elementId);
+      if (elementIndex !== -1) {
+        updateElement(track.id, part.id, voice.id, measure.id, elementId, updater);
+        return;
+      }
+      // Also check inside tuplets
+      for (const el of measure.elements) {
+        if (el.type === 'tuplet') {
+          const tuplet = el as Tuplet;
+          const tupletElementIndex = tuplet.elements.findIndex(te => te.id === elementId);
+          if (tupletElementIndex !== -1) {
+            // Update the tuplet by updating the inner element
+            updateElement(track.id, part.id, voice.id, measure.id, el.id, (tupletEl): MeasureElement => {
+              const t = tupletEl as Tuplet;
+              return {
+                ...t,
+                elements: t.elements.map(te => te.id === elementId ? updater(te) as NoteElement : te),
+              } as Tuplet;
+            });
+            return;
+          }
+        }
+      }
+    }
+  }, [composition, updateElement]);
+
   return {
     composition,
     appendElement,
     getScheduledNotes,
     getPedalEvents,
+    updateElementById,
   };
 }

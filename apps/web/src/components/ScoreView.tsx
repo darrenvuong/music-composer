@@ -22,17 +22,22 @@ interface ScoreViewProps {
   composition: Composition | null;
   width: number;
   highlightedElementId?: string | null;
+  selectedElementId?: string | null;
   onStaffClick?: (pitch: Pitch) => void;
+  onNoteClick?: (elementId: string) => void;
 }
 
 export function ScoreView({
   composition,
   width,
   highlightedElementId,
+  selectedElementId,
   onStaffClick,
+  onNoteClick,
 }: ScoreViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stavesRef = useRef<StaveInfo[]>([]);
+  const collectedNotesRef = useRef<CollectedNote[]>([]);
 
   const render = useCallback(() => {
     if (!containerRef.current || !composition) return;
@@ -69,6 +74,7 @@ export function ScoreView({
         timeSignature,
         keySignature,
         highlightedElementId,
+        selectedElementId,
         stavesRef.current,
         collectedNotes,
         composition.tempo
@@ -85,29 +91,44 @@ export function ScoreView({
       renderTies(context, collectedNotes);
     }
 
+    // Store collected notes for click detection
+    collectedNotesRef.current = collectedNotes;
+
     // Empty composition - draw empty stave
     if (measures.length === 0) {
       renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current);
     }
-  }, [composition, width, highlightedElementId]);
+  }, [composition, width, highlightedElementId, selectedElementId]);
 
   useEffect(() => {
     render();
   }, [render]);
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!onStaffClick || stavesRef.current.length === 0) return;
-
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
 
+    const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
+
+    // Check if a note was clicked first
+    if (onNoteClick && collectedNotesRef.current.length > 0) {
+      const clickedNote = findNoteAtPosition(clickX, clickY, collectedNotesRef.current);
+      if (clickedNote && clickedNote.element.id) {
+        onNoteClick(clickedNote.element.id);
+        return;
+      }
+    }
+
+    // Otherwise, handle as staff click for adding new notes
+    if (!onStaffClick || stavesRef.current.length === 0) return;
+
     const pitch = getPitchFromClick(clickY, stavesRef.current);
 
     if (pitch) {
       onStaffClick(pitch);
     }
-  }, [onStaffClick]);
+  }, [onStaffClick, onNoteClick]);
 
   if (!composition) {
     return <div style={{ width, height: 150, backgroundColor: '#f5f5f5' }} />;
@@ -164,6 +185,7 @@ function renderRow(
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
   highlightedElementId: string | null | undefined,
+  selectedElementId: string | null | undefined,
   stavesInfo: StaveInfo[],
   collectedNotes: CollectedNote[],
   tempo?: number
@@ -214,7 +236,8 @@ function renderRow(
         keySignature,
         staveWidth,
         isFirstInRow,
-        highlightedElementId
+        highlightedElementId,
+        selectedElementId
       );
 
       // Calculate beat position for each note in this measure
@@ -248,7 +271,8 @@ function renderMeasureNotes(
   keySignature: { fifths: number },
   staveWidth: number,
   isFirstInRow: boolean,
-  highlightedElementId: string | null | undefined
+  highlightedElementId: string | null | undefined,
+  selectedElementId: string | null | undefined
 ): { staveNotes: StaveNote[]; flatElements: NoteElement[] } {
   const voice = new Voice({
     numBeats: timeSignature.numerator,
@@ -267,7 +291,7 @@ function renderMeasureNotes(
       const tupletNotes: StaveNote[] = [];
 
       for (const tupletEl of tuplet.elements) {
-        const staveNote = elementToStaveNote(tupletEl, 'treble', highlightedElementId);
+        const staveNote = elementToStaveNote(tupletEl, 'treble', highlightedElementId, selectedElementId);
         staveNotes.push(staveNote);
         tupletNotes.push(staveNote);
         flatElements.push(tupletEl);
@@ -282,7 +306,7 @@ function renderMeasureNotes(
       vfTuplets.push(vfTuplet);
     } else {
       // Regular note/rest/chord
-      const staveNote = elementToStaveNote(el, 'treble', highlightedElementId);
+      const staveNote = elementToStaveNote(el, 'treble', highlightedElementId, selectedElementId);
       staveNotes.push(staveNote);
       flatElements.push(el);
     }
@@ -417,6 +441,31 @@ function renderTies(
       tie.setContext(context).draw();
     }
   }
+}
+
+function findNoteAtPosition(clickX: number, clickY: number, notes: CollectedNote[]): CollectedNote | null {
+  // Find the note whose bounding box contains the click position
+  for (const note of notes) {
+    try {
+      const bbox = note.staveNote.getBoundingBox();
+      if (bbox) {
+        // Add some padding for easier clicking
+        const padding = 5;
+        if (
+          clickX >= bbox.getX() - padding &&
+          clickX <= bbox.getX() + bbox.getW() + padding &&
+          clickY >= bbox.getY() - padding &&
+          clickY <= bbox.getY() + bbox.getH() + padding
+        ) {
+          return note;
+        }
+      }
+    } catch {
+      // getBoundingBox may throw if note not rendered yet
+      continue;
+    }
+  }
+  return null;
 }
 
 function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | null {

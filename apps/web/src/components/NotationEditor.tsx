@@ -2,7 +2,9 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { ScoreView } from './ScoreView';
 import { Toolbar } from './Toolbar';
 import { ChordPalette } from './ChordPalette';
-import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet } from 'music-engine';
+import { ArticulationPalette } from './ArticulationPalette';
+import { DynamicsPalette } from './DynamicsPalette';
+import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { useCompositionActions } from '../hooks/useCompositionActions';
 import { applyDot } from '../utils/musicTheory';
@@ -10,7 +12,7 @@ import { DEMO_SONGS } from '../utils/demoSongs';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { ChordType } from '../utils/musicTheory';
-import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, NoteElement } from 'types';
+import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, NoteElement, ArticulationType, Dynamic } from 'types';
 import './NotationEditor.css';
 
 const TIME_SIGNATURES: TimeSignature[] = [
@@ -40,6 +42,7 @@ export function NotationEditor() {
   const [isRestMode, setIsRestMode] = useState(false);
   const [isDotted, setIsDotted] = useState(false);
   const [chordType, setChordType] = useState<ChordType>('none');
+  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
 
   // Picker visibility
   const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
@@ -50,7 +53,11 @@ export function NotationEditor() {
 
   // Hooks
   const { isPlaying, playingElementId, playNote, playComposition, stopPlayback } = useAudio();
-  const { composition, appendElement, getScheduledNotes, getPedalEvents } = useCompositionActions();
+  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
+
+  // Undo/redo state
+  const canUndo = useCanUndo();
+  const canRedo = useCanRedo();
 
   // Initialize composition on mount
   useEffect(() => {
@@ -62,6 +69,26 @@ export function NotationEditor() {
     setComposition(newComposition);
     setIsInitialized(true);
   }, [setComposition]);
+
+  // Keyboard shortcuts for undo/redo
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          redo();
+        } else {
+          undo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault();
+        redo();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {
@@ -79,7 +106,107 @@ export function NotationEditor() {
 
     // Add to composition
     appendElement(pitch, duration, { isRest: isRestMode, chordType });
+
+    // Clear selection when adding new notes
+    setSelectedElementId(null);
   }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition?.tempo]);
+
+  // Handle note click - select existing note
+  const handleNoteClick = useCallback((elementId: string) => {
+    // Toggle selection if same note, otherwise select new note
+    setSelectedElementId(prev => prev === elementId ? null : elementId);
+  }, []);
+
+  // Get current articulations of selected element
+  const getSelectedElementArticulations = useCallback((): ArticulationType[] => {
+    if (!selectedElementId || !composition) return [];
+
+    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+    for (const measure of measures) {
+      for (const element of measure.elements) {
+        if (element.id === selectedElementId && 'articulations' in element) {
+          return element.articulations ?? [];
+        }
+        // Check inside tuplets
+        if (element.type === 'tuplet') {
+          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
+          for (const te of tuplet.elements) {
+            if (te.id === selectedElementId && 'articulations' in te) {
+              return te.articulations ?? [];
+            }
+          }
+        }
+      }
+    }
+    return [];
+  }, [selectedElementId, composition]);
+
+  // Toggle articulation on selected element
+  const handleToggleArticulation = useCallback((articulation: ArticulationType) => {
+    if (!selectedElementId) return;
+
+    updateElementById(selectedElementId, (element) => {
+      const currentArticulations = ('articulations' in element ? element.articulations : []) ?? [];
+      const hasArticulation = currentArticulations.includes(articulation);
+
+      if (hasArticulation) {
+        // Remove articulation
+        return {
+          ...element,
+          articulations: currentArticulations.filter(a => a !== articulation),
+        };
+      } else {
+        // Add articulation
+        return {
+          ...element,
+          articulations: [...currentArticulations, articulation],
+        };
+      }
+    });
+  }, [selectedElementId, updateElementById]);
+
+  // Get current dynamic of selected element
+  const getSelectedElementDynamic = useCallback((): Dynamic | null => {
+    if (!selectedElementId || !composition) return null;
+
+    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+    for (const measure of measures) {
+      for (const element of measure.elements) {
+        if (element.id === selectedElementId && 'dynamic' in element) {
+          return element.dynamic ?? null;
+        }
+        // Check inside tuplets
+        if (element.type === 'tuplet') {
+          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
+          for (const te of tuplet.elements) {
+            if (te.id === selectedElementId && 'dynamic' in te) {
+              return te.dynamic ?? null;
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }, [selectedElementId, composition]);
+
+  // Set dynamic on selected element
+  const handleSelectDynamic = useCallback((dynamic: Dynamic | null) => {
+    if (!selectedElementId) return;
+
+    updateElementById(selectedElementId, (element) => {
+      if (dynamic === null) {
+        // Remove dynamic
+        const { dynamic: _, ...rest } = element as { dynamic?: Dynamic };
+        return rest as typeof element;
+      } else {
+        // Set dynamic
+        return {
+          ...element,
+          dynamic,
+        };
+      }
+    });
+  }, [selectedElementId, updateElementById]);
 
   // Handle play/stop
   const handlePlayStop = useCallback(() => {
@@ -290,9 +417,30 @@ export function NotationEditor() {
           )}
         </div>
 
+        {/* Undo/Redo buttons */}
+        <button
+          className="sig-btn"
+          onClick={undo}
+          disabled={!canUndo}
+          title="Undo (Ctrl+Z)"
+          style={{ opacity: canUndo ? 1 : 0.4 }}
+        >
+          Undo
+        </button>
+        <button
+          className="sig-btn"
+          onClick={redo}
+          disabled={!canRedo}
+          title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
+          style={{ marginLeft: 4, opacity: canRedo ? 1 : 0.4 }}
+        >
+          Redo
+        </button>
+
         <button
           className={`play-btn ${isPlaying ? 'active' : ''}`}
           onClick={handlePlayStop}
+          style={{ marginLeft: 8 }}
         >
           {isPlaying ? 'Stop' : 'Play'}
         </button>
@@ -379,13 +527,29 @@ export function NotationEditor() {
       {/* Chord Palette */}
       <ChordPalette selected={chordType} onSelect={setChordType} />
 
+      {/* Articulation Palette */}
+      <ArticulationPalette
+        selectedElementId={selectedElementId}
+        currentArticulations={getSelectedElementArticulations()}
+        onToggleArticulation={handleToggleArticulation}
+      />
+
+      {/* Dynamics Palette */}
+      <DynamicsPalette
+        selectedElementId={selectedElementId}
+        currentDynamic={getSelectedElementDynamic()}
+        onSelectDynamic={handleSelectDynamic}
+      />
+
       {/* Score */}
       <div className="score-container">
         <ScoreView
           composition={composition}
           width={800}
           highlightedElementId={playingElementId}
+          selectedElementId={selectedElementId}
           onStaffClick={handleStaffClick}
+          onNoteClick={handleNoteClick}
         />
       </div>
     </div>

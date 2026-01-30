@@ -10,7 +10,7 @@ import type {
   Measure,
 } from 'types';
 import { storage } from './storage';
-import { addElementToMeasure, removeElementFromMeasure } from './updateHelpers';
+import { addElementToMeasure, removeElementFromMeasure, updateElementInMeasure } from './updateHelpers';
 
 export interface CompositionState {
   // State
@@ -31,6 +31,14 @@ export interface CompositionState {
     voiceId: string,
     measureId: string,
     element: MeasureElement
+  ) => void;
+  updateElement: (
+    trackId: string,
+    partId: string,
+    voiceId: string,
+    measureId: string,
+    elementId: string,
+    updater: (element: MeasureElement) => MeasureElement
   ) => void;
   removeElement: (
     trackId: string,
@@ -124,6 +132,22 @@ export const useCompositionStore = create<CompositionState>()(
                 voiceId,
                 measureId,
                 element
+              ),
+            };
+          }),
+
+        updateElement: (trackId, partId, voiceId, measureId, elementId, updater) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: updateElementInMeasure(
+                state.composition,
+                trackId,
+                partId,
+                voiceId,
+                measureId,
+                elementId,
+                updater
               ),
             };
           }),

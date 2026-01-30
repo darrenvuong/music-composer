@@ -36,7 +36,8 @@ function isDottedDuration(duration: Duration): boolean {
   return duration.numerator === 3;
 }
 
-const HIGHLIGHT_COLOR = '#2196F3';
+const HIGHLIGHT_COLOR = '#2196F3';  // Blue for playback highlight
+const SELECTED_COLOR = '#ff5722';   // Orange for selection
 
 /**
  * Convert grace notes to VexFlow GraceNoteGroup.
@@ -102,10 +103,12 @@ export function durationToVexFlow(duration: Duration): string {
 export function elementToStaveNote(
   element: NoteElement,
   clef: 'treble' | 'bass' = 'treble',
-  highlightedId?: string | null
+  highlightedId?: string | null,
+  selectedId?: string | null
 ): StaveNote {
   const duration = durationToVexFlow(element.duration);
   const isHighlighted = element.id === highlightedId;
+  const isSelected = element.id === selectedId;
 
   let staveNote: StaveNote;
 
@@ -158,7 +161,13 @@ export function elementToStaveNote(
     });
   }
 
-  if (isHighlighted) {
+  // Apply visual styles: selection takes precedence, then highlight
+  if (isSelected) {
+    staveNote.setStyle({
+      fillStyle: SELECTED_COLOR,
+      strokeStyle: SELECTED_COLOR,
+    });
+  } else if (isHighlighted) {
     staveNote.setStyle({
       fillStyle: HIGHLIGHT_COLOR,
       strokeStyle: HIGHLIGHT_COLOR,
