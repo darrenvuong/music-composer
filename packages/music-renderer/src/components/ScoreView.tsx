@@ -4,7 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { Renderer } from 'vexflow';
 import type { RenderContext, Stave } from 'vexflow';
-import type { Composition, Measure, Duration, TempoEvent } from 'types';
+import type { Composition, Measure, Duration, TempoEvent, PedalEvent } from 'types';
 import { useVexFlowRenderer } from '../hooks/useVexFlowRenderer';
 import { useTouchToNote, NotePlacementEvent } from '../hooks/useTouchToNote';
 import type { CursorState, CursorActions } from '../hooks/useCursor';
@@ -209,6 +209,74 @@ export function ScoreView({
     ) ?? null;
   }, [composition]);
 
+  // Helper to calculate x-position for a beat within the score
+  const beatToXPosition = useCallback((beat: number, layouts: MeasureLayout[]) => {
+    if (!composition || layouts.length === 0) return null;
+
+    const beatsPerMeasure = composition.timeSignature.numerator;
+    const measureIndex = Math.floor(beat / beatsPerMeasure);
+    const beatInMeasure = beat % beatsPerMeasure;
+
+    // Find the layout for this measure
+    const layout = layouts.find(l => l.measureIndex === measureIndex);
+    if (!layout) return null;
+
+    // Calculate x position within measure (approximate - uses linear interpolation)
+    // Leave some margin for clef/time signature on first measures
+    const noteAreaStart = layout.x + 40; // Approximate start of note area
+    const noteAreaWidth = layout.width - 50; // Approximate note area width
+    const xInMeasure = (beatInMeasure / beatsPerMeasure) * noteAreaWidth;
+
+    return {
+      x: noteAreaStart + xInMeasure,
+      y: layout.y,
+      lineIndex: layout.lineIndex,
+    };
+  }, [composition]);
+
+  // Helper to draw pedal markings
+  const drawPedalMarkings = useCallback((
+    context: RenderContext,
+    pedalEvents: PedalEvent[] | undefined,
+    layouts: MeasureLayout[]
+  ) => {
+    if (!pedalEvents || pedalEvents.length === 0) return;
+
+    // Set up font for pedal text
+    context.setFont('Times New Roman', 12, 'italic');
+
+    for (const pedal of pedalEvents) {
+      // Only render sustain pedals (most common, others are rare)
+      if (pedal.pedalType !== 'sustain') continue;
+
+      const startPos = beatToXPosition(pedal.startBeat, layouts);
+      const endPos = beatToXPosition(pedal.endBeat, layouts);
+
+      if (!startPos || !endPos) continue;
+
+      // Pedal markings go below the staff (staff height is ~40px, add offset)
+      const pedalY = startPos.y + 75;
+
+      // Draw "Ped." at start
+      context.fillText('Ped.', startPos.x, pedalY);
+
+      // Draw "*" at end (only if on same line)
+      if (startPos.lineIndex === endPos.lineIndex) {
+        context.fillText('*', endPos.x, pedalY);
+
+        // Draw line connecting them
+        context.beginPath();
+        context.moveTo(startPos.x + 25, pedalY - 5); // After "Ped."
+        context.lineTo(endPos.x - 5, pedalY - 5);    // Before "*"
+        context.stroke();
+      } else {
+        // Cross-line pedal: draw to end of line, then from start of next
+        // For simplicity, just draw the marks without connecting line
+        context.fillText('*', endPos.x, endPos.y + 75);
+      }
+    }
+  }, [beatToXPosition]);
+
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
     if (!composition || measures.length === 0) return;
@@ -264,7 +332,10 @@ export function ScoreView({
       // Store stave reference for this measure (for pitch calculation)
       staveRefs.current.set(layout.measureIndex, stave);
     });
-  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId, findTempoEventForMeasure]);
+
+    // Draw pedal markings after all measures are rendered
+    drawPedalMarkings(context, composition.pedalEvents, measureLayouts);
+  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId, findTempoEventForMeasure, drawPedalMarkings]);
 
   // Handle element press (native version receives more args)
   const handleElementPress = useCallback((elementId: string | undefined, _className?: string) => {
