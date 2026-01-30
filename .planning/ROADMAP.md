@@ -18,11 +18,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3.1: Music Model Richness** - Enhance types for tempo, pedals, ties, tuplets, grace notes (INSERTED)
 - [x] **Phase 3.2: Transcription Pipeline** - Improve MIDI transcription accuracy and coverage (INSERTED)
 - [x] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
-- [ ] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
-- [ ] **Phase 6: Authentication & Cloud Sync** - User accounts and cross-device synchronization
-- [ ] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
-- [ ] **Phase 8: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
-- [ ] **Phase 9: Export Capabilities** - Audio, MIDI, and PDF export
+- [x] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
+- [ ] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
+- [ ] **Phase 7: Authentication & Cloud Sync** - User accounts and cross-device synchronization
+- [ ] **Phase 8: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
+- [ ] **Phase 9: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
 - [ ] **Phase 10: Cross-Platform Deployment** - Production builds for web, iOS, and Android
 
 ## Phase Details
@@ -149,21 +149,45 @@ Plans:
 **Depends on**: Phase 4
 **Requirements**: PLAY-01, PLAY-02, PLAY-03, PLAY-04, INST-01, INST-02
 **Success Criteria** (what must be TRUE):
-  1. User can press play and hear their composition with piano sound
-  2. User can pause playback mid-composition and resume from same position
-  3. User can stop playback and return to beginning
-  4. User can adjust tempo (BPM) and hear playback speed change accordingly
-  5. User can enable metronome and hear click track during playback
-  6. User sees visual cursor move across notation in sync with audio playback
-  7. User can select different instruments for tracks and hear instrument-specific sounds
+  1. User can press play and hear their composition with piano sound ✓
+  2. User can pause playback mid-composition and resume from same position ⚠️ (known bug - resumes from wrong position)
+  3. User can stop playback and return to beginning ✓
+  4. User can adjust tempo (BPM) and hear playback speed change accordingly ✓
+  5. User can enable metronome and hear click track during playback ✓
+  6. User sees visual cursor move across notation in sync with audio playback ✓
+  7. User can select different instruments for tracks and hear instrument-specific sounds ✓
+**Plans**: 1 plan (implemented in-session)
+
+**Implementation Notes:**
+- Tempo slider UI (40-208 BPM) with real-time adjustment
+- Metronome toggle with accent on beat 1 (oscillator-based clicks)
+- Instrument selector: piano (SplendidGrandPiano), electric piano, organ, strings, synth (Soundfont)
+- Playback cursor sync via onNoteStart callback
+- Known bug: pause/resume starts from incorrect position (to be fixed)
+
+Plans:
+- [x] 05-01-PLAN.md — Tempo control, metronome, pause/resume, instrument selection (completed in-session)
+
+### Phase 6: Export Capabilities
+**Goal**: Users can download high-quality audio of their compositions and export to other formats
+**Depends on**: Phase 5
+**Requirements**: EXPRT-01, EXPRT-02, EXPRT-03
+**Success Criteria** (what must be TRUE):
+  1. User can export composition as high-quality MP3 or WAV audio file (server-rendered)
+  2. User can export composition as MIDI file
+  3. User can export sheet music as PDF with proper notation formatting
+  4. Exported audio files play correctly in standard media players
+  5. Exported MIDI files open correctly in DAW software (GarageBand, Logic, Ableton)
+  6. MIDI export round-trip tests pass (Composition → MIDI → parse → verify events match)
+  7. Dev-mode note count debug UI shows total notes = rendered = played (sync verification)
 **Plans**: TBD
 
 Plans:
-- [ ] 05-01: TBD during phase planning
+- [ ] 06-01: TBD during phase planning
 
-### Phase 6: Authentication & Cloud Sync
+### Phase 7: Authentication & Cloud Sync
 **Goal**: Users can create accounts and access their compositions from any device
-**Depends on**: Phase 5
+**Depends on**: Phase 6
 **Requirements**: ACCT-01, ACCT-02, ACCT-03
 **Success Criteria** (what must be TRUE):
   1. User can sign up with email and password and receive confirmation
@@ -176,9 +200,9 @@ Plans:
 Plans:
 - [ ] 06-01: TBD during phase planning
 
-### Phase 7: Creative Input Methods
+### Phase 8: Creative Input Methods
 **Goal**: Users can create notation through accessible input methods beyond traditional note-by-note editing
-**Depends on**: Phase 6
+**Depends on**: Phase 7
 **Requirements**: CREA-01, CREA-02, CREA-03
 **Success Criteria** (what must be TRUE):
   1. User can tap on-screen piano keyboard and see notes added to staff at selected duration
@@ -191,9 +215,9 @@ Plans:
 Plans:
 - [ ] 07-01: TBD during phase planning
 
-### Phase 8: Freemium & Tier Management
+### Phase 9: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
-**Depends on**: Phase 7
+**Depends on**: Phase 8
 **Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
 **Success Criteria** (what must be TRUE):
   1. Free tier user can create up to 3 compositions and is blocked from creating fourth
@@ -205,20 +229,6 @@ Plans:
 
 Plans:
 - [ ] 08-01: TBD during phase planning
-
-### Phase 9: Export Capabilities
-**Goal**: Users can share and use their compositions outside the app
-**Depends on**: Phase 8
-**Requirements**: EXPRT-01, EXPRT-02, EXPRT-03
-**Success Criteria** (what must be TRUE):
-  1. Free tier user can export composition as MP3 or WAV audio file
-  2. Paid tier user can export composition as MIDI file
-  3. Paid tier user can export sheet music as PDF with proper notation formatting
-  4. Exported audio files play correctly in standard media players
-  5. Exported MIDI files open correctly in DAW software (GarageBand, Logic, Ableton)
-  6. MIDI export round-trip tests pass (Composition → MIDI → parse → verify events match)
-  7. Dev-mode piano roll visualization available for debugging playback/export issues (velocity, pedal, timing lanes)
-**Plans**: TBD
 
 Plans:
 - [ ] 09-01: TBD during phase planning
@@ -251,11 +261,11 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 3.1 Music Model Richness | 6/6 | Complete | 2026-01-29 |
 | 3.2 Transcription Pipeline | 6/6 | Complete | 2026-01-29 |
 | 4. Notation Expression | 1/1 | Complete | 2026-01-30 |
-| 5. Audio Playback Engine | 0/TBD | Not started | - |
-| 6. Authentication & Cloud Sync | 0/TBD | Not started | - |
-| 7. Creative Input Methods | 0/TBD | Not started | - |
-| 8. Freemium & Tier Management | 0/TBD | Not started | - |
-| 9. Export Capabilities | 0/TBD | Not started | - |
+| 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
+| 6. Export Capabilities | 0/TBD | Not started | - |
+| 7. Authentication & Cloud Sync | 0/TBD | Not started | - |
+| 8. Creative Input Methods | 0/TBD | Not started | - |
+| 9. Freemium & Tier Management | 0/TBD | Not started | - |
 | 10. Cross-Platform Deployment | 0/TBD | Not started | - |
 
 ## Future Work (Backlog)

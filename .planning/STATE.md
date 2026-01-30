@@ -9,12 +9,12 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 
 ## Current Position
 
-Phase: 4 of 12 (Notation Expression)
+Phase: 6 of 10 (Export Capabilities)
 Plan: 0 of TBD in current phase
 Status: Not started
-Last activity: 2026-01-29 — Completed Phase 3.2 (Transcription Pipeline)
+Last activity: 2026-01-31 — Completed Phase 5 (Audio Playback Engine)
 
-Progress: [███████░░░] 70%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -134,6 +134,13 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - **Fix pause/resume playback timing** - Currently resumes from incorrect position (4-6 notes back). Affects `packages/audio-bridge/src/notePlayer.web.ts` resumePlayback() function. Issue likely in how pausedAtTime and note filtering interact with lookahead scheduling.
+
+- **Add note count debug UI** - Before Phase 6 (Export), add dev-mode UI showing three counts that must match after playback completes:
+  1. **Total Notes** - Count from composition data model (source of truth)
+  2. **Notes Rendered** - Count incremented in VexFlow rendering logic (each note/chord actually drawn)
+  3. **Notes Played** - Count incremented in audio playback logic (each note actually scheduled/played)
+
+  Purpose: Verify model → render → playback pipeline sync. All three should equal after song finishes. Hook into actual rendering/playback code paths, not separate calculations.
 
 ### Blockers/Concerns
 
