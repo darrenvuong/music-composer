@@ -12,7 +12,7 @@ import { DEMO_SONGS } from '../utils/demoSongs';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { ChordType } from '../utils/musicTheory';
-import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, NoteElement, ArticulationType, Dynamic } from 'types';
+import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic } from 'types';
 import './NotationEditor.css';
 
 const TIME_SIGNATURES: TimeSignature[] = [
@@ -315,6 +315,11 @@ export function NotationEditor() {
     // Add pedal events if present
     if ('pedalEvents' in song && song.pedalEvents) {
       newComposition.pedalEvents = song.pedalEvents as PedalEvent[];
+    }
+
+    // Add tempo events if present
+    if ('tempoEvents' in song && song.tempoEvents) {
+      newComposition.tempoEvents = song.tempoEvents as TempoEvent[];
     }
 
     // Set tempo if specified

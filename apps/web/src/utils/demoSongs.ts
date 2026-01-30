@@ -1,4 +1,4 @@
-import type { Pitch, Duration, Dynamic, ArticulationType, PedalEvent, GraceNote } from 'types';
+import type { Pitch, Duration, Dynamic, ArticulationType, PedalEvent, GraceNote, TempoEvent } from 'types';
 
 // Element can be a single note or a chord (multiple pitches)
 export interface DemoElement {
@@ -31,6 +31,7 @@ export interface DemoSong {
   timeSignature: { numerator: number; denominator: number };
   keySignature: { fifths: number; mode: 'major' | 'minor' };
   pedalEvents?: PedalEvent[];
+  tempoEvents?: TempoEvent[];
   elements: DemoItem[];
 }
 
@@ -110,44 +111,65 @@ export const featureTest: DemoSong = {
   tempo: 100,
   timeSignature: { numerator: 4, denominator: 4 },
   keySignature: { fifths: 2, mode: 'major' },
+  // Pedal events: sustain pedal on measures 1-2 and 5-6
+  pedalEvents: [
+    { type: 'pedal', pedalType: 'sustain', startBeat: 0, endBeat: 8 },   // Measures 1-2
+    { type: 'pedal', pedalType: 'sustain', startBeat: 16, endBeat: 24 }, // Measures 5-6
+  ],
+  // Tempo changes: rit. in measure 4, accel. in measure 7, new tempo in measure 9
+  tempoEvents: [
+    { type: 'tempo', changeType: 'ritardando', beat: 12 },              // Measure 4
+    { type: 'tempo', changeType: 'accelerando', beat: 24 },             // Measure 7
+    { type: 'tempo', changeType: 'immediate', beat: 32, tempo: 120 },   // Measure 9
+  ],
   elements: [
-    // Dynamics test
+    // Measure 1: Dynamics test (with pedal - look for "Ped.")
     dyn('pp', n('C', 4)),
     dyn('p', n('D', 4)),
     dyn('mp', n('E', 4)),
     dyn('mf', n('F', 4)),
+
+    // Measure 2: More dynamics (pedal continues)
     dyn('f', n('G', 4)),
     dyn('ff', n('A', 4)),
     dyn('fff', n('B', 4)),
-    n('C', 5),
+    n('C', 5),  // Pedal release "*" should appear here
 
-    // Articulations test
+    // Measure 3: Articulations test
     art(['staccato'], n('C', 4)),
     art(['accent'], n('D', 4)),
     art(['tenuto'], n('E', 4)),
     art(['marcato'], n('F', 4)),
+
+    // Measure 4: More articulations (look for "rit." above)
     n('G', 4),
     n('A', 4),
     n('B', 4),
     n('C', 5),
 
-    // Grace notes
+    // Measure 5: Grace notes (with pedal again)
     grace([['D', 4]], n('C', 4)),
     grace([['E', 4], ['D', 4]], n('C', 4)),
     n('D', 4),
     n('E', 4),
+
+    // Measure 6: More notes (pedal continues)
     n('F', 4),
     n('G', 4),
     n('A', 4),
-    n('B', 4),
+    n('B', 4),  // Pedal release "*"
 
-    // Triplets
+    // Measure 7: Triplets (look for "accel." above and brackets with "3")
     triplet([e('C', 4), e('D', 4), e('E', 4)]),
     triplet([e('F', 4), e('G', 4), e('A', 4)]),
     h('B', 4),
-    h('C', 5),
 
-    // Chords
+    // Measure 8: More triplets
+    triplet([e('C', 5), e('B', 4), e('A', 4)]),
+    triplet([e('G', 4), e('F', 4), e('E', 4)]),
+    h('D', 4),
+
+    // Measure 9: Chords (look for new tempo "♩= 120" above)
     chord([['C', 4], ['E', 4], ['G', 4]]),
     chord([['D', 4], ['F', 4], ['A', 4]]),
     chord([['E', 4], ['G', 4], ['B', 4]]),
