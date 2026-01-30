@@ -15,6 +15,7 @@ let isLoading = false;
 
 // Reverb and output nodes
 let pianoOutput: GainNode | null = null;  // Piano connects here
+let stereoPanner: StereoPannerNode | null = null;  // For stereo positioning
 let reverbConvolver: ConvolverNode | null = null;
 let dryGain: GainNode | null = null;
 let wetGain: GainNode | null = null;
@@ -23,6 +24,73 @@ let masterOutput: GainNode | null = null;
 // Default reverb settings
 const REVERB_DECAY = 2.0;     // Reverb tail length in seconds
 const REVERB_WET_MIX = 0.15;  // 15% wet signal (subtle room)
+
+// Stereo positioning settings
+// Piano: A0 (21) to C8 (108), middle is around E4 (64)
+const PIANO_LOW = 21;   // A0
+const PIANO_HIGH = 108; // C8
+const PAN_RANGE = 0.15; // Subtle stereo: -0.15 (left) to +0.15 (right)
+
+// Track currently playing notes for dynamic panning
+const activeNotes: Map<number, { midi: number; endTime: number }> = new Map();
+let noteIdCounter = 0;
+
+/**
+ * Calculate stereo pan position for a MIDI note.
+ * Low notes pan left, high notes pan right.
+ */
+function midiToPan(midi: number): number {
+  const normalized = (midi - PIANO_LOW) / (PIANO_HIGH - PIANO_LOW);
+  return (normalized * 2 - 1) * PAN_RANGE; // -PAN_RANGE to +PAN_RANGE
+}
+
+/**
+ * Update the stereo panner based on active notes.
+ * Uses weighted average of currently playing notes.
+ */
+function updateStereoPan(): void {
+  if (!stereoPanner || !audioContext) return;
+
+  const now = audioContext.currentTime;
+  let totalMidi = 0;
+  let count = 0;
+
+  // Calculate average of active notes
+  activeNotes.forEach((note, id) => {
+    if (note.endTime > now) {
+      totalMidi += note.midi;
+      count++;
+    } else {
+      // Clean up finished notes
+      activeNotes.delete(id);
+    }
+  });
+
+  if (count > 0) {
+    const avgMidi = totalMidi / count;
+    const targetPan = midiToPan(avgMidi);
+    // Smooth transition to new pan position
+    stereoPanner.pan.setTargetAtTime(targetPan, now, 0.05);
+  }
+}
+
+/**
+ * Track a note for stereo positioning.
+ */
+function trackNoteForPanning(midi: number, duration: number): void {
+  if (!audioContext) return;
+
+  const id = noteIdCounter++;
+  const endTime = audioContext.currentTime + duration;
+  activeNotes.set(id, { midi, endTime });
+  updateStereoPan();
+
+  // Schedule cleanup and pan update when note ends
+  setTimeout(() => {
+    activeNotes.delete(id);
+    updateStereoPan();
+  }, duration * 1000 + 50);
+}
 
 /**
  * Convert Pitch to MIDI note number.
@@ -107,6 +175,10 @@ export async function initAudio(): Promise<void> {
     pianoOutput = audioContext.createGain();
     pianoOutput.gain.value = 1.0;
 
+    // Create stereo panner for keyboard positioning
+    stereoPanner = audioContext.createStereoPanner();
+    stereoPanner.pan.value = 0; // Start centered
+
     // Create reverb convolver
     reverbConvolver = audioContext.createConvolver();
     reverbConvolver.buffer = createReverbImpulse(audioContext, REVERB_DECAY, REVERB_DECAY);
@@ -122,14 +194,15 @@ export async function initAudio(): Promise<void> {
     masterOutput.gain.value = 1.0;
 
     // Wire up the audio chain:
-    // pianoOutput -> dryGain -> masterOutput -> destination
-    //            \-> wetGain -> convolver -> masterOutput
+    // pianoOutput -> panner -> dryGain -> masterOutput -> destination
+    //                      \-> wetGain -> convolver -> masterOutput
     masterOutput.connect(audioContext.destination);
     dryGain.connect(masterOutput);
     reverbConvolver.connect(masterOutput);
     wetGain.connect(reverbConvolver);
-    pianoOutput.connect(dryGain);
-    pianoOutput.connect(wetGain);
+    stereoPanner.connect(dryGain);
+    stereoPanner.connect(wetGain);
+    pianoOutput.connect(stereoPanner);
 
     console.log('[audio-bridge] Loading piano soundfont...');
 
@@ -545,6 +618,9 @@ export async function playComposition(
 
         // Apply volume/expression (CC7, CC11)
         velocity *= getVolumeAtTime(note.startTime, volumeEvents, tempo);
+
+        // Track note for stereo positioning
+        trackNoteForPanning(midi, durationSecs);
 
         // Schedule note on Web Audio timeline (sample-accurate)
         const handle = instrument.play(midi.toString(), noteAudioTime, {
