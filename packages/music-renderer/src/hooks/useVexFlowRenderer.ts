@@ -97,8 +97,8 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
     // Only render notes if measure has elements
     if (measure.elements.length > 0 && timeSignature) {
       try {
-        // Convert measure to voice
-        const voice = measureToVoice(measure, timeSignature, clef, highlightedElementId);
+        // Convert measure to voice (with tuplet brackets)
+        const { voice, tuplets } = measureToVoice(measure, timeSignature, clef, highlightedElementId);
 
         // Apply key signature accidentals if set
         if (keySignature) {
@@ -115,6 +115,11 @@ export function useVexFlowRenderer(): UseVexFlowRendererResult {
           .format([voice], Math.max(formatWidth, 50));
 
         voice.draw(context, stave);
+
+        // Draw tuplet brackets
+        for (const tuplet of tuplets) {
+          tuplet.setContext(context).draw();
+        }
       } catch (error) {
         // Voice errors (tick count mismatch) are common during editing
         // Log but don't crash - incomplete measures are expected

@@ -1,4 +1,4 @@
-import { StaveNote, Voice, Accidental, Articulation, Annotation, Dot, StaveTempo } from 'vexflow';
+import { StaveNote, Voice, Accidental, Articulation, Annotation, Dot, StaveTempo, Tuplet as VFTuplet } from 'vexflow';
 import type {
   NoteElement,
   Note,
@@ -11,6 +11,7 @@ import type {
   Accidental as AccidentalType,
   ArticulationType,
   Dynamic,
+  Tuplet,
 } from 'types';
 
 /**
@@ -244,7 +245,7 @@ export function measureToVoice(
   timeSignature: TimeSignature,
   clef: 'treble' | 'bass' = 'treble',
   highlightedElementId?: string | null
-): Voice {
+): { voice: Voice; tuplets: VFTuplet[] } {
   const voice = new Voice({
     numBeats: timeSignature.numerator,
     beatValue: timeSignature.denominator,
@@ -254,14 +255,35 @@ export function measureToVoice(
   // This prevents "IncompleteVoice" errors when measure has fewer than full beats
   voice.setMode(Voice.Mode.SOFT);
 
-  // Convert each element to StaveNote
-  // Note: Tuplets need special handling (deferred for basic editing)
-  const staveNotes = measure.elements
-    .filter((el): el is NoteElement => el.type !== 'tuplet')
-    .map(el => noteElementToStaveNote(el, clef, false, el.id === highlightedElementId));
+  // Convert each element to StaveNote, handling tuplets specially
+  const staveNotes: StaveNote[] = [];
+  const tuplets: VFTuplet[] = [];
+
+  for (const el of measure.elements) {
+    if (el.type === 'tuplet') {
+      // Process tuplet: convert inner notes and create VexFlow tuplet
+      const tuplet = el as Tuplet;
+      const tupletNotes = tuplet.elements.map(innerEl =>
+        noteElementToStaveNote(innerEl, clef, false, innerEl.id === highlightedElementId)
+      );
+      staveNotes.push(...tupletNotes);
+
+      // Create VexFlow tuplet bracket
+      const vfTuplet = new VFTuplet(tupletNotes, {
+        num_notes: tuplet.ratio.actual,      // e.g., 3 for triplet
+        notes_occupied: tuplet.ratio.normal, // e.g., 2 for triplet
+        bracketed: tuplet.bracket ?? true,
+        location: 1, // 1 = above staff
+      });
+      tuplets.push(vfTuplet);
+    } else {
+      // Regular note, rest, or chord
+      staveNotes.push(noteElementToStaveNote(el, clef, false, el.id === highlightedElementId));
+    }
+  }
 
   voice.addTickables(staveNotes);
-  return voice;
+  return { voice, tuplets };
 }
 
 /**
