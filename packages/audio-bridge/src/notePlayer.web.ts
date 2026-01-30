@@ -1,15 +1,14 @@
 /**
- * Web implementation of note player using soundfont-player.
- * Loads real piano samples from a CDN for authentic sound.
+ * Web implementation of note player using smplr SplendidGrandPiano.
+ * Uses high-quality Steinway samples with 4 velocity layers.
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
-import * as Soundfont from 'soundfont-player';
-import type { Player } from 'soundfont-player';
+import { SplendidGrandPiano } from 'smplr';
 
 // Audio context and piano instrument
 let audioContext: AudioContext | null = null;
-let piano: Player | null = null;
+let piano: SplendidGrandPiano | null = null;
 let isInitialized = false;
 let isLoading = false;
 
@@ -204,18 +203,18 @@ export async function initAudio(): Promise<void> {
     stereoPanner.connect(wetGain);
     pianoOutput.connect(stereoPanner);
 
-    console.log('[audio-bridge] Loading piano soundfont...');
+    console.log('[audio-bridge] Loading SplendidGrandPiano samples...');
 
-    // Load acoustic grand piano, routed through our output chain
-    // FluidR3_GM has better sample quality than MusyngKite
-    piano = await Soundfont.instrument(audioContext, 'acoustic_grand_piano', {
-      soundfont: 'FluidR3_GM',
+    // Load Steinway piano samples (4 velocity layers)
+    // Routed through our output chain for reverb and stereo positioning
+    piano = new SplendidGrandPiano(audioContext, {
       destination: pianoOutput,
     });
+    await piano.load;
 
     isInitialized = true;
     isLoading = false;
-    console.log('[audio-bridge] Piano soundfont loaded with reverb');
+    console.log('[audio-bridge] SplendidGrandPiano loaded with reverb');
   } catch (error) {
     isLoading = false;
     console.error('[audio-bridge] Failed to initialize audio:', error);
@@ -265,10 +264,13 @@ export function playNote(
   const durationSecs = durationToSeconds(duration, tempo);
   const noteName = pitchToNoteName(pitch);
 
-  // Play the note with piano soundfont
-  piano.play(midi.toString(), audioContext.currentTime, {
-    gain: velocity,
+  // Play the note with SplendidGrandPiano
+  // smplr uses velocity 0-127, convert from 0-1 range
+  piano.start({
+    note: midi,
+    velocity: Math.round(velocity * 127),
     duration: durationSecs,
+    time: audioContext.currentTime,
   });
 
   console.log(`[audio-bridge] Playing: ${noteName} (MIDI ${midi}) for ${durationSecs.toFixed(2)}s`);
@@ -290,7 +292,7 @@ export function playChord(
  */
 export function stopAllNotes(): void {
   if (piano) {
-    piano.stop();
+    piano.stop(); // smplr's stop() stops all playing notes
     console.log('[audio-bridge] Stopped all notes');
   }
 }
@@ -624,11 +626,14 @@ export async function playComposition(
         trackNoteForPanning(midi, durationSecs);
 
         // Schedule note on Web Audio timeline (sample-accurate)
-        const handle = instrument.play(midi.toString(), noteAudioTime, {
-          gain: velocity,
+        // smplr uses velocity 0-127, we have 0-1 range at this point
+        const stopFn = instrument.start({
+          note: midi,
+          velocity: Math.round(velocity * 127),
           duration: durationSecs,
+          time: noteAudioTime,
         });
-        scheduledNoteHandles.push(handle);
+        scheduledNoteHandles.push({ stop: stopFn });
 
         // Schedule UI highlight callback
         if (onNoteStart) {
