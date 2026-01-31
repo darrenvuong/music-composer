@@ -27,6 +27,8 @@ interface ScoreViewProps {
   onNoteClick?: (elementId: string) => void;
   /** Callback reporting the count of notes/chords actually rendered (excludes rests) */
   onRenderComplete?: (notesRenderedCount: number) => void;
+  /** Optional ref to receive the rendered SVG element for export */
+  svgRef?: React.RefObject<SVGElement | null>;
 }
 
 export function ScoreView({
@@ -37,6 +39,7 @@ export function ScoreView({
   onStaffClick,
   onNoteClick,
   onRenderComplete,
+  svgRef,
 }: ScoreViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stavesRef = useRef<StaveInfo[]>([]);
@@ -123,7 +126,15 @@ export function ScoreView({
       }
       onRenderComplete(notesRendered);
     }
-  }, [composition, width, highlightedElementId, selectedElementId, onRenderComplete]);
+
+    // Populate svgRef for export functionality
+    if (svgRef && containerRef.current) {
+      const svgElement = containerRef.current.querySelector('svg');
+      if (svgElement) {
+        (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
+      }
+    }
+  }, [composition, width, highlightedElementId, selectedElementId, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();

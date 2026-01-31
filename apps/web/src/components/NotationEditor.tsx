@@ -5,6 +5,7 @@ import { ChordPalette } from './ChordPalette';
 import { ArticulationPalette } from './ArticulationPalette';
 import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
+import { ExportDropdown } from './ExportDropdown';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -86,6 +87,9 @@ export function NotationEditor() {
 
   // MIDI import ref
   const midiInputRef = useRef<HTMLInputElement>(null);
+
+  // SVG ref for PDF export
+  const svgRef = useRef<SVGElement | null>(null);
 
   // Hooks
   const { isPlaying, isPaused, playingElementId, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
@@ -732,6 +736,11 @@ export function NotationEditor() {
           />
         </label>
 
+        {/* Export Dropdown */}
+        {composition && (
+          <ExportDropdown composition={composition} svgRef={svgRef} />
+        )}
+
         {/* Demo buttons */}
         <button
           className="sig-btn"
@@ -833,6 +842,7 @@ export function NotationEditor() {
           onStaffClick={handleStaffClick}
           onNoteClick={handleNoteClick}
           onRenderComplete={handleRenderComplete}
+          svgRef={svgRef}
         />
       </div>
 
