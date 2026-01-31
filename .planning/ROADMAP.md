@@ -21,9 +21,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
 - [x] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
 - [x] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
-- [ ] **Phase 8: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
-- [ ] **Phase 9: Authentication & Cloud Sync** - User accounts and cross-device synchronization
-- [ ] **Phase 10: Cross-Platform Deployment** - Production builds for web, iOS, and Android
+- [ ] **Phase 8: Web Usability & Launch Readiness** - Polish web app UX for public launch
+- [ ] **Phase 9: iOS App** - Build and deploy iOS app to App Store
+- [ ] **Phase 10: Android App** - Build and deploy Android app to Play Store
+- [ ] **Phase 11: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [ ] **Phase 12: Authentication & Cloud Sync** - User accounts and cross-device synchronization
 
 ## Phase Details
 
@@ -217,9 +219,57 @@ Plans:
 - [x] 07-05-PLAN.md — Humming review UI and audio quality feedback
 - [x] 07-06-PLAN.md — Integration and human verification
 
-### Phase 8: Freemium & Tier Management
-**Goal**: Business model enforced with clear free tier value and upgrade incentives
+### Phase 8: Web Usability & Launch Readiness
+**Goal**: Polish web app UX to a launchable state for public users
 **Depends on**: Phase 7
+**Requirements**: PLAT-01
+**Success Criteria** (what must be TRUE):
+  1. Web app has intuitive onboarding flow for first-time users
+  2. UI is responsive and works well on desktop and tablet browsers
+  3. Error states are handled gracefully with user-friendly messages
+  4. Loading states and feedback are clear during async operations
+  5. Core user flows (create, edit, play, export) are smooth and discoverable
+  6. Web app deployed and accessible at production URL
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD during phase planning
+
+### Phase 9: iOS App
+**Goal**: Build and deploy iOS app to App Store
+**Depends on**: Phase 8
+**Requirements**: PLAT-02
+**Success Criteria** (what must be TRUE):
+  1. iOS app builds and runs on iPhone and iPad devices without crashes
+  2. All core features (notation, playback, creative input, export) work on iOS
+  3. Native iOS UI patterns followed (navigation, gestures, keyboard handling)
+  4. Audio playback works correctly with iOS audio session management
+  5. App submitted and approved on App Store
+  6. Performance meets latency targets (<50ms audio latency, <100ms UI response)
+**Plans**: TBD
+
+Plans:
+- [ ] 09-01: TBD during phase planning
+
+### Phase 10: Android App
+**Goal**: Build and deploy Android app to Play Store
+**Depends on**: Phase 9
+**Requirements**: PLAT-03
+**Success Criteria** (what must be TRUE):
+  1. Android app builds and runs on Android phones and tablets without crashes
+  2. All core features (notation, playback, creative input, export) work on Android
+  3. Native Android UI patterns followed (material design, back button, permissions)
+  4. Audio playback works correctly with Android audio focus management
+  5. App submitted and approved on Play Store
+  6. Performance meets latency targets (<50ms audio latency, <100ms UI response)
+**Plans**: TBD
+
+Plans:
+- [ ] 10-01: TBD during phase planning
+
+### Phase 11: Freemium & Tier Management
+**Goal**: Business model enforced with clear free tier value and upgrade incentives
+**Depends on**: Phase 10
 **Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
 **Success Criteria** (what must be TRUE):
   1. Free tier user can create up to 3 compositions and is blocked from creating fourth
@@ -230,11 +280,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 08-01: TBD during phase planning
+- [ ] 11-01: TBD during phase planning
 
-### Phase 9: Authentication & Cloud Sync
+### Phase 12: Authentication & Cloud Sync
 **Goal**: User accounts and cross-device synchronization for compositions
-**Depends on**: Phase 8
+**Depends on**: Phase 11
 **Requirements**: ACCT-01, ACCT-02, ACCT-03
 **Success Criteria** (what must be TRUE):
   1. User can create an account with email/password or OAuth (Google, Apple)
@@ -245,27 +295,12 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 09-01: TBD during phase planning
-
-### Phase 10: Cross-Platform Deployment
-**Goal**: App available to users on web, iOS, and Android in production
-**Depends on**: Phase 9
-**Requirements**: PLAT-01, PLAT-02, PLAT-03
-**Success Criteria** (what must be TRUE):
-  1. Web app deployed and accessible at production URL in Chrome, Safari, Firefox, and Edge browsers
-  2. iOS app builds and runs on iPhone and iPad devices without crashes
-  3. Android app builds and runs on Android phones and tablets without crashes
-  4. All core features (notation, playback, creative input, export) work on all three platforms
-  5. Performance meets latency targets (<50ms audio latency, <100ms UI response) on all platforms
-**Plans**: TBD
-
-Plans:
-- [ ] 10-01: TBD during phase planning
+- [ ] 12-01: TBD during phase planning
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -278,9 +313,11 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
 | 6. Export Capabilities | 6/6 | Complete | 2026-01-31 |
 | 7. Creative Input Methods | 6/6 | Complete | 2026-01-31 |
-| 8. Freemium & Tier Management | 0/TBD | Not started | - |
-| 9. Authentication & Cloud Sync | 0/TBD | Not started | - |
-| 10. Cross-Platform Deployment | 0/TBD | Not started | - |
+| 8. Web Usability & Launch Readiness | 0/TBD | Not started | - |
+| 9. iOS App | 0/TBD | Not started | - |
+| 10. Android App | 0/TBD | Not started | - |
+| 11. Freemium & Tier Management | 0/TBD | Not started | - |
+| 12. Authentication & Cloud Sync | 0/TBD | Not started | - |
 
 ## Future Work (Backlog)
 

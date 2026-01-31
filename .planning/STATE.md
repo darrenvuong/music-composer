@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 8 - Freemium & Tier Management
+**Current focus:** Phase 8 - Web Usability & Launch Readiness
 
 ## Current Position
 
-Phase: 8 of 10 (Freemium & Tier Management)
+Phase: 8 of 12 (Web Usability & Launch Readiness)
 Plan: 0 of TBD in current phase
 Status: Not started
 Last activity: 2026-01-31 — Completed Phase 7 (Creative Input Methods)
 
-Progress: [█████████░] 90%
+Progress: [███████░░░] 75%
 
 ## Performance Metrics
 
@@ -180,6 +180,10 @@ Recent decisions affecting current work:
 - Phase reordering (2026-01-31): Moved Authentication from Phase 7 to Phase 9 to prioritize feature development
   - New order: 7=Creative Input, 8=Freemium, 9=Auth, 10=Deployment
   - Rationale: Auth adds development friction without feature value; defer closer to launch
+- Phase restructure (2026-01-31): Platform-first approach before business features
+  - New order: 8=Web Usability, 9=iOS, 10=Android, 11=Freemium, 12=Auth
+  - Rationale: Get each platform to launchable state before adding monetization/accounts
+  - Split cross-platform deployment into separate iOS and Android phases
 
 ### Pending Todos
 
