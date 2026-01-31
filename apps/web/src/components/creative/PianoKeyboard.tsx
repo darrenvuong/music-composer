@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { playNote as audioPlayNote, initAudio, isAudioInitialized } from 'audio-bridge';
 import type { Pitch } from 'types';
 import './PianoKeyboard.css';
@@ -6,10 +6,12 @@ import './PianoKeyboard.css';
 interface PianoKeyboardProps {
   /** Callback when a key is pressed - receives the pitch */
   onNoteInput: (pitch: Pitch) => void;
-  /** Lowest octave shown (default: 3) */
-  startOctave?: number;
-  /** Number of octaves to display (default: 2) */
-  octaveCount?: number;
+  /** Lowest octave of full keyboard range (default: 2) */
+  minOctave?: number;
+  /** Highest octave of full keyboard range (default: 6) */
+  maxOctave?: number;
+  /** Number of octaves visible at once (default: 2) */
+  visibleOctaves?: number;
   /** Show key names on white keys (default: true) */
   showLabels?: boolean;
   /** Disable keyboard interaction */
@@ -92,20 +94,41 @@ function getBlackKeyPosition(noteIndex: number): number {
 
 /**
  * Virtual piano keyboard component for note input
+ * Supports scrolling through a full keyboard range using arrow keys
  */
 export function PianoKeyboard({
   onNoteInput,
-  startOctave = 3,
-  octaveCount = 2,
+  minOctave = 2,
+  maxOctave = 6,
+  visibleOctaves = 2,
   showLabels = true,
   disabled = false,
 }: PianoKeyboardProps) {
   const [pressedKey, setPressedKey] = useState<number | null>(null);
-  const keys = generateKeys(startOctave, octaveCount);
+  // Viewport tracks which octave we're currently viewing from
+  const [viewportOctave, setViewportOctave] = useState(3); // Default to C3-C5 view
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Calculate bounds for viewport navigation
+  const totalOctaves = maxOctave - minOctave;
+  const maxViewportOctave = maxOctave - visibleOctaves;
+
+  // Generate keys for the current viewport
+  const keys = generateKeys(viewportOctave, visibleOctaves);
 
   // Separate white and black keys for proper layering
   const whiteKeys = keys.filter(k => !k.isBlack);
   const blackKeys = keys.filter(k => k.isBlack);
+
+  // Navigate viewport left (lower octaves)
+  const navigateLeft = useCallback(() => {
+    setViewportOctave(prev => Math.max(minOctave, prev - 1));
+  }, [minOctave]);
+
+  // Navigate viewport right (higher octaves)
+  const navigateRight = useCallback(() => {
+    setViewportOctave(prev => Math.min(maxViewportOctave, prev + 1));
+  }, [maxViewportOctave]);
 
   // Ensure audio is ready
   const ensureAudio = useCallback(async () => {
@@ -139,7 +162,7 @@ export function PianoKeyboard({
     setPressedKey(null);
   }, []);
 
-  // Keyboard shortcuts for computer keyboard input
+  // Keyboard shortcuts for computer keyboard input and arrow navigation
   useEffect(() => {
     if (disabled) return;
 
@@ -164,9 +187,21 @@ export function PianoKeyboard({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return; // Ignore key repeat
 
+      // Arrow key navigation for viewport
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateLeft();
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateRight();
+        return;
+      }
+
       const noteOffset = keyMap[e.key.toLowerCase()];
       if (noteOffset !== undefined) {
-        const midi = (startOctave + 1) * 12 + noteOffset;
+        const midi = (viewportOctave + 1) * 12 + noteOffset;
         handleKeyPress(midi);
       }
     };
@@ -185,10 +220,52 @@ export function PianoKeyboard({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [disabled, startOctave, handleKeyPress, handleKeyRelease]);
+  }, [disabled, viewportOctave, handleKeyPress, handleKeyRelease, navigateLeft, navigateRight]);
+
+  const canNavigateLeft = viewportOctave > minOctave;
+  const canNavigateRight = viewportOctave < maxViewportOctave;
 
   return (
-    <div className={`piano-keyboard ${disabled ? 'disabled' : ''}`}>
+    <div className={`piano-keyboard ${disabled ? 'disabled' : ''}`} ref={containerRef}>
+      {/* Navigation and position indicator */}
+      <div className="piano-nav">
+        <button
+          className="nav-arrow nav-left"
+          onClick={navigateLeft}
+          disabled={!canNavigateLeft || disabled}
+          aria-label="Show lower octaves"
+        >
+          ◀
+        </button>
+        <span className="octave-indicator">
+          C{viewportOctave}–C{viewportOctave + visibleOctaves}
+        </span>
+        <button
+          className="nav-arrow nav-right"
+          onClick={navigateRight}
+          disabled={!canNavigateRight || disabled}
+          aria-label="Show higher octaves"
+        >
+          ▶
+        </button>
+      </div>
+
+      {/* Octave range minimap */}
+      <div className="octave-minimap">
+        {Array.from({ length: totalOctaves }, (_, i) => {
+          const octave = minOctave + i;
+          const isVisible = octave >= viewportOctave && octave < viewportOctave + visibleOctaves;
+          return (
+            <div
+              key={octave}
+              className={`minimap-octave ${isVisible ? 'visible' : ''}`}
+              onClick={() => setViewportOctave(Math.min(octave, maxViewportOctave))}
+              title={`Octave ${octave}`}
+            />
+          );
+        })}
+      </div>
+
       <div className="piano-keys">
         {/* White keys */}
         {whiteKeys.map((key) => (
@@ -216,7 +293,7 @@ export function PianoKeyboard({
         {/* Black keys (positioned absolutely over white keys) */}
         {blackKeys.map((key) => {
           const noteIndex = key.midi % 12;
-          const octaveOffset = Math.floor((key.midi - (startOctave + 1) * 12) / 12);
+          const octaveOffset = Math.floor((key.midi - (viewportOctave + 1) * 12) / 12);
           const position = getBlackKeyPosition(noteIndex) + octaveOffset * 7;
 
           return (
@@ -240,6 +317,11 @@ export function PianoKeyboard({
             />
           );
         })}
+      </div>
+
+      {/* Keyboard shortcut hint */}
+      <div className="keyboard-hint">
+        Use ← → arrow keys to scroll octaves
       </div>
     </div>
   );

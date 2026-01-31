@@ -1,11 +1,88 @@
 .piano-keyboard {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   padding: 10px;
   background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
   border-radius: 8px;
   margin-top: 10px;
   user-select: none;
+}
+
+/* Navigation controls */
+.piano-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.nav-arrow {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 4px;
+  background: #444;
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.nav-arrow:hover:not(:disabled) {
+  background: #555;
+}
+
+.nav-arrow:active:not(:disabled) {
+  background: #666;
+}
+
+.nav-arrow:disabled {
+  background: #333;
+  color: #666;
+  cursor: not-allowed;
+}
+
+.octave-indicator {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 80px;
+  text-align: center;
+}
+
+/* Octave minimap */
+.octave-minimap {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.minimap-octave {
+  width: 20px;
+  height: 6px;
+  background: #444;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.minimap-octave:hover {
+  background: #555;
+}
+
+.minimap-octave.visible {
+  background: #4caf50;
+}
+
+/* Keyboard hint */
+.keyboard-hint {
+  color: #888;
+  font-size: 11px;
+  margin-top: 8px;
 }
 
 .piano-keyboard.disabled {
