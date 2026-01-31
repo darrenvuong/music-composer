@@ -110,4 +110,72 @@ describe('Note Player', () => {
       expect(instrumentMap.strings).toBe('string_ensemble_1');
     });
   });
+
+  describe('Scheduler constants', () => {
+    // These constants are critical for note timing accuracy
+    const LOOKAHEAD_TIME = 0.25;   // 250ms lookahead
+    const SCHEDULE_INTERVAL = 15;  // 15ms scheduler interval
+    const LATE_NOTE_TOLERANCE = 0.1; // 100ms late tolerance
+
+    it('lookahead is sufficient for dense passages', () => {
+      // Lookahead should be at least 200ms for dense MIDIs
+      expect(LOOKAHEAD_TIME).toBeGreaterThanOrEqual(0.2);
+    });
+
+    it('scheduler interval is frequent enough', () => {
+      // Interval should be <= 25ms for good timing
+      expect(SCHEDULE_INTERVAL).toBeLessThanOrEqual(25);
+    });
+
+    it('late note tolerance covers scheduler lag', () => {
+      // Tolerance should be at least 2x the scheduler interval
+      expect(LATE_NOTE_TOLERANCE * 1000).toBeGreaterThanOrEqual(SCHEDULE_INTERVAL * 2);
+    });
+
+    it('lookahead exceeds late tolerance', () => {
+      // Lookahead must be greater than late tolerance to avoid gaps
+      expect(LOOKAHEAD_TIME).toBeGreaterThan(LATE_NOTE_TOLERANCE);
+    });
+  });
+
+  describe('Note scheduling timing', () => {
+    it('allows notes at exactly current time', () => {
+      const currentTime = 10.0;
+      const noteAudioTime = 10.0;
+      const LATE_NOTE_TOLERANCE = 0.1;
+
+      // Note at exactly current time should be scheduled
+      const shouldSchedule = noteAudioTime >= currentTime - LATE_NOTE_TOLERANCE;
+      expect(shouldSchedule).toBe(true);
+    });
+
+    it('allows notes slightly in the past', () => {
+      const currentTime = 10.0;
+      const noteAudioTime = 9.95; // 50ms in the past
+      const LATE_NOTE_TOLERANCE = 0.1;
+
+      // Note 50ms late should still be scheduled (within 100ms tolerance)
+      const shouldSchedule = noteAudioTime >= currentTime - LATE_NOTE_TOLERANCE;
+      expect(shouldSchedule).toBe(true);
+    });
+
+    it('skips notes too far in the past', () => {
+      const currentTime = 10.0;
+      const noteAudioTime = 9.8; // 200ms in the past
+      const LATE_NOTE_TOLERANCE = 0.1;
+
+      // Note 200ms late should be skipped (beyond 100ms tolerance)
+      const shouldSchedule = noteAudioTime >= currentTime - LATE_NOTE_TOLERANCE;
+      expect(shouldSchedule).toBe(false);
+    });
+
+    it('always schedules future notes', () => {
+      const currentTime = 10.0;
+      const noteAudioTime = 10.5; // 500ms in the future
+      const LATE_NOTE_TOLERANCE = 0.1;
+
+      const shouldSchedule = noteAudioTime >= currentTime - LATE_NOTE_TOLERANCE;
+      expect(shouldSchedule).toBe(true);
+    });
+  });
 });

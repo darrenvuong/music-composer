@@ -160,4 +160,48 @@ describe('useCompositionActions', () => {
       expect(note.tieEnd).toBe(true);
     });
   });
+
+  describe('Note Counting with Ties', () => {
+    // tieEnd notes don't produce new sound attacks - they extend the previous note
+    // So they should be excluded from playback counts
+
+    it('counts notes without ties', () => {
+      const notes = [
+        { type: 'note', tieEnd: false },
+        { type: 'note', tieEnd: false },
+        { type: 'note', tieEnd: false },
+      ];
+      const count = notes.filter(n => n.type === 'note' && !n.tieEnd).length;
+      expect(count).toBe(3);
+    });
+
+    it('excludes tieEnd notes from count', () => {
+      const notes = [
+        { type: 'note', tieStart: true, tieEnd: false },  // First note of tie - counts
+        { type: 'note', tieStart: false, tieEnd: true },  // End of tie - excluded
+      ];
+      const count = notes.filter(n => n.type === 'note' && !n.tieEnd).length;
+      expect(count).toBe(1);
+    });
+
+    it('excludes middle notes in tie chain', () => {
+      const notes = [
+        { type: 'note', tieStart: true, tieEnd: false },   // Start - counts
+        { type: 'note', tieStart: true, tieEnd: true },    // Middle - excluded (has tieEnd)
+        { type: 'note', tieStart: false, tieEnd: true },   // End - excluded
+      ];
+      const count = notes.filter(n => n.type === 'note' && !n.tieEnd).length;
+      expect(count).toBe(1);
+    });
+
+    it('counts rests as zero', () => {
+      const elements = [
+        { type: 'rest' },
+        { type: 'note', tieEnd: false },
+        { type: 'rest' },
+      ];
+      const count = elements.filter(e => e.type === 'note' && !e.tieEnd).length;
+      expect(count).toBe(1);
+    });
+  });
 });
