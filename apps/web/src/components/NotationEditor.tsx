@@ -6,6 +6,7 @@ import { ArticulationPalette } from './ArticulationPalette';
 import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
 import { ExportDropdown } from './ExportDropdown';
+import { PianoKeyboard } from './creative/PianoKeyboard';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -65,6 +66,9 @@ export function NotationEditor() {
   const [notesRenderedCount, setNotesRenderedCount] = useState(0);
   const [notesPlayedCount, setNotesPlayedCount] = useState(0);
   const [showDebugPanel, setShowDebugPanel] = useState(true);
+
+  // Piano keyboard visibility
+  const [showPiano, setShowPiano] = useState(false);
 
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
@@ -213,6 +217,17 @@ export function NotationEditor() {
     // Clear selection when adding new notes
     setSelectedElementId(null);
   }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition?.tempo]);
+
+  // Handle piano keyboard input - similar to staff click but piano plays its own sound
+  const handlePianoInput = useCallback((pitch: Pitch) => {
+    const duration = getEffectiveDuration();
+
+    // Add to composition (piano already plays sound on key press)
+    appendElement(pitch, duration, { isRest: false, chordType });
+
+    // Clear selection when adding new notes
+    setSelectedElementId(null);
+  }, [getEffectiveDuration, chordType, appendElement]);
 
   // Handle note click - select existing note
   const handleNoteClick = useCallback((elementId: string) => {
@@ -797,6 +812,22 @@ export function NotationEditor() {
           Vogel im Käfig
         </button>
 
+        {/* Piano toggle button */}
+        <button
+          className={`sig-btn ${showPiano ? 'active' : ''}`}
+          onClick={() => setShowPiano(!showPiano)}
+          style={{
+            marginLeft: 8,
+            background: showPiano ? '#9c27b0' : '#e0e0e0',
+            color: showPiano ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showPiano ? 'bold' : 'normal',
+          }}
+          title="Toggle virtual piano keyboard"
+        >
+          Piano
+        </button>
+
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
@@ -850,6 +881,14 @@ export function NotationEditor() {
           svgRef={svgRef}
         />
       </div>
+
+      {/* Virtual Piano Keyboard */}
+      {showPiano && (
+        <PianoKeyboard
+          onNoteInput={handlePianoInput}
+          disabled={isPlaying}
+        />
+      )}
 
       {/* Debug Panel - Note Count Verification */}
       {showDebugPanel && (
