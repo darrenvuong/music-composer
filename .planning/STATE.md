@@ -12,16 +12,16 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 Phase: 7 of 10 (Creative Input Methods)
 Plan: 4 of 6 in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 07-04-PLAN.md (Rhythm Tapper)
+Last activity: 2026-01-31 — Completed 07-03-PLAN.md (Humming Input)
 
-Progress: [████████░░] 85%
+Progress: [████████░░] 87%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 33
-- Average duration: 3.4 min
-- Total execution time: 1.90 hours
+- Total plans completed: 34
+- Average duration: 3.5 min
+- Total execution time: 1.98 hours
 
 **By Phase:**
 
@@ -33,10 +33,10 @@ Progress: [████████░░] 85%
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
-| 07-creative-input-methods | 3 | 12min | 4min |
+| 07-creative-input-methods | 4 | 17min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 07-04 (4min), 07-01 (5min), 07-02 (3min), 06-04 (3min), 06-05 (2min)
+- Last 5 plans: 07-03 (5min), 07-04 (4min), 07-01 (5min), 07-02 (3min), 06-04 (3min)
 - Trend: Phase 7 creative input components in progress
 
 *Updated after each plan completion*
@@ -163,6 +163,10 @@ Recent decisions affecting current work:
 - Rhythm tapper manual BPM control by default - user controls with option to use estimated
 - Rhythm tapper sets selected duration when applied - integrates with note input flow
 - Space key shortcut for hands-free rhythm tapping
+- pitchy library for Web Audio pitch detection - FFT-based autocorrelation
+- Clarity threshold 0.9 for accepting pitches - filters noise effectively
+- Buffer size 5 for pitch smoothing - balances responsiveness vs stability
+- HummingRecorder reuses handlePianoInput callback - same note creation as keyboard
 
 ### Roadmap Evolution
 
@@ -190,5 +194,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 07-04-PLAN.md (Rhythm Tapper)
+Stopped at: Completed 07-03-PLAN.md (Humming Input)
 Resume file: None
