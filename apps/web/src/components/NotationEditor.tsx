@@ -6,9 +6,7 @@ import { ArticulationPalette } from './ArticulationPalette';
 import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
 import { ExportDropdown } from './ExportDropdown';
-import { PianoKeyboard } from './creative/PianoKeyboard';
-import { RhythmTapper } from './creative/RhythmTapper';
-import { HummingRecorder } from './creative/HummingRecorder';
+import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { HummingReview } from './creative/HummingReview';
 import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
@@ -71,14 +69,8 @@ export function NotationEditor() {
   const [notesPlayedCount, setNotesPlayedCount] = useState(0);
   const [showDebugPanel, setShowDebugPanel] = useState(true);
 
-  // Piano keyboard visibility
-  const [showPiano, setShowPiano] = useState(false);
-
-  // Rhythm tapper visibility
-  const [showRhythmTapper, setShowRhythmTapper] = useState(false);
-
-  // Humming recorder visibility
-  const [showHumming, setShowHumming] = useState(false);
+  // Creative input panel visibility (unified panel for piano, humming, rhythm)
+  const [showCreativePanel, setShowCreativePanel] = useState(false);
 
   // Humming review state
   const [showHummingReview, setShowHummingReview] = useState(false);
@@ -279,7 +271,7 @@ export function NotationEditor() {
 
     setHummingDetectedNotes(events);
     setShowHummingReview(true);
-    setShowHumming(false); // Hide recorder while reviewing
+    setShowCreativePanel(false); // Hide panel while reviewing
   }, []);
 
   // Handle review accept - add notes to composition
@@ -303,8 +295,8 @@ export function NotationEditor() {
     setShowHummingReview(false);
     setHummingDetectedNotes(null);
     setHummingQualityWarning(null);
-    // Optionally show recorder again
-    setShowHumming(true);
+    // Show creative panel again to continue input
+    setShowCreativePanel(true);
   }, []);
 
   // Handle render complete callback from ScoreView
@@ -884,52 +876,20 @@ export function NotationEditor() {
           Vogel im Käfig
         </button>
 
-        {/* Piano toggle button */}
+        {/* Creative Input toggle button */}
         <button
-          className={`sig-btn ${showPiano ? 'active' : ''}`}
-          onClick={() => setShowPiano(!showPiano)}
+          className={`sig-btn ${showCreativePanel ? 'active' : ''}`}
+          onClick={() => setShowCreativePanel(!showCreativePanel)}
           style={{
             marginLeft: 8,
-            background: showPiano ? '#9c27b0' : '#e0e0e0',
-            color: showPiano ? '#fff' : '#333',
+            background: showCreativePanel ? '#9c27b0' : '#e0e0e0',
+            color: showCreativePanel ? '#fff' : '#333',
             border: 'none',
-            fontWeight: showPiano ? 'bold' : 'normal',
+            fontWeight: showCreativePanel ? 'bold' : 'normal',
           }}
-          title="Toggle virtual piano keyboard"
+          title="Open creative input panel (piano, humming, rhythm)"
         >
-          Piano
-        </button>
-
-        {/* Rhythm Tapper toggle button */}
-        <button
-          className={`sig-btn ${showRhythmTapper ? 'active' : ''}`}
-          onClick={() => setShowRhythmTapper(!showRhythmTapper)}
-          style={{
-            marginLeft: 4,
-            background: showRhythmTapper ? '#e91e63' : '#e0e0e0',
-            color: showRhythmTapper ? '#fff' : '#333',
-            border: 'none',
-            fontWeight: showRhythmTapper ? 'bold' : 'normal',
-          }}
-          title="Toggle rhythm tapper"
-        >
-          Rhythm
-        </button>
-
-        {/* Humming Recorder toggle button */}
-        <button
-          className={`sig-btn ${showHumming ? 'active' : ''}`}
-          onClick={() => setShowHumming(!showHumming)}
-          style={{
-            marginLeft: 4,
-            background: showHumming ? '#00bcd4' : '#e0e0e0',
-            color: showHumming ? '#fff' : '#333',
-            border: 'none',
-            fontWeight: showHumming ? 'bold' : 'normal',
-          }}
-          title="Toggle humming recorder"
-        >
-          Hum
+          Create
         </button>
 
         <span className="title">{composition?.title ?? 'New Composition'}</span>
@@ -987,30 +947,16 @@ export function NotationEditor() {
       </div>
 
       {/* Virtual Piano Keyboard */}
-      {showPiano && (
-        <PianoKeyboard
-          onNoteInput={handlePianoInput}
-          disabled={isPlaying}
-        />
-      )}
-
-      {/* Rhythm Tapper */}
-      {showRhythmTapper && (
-        <RhythmTapper
-          onRhythmInput={handleRhythmInput}
-          initialBPM={composition?.tempo ?? 120}
-          disabled={isPlaying}
-        />
-      )}
-
-      {/* Humming Recorder */}
-      {showHumming && !showHummingReview && (
-        <HummingRecorder
-          onRecordingComplete={handleHummingComplete}
-          onNoteDetected={handlePianoInput}
-          disabled={isPlaying}
-        />
-      )}
+      {/* Creative Input Panel */}
+      <CreativeInputPanel
+        isOpen={showCreativePanel && !showHummingReview}
+        onClose={() => setShowCreativePanel(false)}
+        onNoteInput={handlePianoInput}
+        onHummingComplete={handleHummingComplete}
+        onRhythmComplete={handleRhythmInput}
+        selectedDuration={selectedDuration}
+        disabled={isPlaying}
+      />
 
       {/* Humming Review */}
       {showHummingReview && hummingDetectedNotes && (
