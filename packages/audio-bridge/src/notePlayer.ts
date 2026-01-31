@@ -195,3 +195,10 @@ export function getCurrentInstrument(): InstrumentType {
 export function getNotesPlayedCount(): number {
   return 0;
 }
+
+/**
+ * Get the count of notes that were skipped (placeholder).
+ */
+export function getNotesSkippedCount(): number {
+  return 0;
+}
