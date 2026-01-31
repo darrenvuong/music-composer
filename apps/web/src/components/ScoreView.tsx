@@ -108,9 +108,19 @@ export function ScoreView({
       renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current);
     }
 
-    // Report rendered note count (excluding rests)
+    // Report rendered note count (excluding rests, counting chord notes individually)
     if (onRenderComplete) {
-      const notesRendered = collectedNotes.filter(cn => cn.element.type !== 'rest').length;
+      let notesRendered = 0;
+      for (const cn of collectedNotes) {
+        if (cn.element.type === 'rest') continue;
+        if (cn.element.type === 'chord') {
+          // Count each note in the chord
+          const chord = cn.element as { type: 'chord'; notes: { pitch: unknown }[] };
+          notesRendered += chord.notes.length;
+        } else {
+          notesRendered += 1;
+        }
+      }
       onRenderComplete(notesRendered);
     }
   }, [composition, width, highlightedElementId, selectedElementId, onRenderComplete]);

@@ -95,21 +95,34 @@ export function NotationEditor() {
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
 
-  // Calculate total notes from composition (excluding rests)
+  // Calculate total individual notes from composition (excluding rests)
+  // Chords count as multiple notes (one per pitch)
   const totalNotesInModel = useCallback((): number => {
     if (!composition) return 0;
     const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
     let count = 0;
+
+    const countElement = (el: NoteElement) => {
+      if (el.type === 'rest') return;
+      if (el.type === 'chord') {
+        // Count each note in the chord
+        const chord = el as { type: 'chord'; notes: { pitch: Pitch }[] };
+        count += chord.notes.length;
+      } else if (el.type === 'note') {
+        count += 1;
+      }
+    };
+
     for (const measure of measures) {
       for (const element of measure.elements) {
         if (element.type === 'tuplet') {
           // Count notes inside tuplet
           const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
           for (const te of tuplet.elements) {
-            if (te.type !== 'rest') count++;
+            countElement(te);
           }
-        } else if (element.type !== 'rest') {
-          count++;
+        } else {
+          countElement(element as NoteElement);
         }
       }
     }
