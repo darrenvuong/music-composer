@@ -17,11 +17,13 @@
   },
   "dependencies": {
     "audio-bridge": "workspace:*",
+    "creative-input": "workspace:^",
     "midi-exporter": "workspace:^",
     "midi-transcriber": "workspace:*",
     "music-engine": "workspace:*",
     "music-renderer": "workspace:*",
     "pdf-exporter": "workspace:^",
+    "pitchy": "^4.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "soundfont-player": "^0.12.0",

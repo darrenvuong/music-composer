@@ -1,0 +1,372 @@
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { PitchDetector } from 'pitchy';
+import { frequencyToPitch, getCentsDeviation, PitchBuffer } from 'creative-input';
+import type { PitchDetectionResult } from 'creative-input';
+import type { Pitch } from 'types';
+
+/**
+ * State of the pitch detection system.
+ */
+export type PitchDetectionState = 'idle' | 'requesting' | 'active' | 'error';
+
+/**
+ * A detected pitch event with timing.
+ */
+export interface DetectedPitchEvent {
+  /** The detected pitch */
+  pitch: Pitch;
+  /** Timestamp when this pitch was detected (ms since recording start) */
+  timestamp: number;
+  /** Approximate duration of this pitch (ms) */
+  duration: number;
+  /** Average clarity/confidence of the detection */
+  clarity: number;
+}
+
+/**
+ * Options for pitch detection.
+ */
+export interface PitchDetectionOptions {
+  /** Minimum clarity threshold for accepting a pitch (0-1, default 0.9) */
+  clarityThreshold?: number;
+  /** Minimum SNR in dB for accepting audio (default 10) */
+  minSnrDb?: number;
+  /** Size of pitch smoothing buffer (default 5) */
+  bufferSize?: number;
+}
+
+/**
+ * Return type for the usePitchDetection hook.
+ */
+export interface UsePitchDetectionReturn {
+  /** Current state of pitch detection */
+  state: PitchDetectionState;
+  /** Current pitch being detected (or null if none) */
+  currentPitch: PitchDetectionResult | null;
+  /** Array of recorded pitch events */
+  recordedPitches: DetectedPitchEvent[];
+  /** Whether currently recording */
+  isRecording: boolean;
+  /** Error message if state is 'error' */
+  error: string | null;
+  /** Start pitch detection (request microphone access) */
+  start: () => Promise<void>;
+  /** Stop pitch detection and release microphone */
+  stop: () => void;
+  /** Start recording pitch events */
+  startRecording: () => void;
+  /** Stop recording and return collected events */
+  stopRecording: () => DetectedPitchEvent[];
+  /** Clear recorded pitches */
+  clearRecording: () => void;
+}
+
+// Audio analysis constants
+const FFT_SIZE = 2048;
+
+/**
+ * Hook for real-time pitch detection using Web Audio API and pitchy.
+ *
+ * @param options - Configuration options
+ * @returns Pitch detection state and controls
+ */
+export function usePitchDetection(
+  options: PitchDetectionOptions = {}
+): UsePitchDetectionReturn {
+  const {
+    clarityThreshold = 0.9,
+    bufferSize = 5,
+  } = options;
+
+  // State
+  const [state, setState] = useState<PitchDetectionState>('idle');
+  const [currentPitch, setCurrentPitch] = useState<PitchDetectionResult | null>(null);
+  const [recordedPitches, setRecordedPitches] = useState<DetectedPitchEvent[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Refs for audio objects (not in state to avoid re-renders)
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+  const detectorRef = useRef<PitchDetector<Float32Array> | null>(null);
+  const pitchBufferRef = useRef<PitchBuffer>(new PitchBuffer(bufferSize));
+
+  // Recording state refs
+  const recordingStartTimeRef = useRef<number>(0);
+  const currentPitchStartRef = useRef<{ pitch: Pitch; startTime: number; clarities: number[] } | null>(null);
+  const recordedPitchesRef = useRef<DetectedPitchEvent[]>([]);
+
+  /**
+   * Analyze audio and detect pitch.
+   */
+  const analyzePitch = useCallback(() => {
+    if (!analyserRef.current || !detectorRef.current) return;
+
+    const analyser = analyserRef.current;
+    const detector = detectorRef.current;
+    const dataArray = new Float32Array(analyser.fftSize);
+
+    const analyze = () => {
+      if (state !== 'active') return;
+
+      analyser.getFloatTimeDomainData(dataArray);
+
+      // Detect pitch using pitchy
+      const [frequency, clarity] = detector.findPitch(
+        dataArray,
+        audioContextRef.current?.sampleRate ?? 44100
+      );
+
+      // Add to buffer for smoothing
+      pitchBufferRef.current.add(frequency, clarity);
+
+      // Check clarity threshold
+      if (clarity >= clarityThreshold) {
+        // Get stable pitch from buffer
+        const stableFrequency = pitchBufferRef.current.getStablePitch(3, 0.5);
+
+        if (stableFrequency !== null) {
+          const pitch = frequencyToPitch(stableFrequency);
+          const cents = getCentsDeviation(stableFrequency);
+
+          const result: PitchDetectionResult = {
+            pitch,
+            frequency: stableFrequency,
+            clarity,
+            centsDeviation: cents,
+          };
+
+          setCurrentPitch(result);
+
+          // Handle recording
+          if (isRecording && pitch) {
+            const now = performance.now();
+            const elapsed = now - recordingStartTimeRef.current;
+
+            // Check if this is a new pitch or continuation
+            const currentNote = currentPitchStartRef.current;
+            const isSamePitch = currentNote &&
+              currentNote.pitch.step === pitch.step &&
+              currentNote.pitch.octave === pitch.octave &&
+              currentNote.pitch.alter === pitch.alter;
+
+            if (isSamePitch) {
+              // Same pitch - accumulate clarity
+              currentNote.clarities.push(clarity);
+            } else {
+              // Different pitch - save previous and start new
+              if (currentNote) {
+                const avgClarity = currentNote.clarities.reduce((a, b) => a + b, 0) / currentNote.clarities.length;
+                const event: DetectedPitchEvent = {
+                  pitch: currentNote.pitch,
+                  timestamp: currentNote.startTime,
+                  duration: elapsed - currentNote.startTime,
+                  clarity: avgClarity,
+                };
+                recordedPitchesRef.current.push(event);
+                setRecordedPitches([...recordedPitchesRef.current]);
+              }
+
+              // Start tracking new pitch
+              currentPitchStartRef.current = {
+                pitch,
+                startTime: elapsed,
+                clarities: [clarity],
+              };
+            }
+          }
+        } else {
+          setCurrentPitch(null);
+        }
+      } else {
+        setCurrentPitch(null);
+
+        // If recording and we had a pitch, finalize it
+        if (isRecording && currentPitchStartRef.current) {
+          const now = performance.now();
+          const elapsed = now - recordingStartTimeRef.current;
+          const currentNote = currentPitchStartRef.current;
+          const avgClarity = currentNote.clarities.reduce((a, b) => a + b, 0) / currentNote.clarities.length;
+
+          const event: DetectedPitchEvent = {
+            pitch: currentNote.pitch,
+            timestamp: currentNote.startTime,
+            duration: elapsed - currentNote.startTime,
+            clarity: avgClarity,
+          };
+          recordedPitchesRef.current.push(event);
+          setRecordedPitches([...recordedPitchesRef.current]);
+          currentPitchStartRef.current = null;
+        }
+      }
+
+      // Continue analysis loop
+      animationFrameRef.current = requestAnimationFrame(analyze);
+    };
+
+    analyze();
+  }, [state, clarityThreshold, isRecording]);
+
+  /**
+   * Start pitch detection (request microphone access).
+   */
+  const start = useCallback(async () => {
+    if (state === 'active') return;
+
+    setState('requesting');
+    setError(null);
+
+    try {
+      // Request microphone access
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+
+      mediaStreamRef.current = stream;
+
+      // Create audio context and nodes
+      const audioContext = new AudioContext();
+      audioContextRef.current = audioContext;
+
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = FFT_SIZE;
+      analyserRef.current = analyser;
+
+      // Connect microphone to analyser
+      const source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
+
+      // Create pitch detector
+      detectorRef.current = PitchDetector.forFloat32Array(analyser.fftSize);
+
+      // Reset pitch buffer
+      pitchBufferRef.current = new PitchBuffer(bufferSize);
+
+      setState('active');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to access microphone';
+      setError(message);
+      setState('error');
+    }
+  }, [state, bufferSize]);
+
+  /**
+   * Stop pitch detection and release resources.
+   */
+  const stop = useCallback(() => {
+    // Cancel animation frame
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+
+    // Stop media stream
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+    }
+
+    // Close audio context
+    if (audioContextRef.current) {
+      audioContextRef.current.close();
+      audioContextRef.current = null;
+    }
+
+    // Clear refs
+    analyserRef.current = null;
+    detectorRef.current = null;
+
+    // Reset state
+    setState('idle');
+    setCurrentPitch(null);
+    setIsRecording(false);
+  }, []);
+
+  /**
+   * Start recording pitch events.
+   */
+  const startRecording = useCallback(() => {
+    recordingStartTimeRef.current = performance.now();
+    currentPitchStartRef.current = null;
+    recordedPitchesRef.current = [];
+    setRecordedPitches([]);
+    setIsRecording(true);
+  }, []);
+
+  /**
+   * Stop recording and return collected events.
+   */
+  const stopRecording = useCallback((): DetectedPitchEvent[] => {
+    // Finalize any in-progress pitch
+    if (currentPitchStartRef.current) {
+      const now = performance.now();
+      const elapsed = now - recordingStartTimeRef.current;
+      const currentNote = currentPitchStartRef.current;
+      const avgClarity = currentNote.clarities.reduce((a, b) => a + b, 0) / currentNote.clarities.length;
+
+      const event: DetectedPitchEvent = {
+        pitch: currentNote.pitch,
+        timestamp: currentNote.startTime,
+        duration: elapsed - currentNote.startTime,
+        clarity: avgClarity,
+      };
+      recordedPitchesRef.current.push(event);
+    }
+
+    setIsRecording(false);
+    currentPitchStartRef.current = null;
+
+    const result = [...recordedPitchesRef.current];
+    setRecordedPitches(result);
+    return result;
+  }, []);
+
+  /**
+   * Clear recorded pitches.
+   */
+  const clearRecording = useCallback(() => {
+    recordedPitchesRef.current = [];
+    setRecordedPitches([]);
+    currentPitchStartRef.current = null;
+  }, []);
+
+  // Start analysis loop when active
+  useEffect(() => {
+    if (state === 'active') {
+      analyzePitch();
+    }
+
+    return () => {
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current);
+        animationFrameRef.current = null;
+      }
+    };
+  }, [state, analyzePitch]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stop();
+    };
+  }, [stop]);
+
+  return {
+    state,
+    currentPitch,
+    recordedPitches,
+    isRecording,
+    error,
+    start,
+    stop,
+    startRecording,
+    stopRecording,
+    clearRecording,
+  };
+}
