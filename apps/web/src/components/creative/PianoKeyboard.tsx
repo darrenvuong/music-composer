@@ -107,9 +107,9 @@ export function PianoKeyboard({
 }: PianoKeyboardProps) {
   const [pressedKey, setPressedKey] = useState<number | null>(null);
   const [scrollOffset, setScrollOffset] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const keysRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [initialized, setInitialized] = useState(false);
 
   const totalOctaves = maxOctave - minOctave;
   const keys = generateKeys(minOctave, totalOctaves);
@@ -119,34 +119,43 @@ export function PianoKeyboard({
   // Total width of all keys
   const totalWidth = whiteKeys.length * WHITE_KEY_WIDTH;
 
-  // Calculate max scroll offset
-  const maxScroll = Math.max(0, totalWidth - containerWidth + 40); // 40px padding
+  // Check if scrolling is needed
+  const needsScroll = totalWidth > viewportWidth && viewportWidth > 0;
 
-  // Measure container width
+  // Calculate max scroll offset (how far we can scroll right)
+  const maxScroll = Math.max(0, totalWidth - viewportWidth);
+
+  // Measure viewport width
   useEffect(() => {
     const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.clientWidth);
+      if (viewportRef.current) {
+        setViewportWidth(viewportRef.current.clientWidth);
       }
     };
 
+    // Use ResizeObserver for accurate measurements
+    const resizeObserver = new ResizeObserver(updateWidth);
+    if (viewportRef.current) {
+      resizeObserver.observe(viewportRef.current);
+    }
+
     updateWidth();
-    window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
+    return () => resizeObserver.disconnect();
   }, []);
 
   // Center the keyboard initially (around C4)
   useEffect(() => {
-    if (containerWidth > 0 && totalWidth > containerWidth) {
+    if (viewportWidth > 0 && !initialized && totalWidth > viewportWidth) {
       // Calculate position to center C4 (MIDI 60)
       const c4Index = whiteKeys.findIndex(k => k.midi === 60);
       if (c4Index >= 0) {
         const c4Position = c4Index * WHITE_KEY_WIDTH;
-        const centerOffset = c4Position - (containerWidth / 2) + (WHITE_KEY_WIDTH / 2);
+        const centerOffset = c4Position - (viewportWidth / 2) + (WHITE_KEY_WIDTH / 2);
         setScrollOffset(Math.max(0, Math.min(maxScroll, centerOffset)));
+        setInitialized(true);
       }
     }
-  }, [containerWidth, totalWidth, maxScroll, whiteKeys]);
+  }, [viewportWidth, totalWidth, maxScroll, whiteKeys, initialized]);
 
   // Navigate keyboard left
   const scrollLeft = useCallback(() => {
@@ -254,13 +263,12 @@ export function PianoKeyboard({
   }, [disabled, scrollOffset, minOctave, handleKeyPress, handleKeyRelease, scrollLeft, scrollRight]);
 
   const canScrollLeft = scrollOffset > 0;
-  const canScrollRight = scrollOffset < maxScroll;
-  const needsScroll = totalWidth > containerWidth;
+  const canScrollRight = scrollOffset < maxScroll - 1; // -1 for float precision
 
   return (
     <div className={`piano-keyboard ${disabled ? 'disabled' : ''}`}>
       {/* Scroll container */}
-      <div className="piano-scroll-container" ref={containerRef}>
+      <div className="piano-scroll-container">
         {/* Left scroll indicator */}
         {needsScroll && (
           <button
@@ -273,11 +281,10 @@ export function PianoKeyboard({
           </button>
         )}
 
-        {/* Viewport */}
-        <div className="piano-viewport">
+        {/* Viewport - ref here for accurate width measurement */}
+        <div className="piano-viewport" ref={viewportRef}>
           <div
             className="piano-keys"
-            ref={keysRef}
             style={{
               transform: `translateX(${-scrollOffset}px)`,
               width: `${totalWidth}px`,
