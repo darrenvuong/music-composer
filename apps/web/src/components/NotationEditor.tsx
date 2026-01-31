@@ -8,6 +8,7 @@ import { HairpinPalette } from './HairpinPalette';
 import { ExportDropdown } from './ExportDropdown';
 import { PianoKeyboard } from './creative/PianoKeyboard';
 import { RhythmTapper } from './creative/RhythmTapper';
+import { HummingRecorder } from './creative/HummingRecorder';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -73,6 +74,9 @@ export function NotationEditor() {
 
   // Rhythm tapper visibility
   const [showRhythmTapper, setShowRhythmTapper] = useState(false);
+
+  // Humming recorder visibility
+  const [showHumming, setShowHumming] = useState(false);
 
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
@@ -860,6 +864,22 @@ export function NotationEditor() {
           Rhythm
         </button>
 
+        {/* Humming Recorder toggle button */}
+        <button
+          className={`sig-btn ${showHumming ? 'active' : ''}`}
+          onClick={() => setShowHumming(!showHumming)}
+          style={{
+            marginLeft: 4,
+            background: showHumming ? '#00bcd4' : '#e0e0e0',
+            color: showHumming ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showHumming ? 'bold' : 'normal',
+          }}
+          title="Toggle humming recorder"
+        >
+          Hum
+        </button>
+
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
@@ -927,6 +947,14 @@ export function NotationEditor() {
         <RhythmTapper
           onRhythmInput={handleRhythmInput}
           initialBPM={composition?.tempo ?? 120}
+          disabled={isPlaying}
+        />
+      )}
+
+      {/* Humming Recorder */}
+      {showHumming && (
+        <HummingRecorder
+          onNoteDetected={handlePianoInput}
           disabled={isPlaying}
         />
       )}
