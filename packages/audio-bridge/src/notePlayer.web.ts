@@ -620,6 +620,10 @@ export async function resumePlayback(): Promise<boolean> {
 
   console.log('[audio-bridge] Resuming from note index', resumeFromIndex, 'with', adjustedNotes.length, 'remaining notes');
 
+  // Update pausedNotes to the adjusted notes we're about to play
+  // This is critical for subsequent pause/resume cycles to work correctly
+  pausedNotes = adjustedNotes;
+
   // Play remaining notes
   await playComposition(adjustedNotes, {
     ...pausedOptions,
