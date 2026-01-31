@@ -15,3 +15,12 @@ export {
   renderMidiToWav,
   loadSoundfont,
 } from './FluidSynthRenderer';
+
+// Audio Converter (WAV to MP3)
+export {
+  convertWavToMp3,
+  checkFfmpegInstalled,
+  getFfmpegVersion,
+  getBitrateForQuality,
+  FFmpegNotFoundError,
+} from './AudioConverter';
