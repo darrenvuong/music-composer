@@ -1,0 +1,53 @@
+.audio-preview {
+  padding: 8px;
+  background: #f5f5f5;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.audio-preview-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.audio-preview-play-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #ddd;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.audio-preview-play-btn:hover {
+  background: #f0f0f0;
+}
+
+.audio-preview-time {
+  font-family: monospace;
+  font-size: 12px;
+  color: #666;
+  flex: 1;
+}
+
+.audio-preview-download-btn {
+  padding: 6px 12px;
+  background: #007AFF;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+
+.audio-preview-download-btn:hover {
+  background: #0066DD;
+}
