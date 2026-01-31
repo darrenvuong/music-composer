@@ -1,4 +1,4 @@
-import type { Pitch, Duration } from 'types';
+import type { Pitch } from 'types';
 
 /**
  * Result of pitch detection from audio signal.
