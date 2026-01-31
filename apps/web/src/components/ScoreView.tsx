@@ -71,11 +71,12 @@ export function ScoreView({
     const collectedNotes: CollectedNote[] = [];
 
     // Render each row
-    rows.forEach((rowMeasureIndices, rowIndex) => {
+    rows.forEach((rowInfo, rowIndex) => {
       renderRow(
         context,
         measures,
-        rowMeasureIndices,
+        rowInfo.measureIndices,
+        rowInfo.measureWidths,
         rowIndex,
         timeSignature,
         keySignature,
@@ -211,42 +212,87 @@ function countActualNotes(elements: MeasureElement[]): number {
   return Math.ceil(count);
 }
 
+/** Row info with measure indices and stretched widths */
+interface RowInfo {
+  measureIndices: number[];
+  measureWidths: number[];
+}
+
 function groupMeasuresIntoRows(
   measures: { elements: MeasureElement[] }[],
   availableWidth: number
-): number[][] {
-  const rows: number[][] = [];
+): RowInfo[] {
+  const rows: RowInfo[] = [];
   let currentRow: number[] = [];
+  let currentRowWidths: number[] = [];
   let currentRowWidth = LAYOUT.MARGIN;
 
   const numMeasures = Math.max(1, measures.length);
+  const usableWidth = availableWidth - LAYOUT.MARGIN * 2;
 
+  // First pass: pack measures greedily
   for (let i = 0; i < numMeasures; i++) {
     const isFirstInRow = currentRow.length === 0;
     const noteCount = measures[i] ? countActualNotes(measures[i].elements) : 0;
     const measureWidth = calculateMeasureWidth(noteCount, isFirstInRow);
 
     if (currentRowWidth + measureWidth > availableWidth - LAYOUT.MARGIN && currentRow.length > 0) {
-      rows.push(currentRow);
+      // Finalize current row with justified widths
+      rows.push(justifyRow(currentRow, currentRowWidths, usableWidth));
       currentRow = [i];
-      currentRowWidth = LAYOUT.MARGIN + calculateMeasureWidth(noteCount, true);
+      const firstWidth = calculateMeasureWidth(noteCount, true);
+      currentRowWidths = [firstWidth];
+      currentRowWidth = LAYOUT.MARGIN + firstWidth;
     } else {
       currentRow.push(i);
+      currentRowWidths.push(measureWidth);
       currentRowWidth += measureWidth;
     }
   }
 
   if (currentRow.length > 0) {
-    rows.push(currentRow);
+    // Don't justify the last row if it's less than 60% full
+    const contentWidth = currentRowWidths.reduce((a, b) => a + b, 0);
+    if (contentWidth / usableWidth >= 0.6) {
+      rows.push(justifyRow(currentRow, currentRowWidths, usableWidth));
+    } else {
+      rows.push({ measureIndices: currentRow, measureWidths: currentRowWidths });
+    }
   }
 
   return rows;
+}
+
+/**
+ * Justify a row by stretching measure widths to fill available width.
+ */
+function justifyRow(
+  measureIndices: number[],
+  measureWidths: number[],
+  availableWidth: number
+): RowInfo {
+  const contentWidth = measureWidths.reduce((a, b) => a + b, 0);
+  const stretchFactor = availableWidth / contentWidth;
+
+  // Apply stretch factor to each measure width
+  const stretchedWidths = measureWidths.map(w => Math.floor(w * stretchFactor));
+
+  // Distribute any remaining pixels to avoid rounding gaps
+  const totalStretched = stretchedWidths.reduce((a, b) => a + b, 0);
+  let remainder = availableWidth - totalStretched;
+  for (let i = 0; i < stretchedWidths.length && remainder > 0; i++) {
+    stretchedWidths[i]++;
+    remainder--;
+  }
+
+  return { measureIndices, measureWidths: stretchedWidths };
 }
 
 function renderRow(
   context: ReturnType<Renderer['getContext']>,
   measures: { elements: MeasureElement[] }[],
   measureIndices: number[],
+  measureWidths: number[],
   rowIndex: number,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
@@ -264,8 +310,7 @@ function renderRow(
   measureIndices.forEach((measureIndex, indexInRow) => {
     const isFirstInRow = indexInRow === 0;
     const measure = measures[measureIndex];
-    const noteCount = measure ? countActualNotes(measure.elements) : 0;
-    const staveWidth = calculateMeasureWidth(noteCount, isFirstInRow);
+    const staveWidth = measureWidths[indexInRow];
 
     const stave = new Stave(x, rowY, staveWidth);
 
@@ -460,12 +505,13 @@ function renderPedalMarkings(
   pedalEvents: PedalEvent[],
   collectedNotes: CollectedNote[]
 ): void {
-  // Find the closest note to a given beat position, returning full info
-  const findNoteInfoAtBeat = (targetBeat: number): CollectedNote | null => {
+  // Find the closest note to a given beat position
+  const findNoteAtBeat = (targetBeat: number, rowIndex?: number): CollectedNote | null => {
     let closestNote: CollectedNote | null = null;
     let closestDiff = Infinity;
 
     for (const note of collectedNotes) {
+      if (rowIndex !== undefined && note.rowIndex !== rowIndex) continue;
       const diff = Math.abs(note.globalBeat - targetBeat);
       if (diff < closestDiff) {
         closestDiff = diff;
@@ -478,34 +524,31 @@ function renderPedalMarkings(
 
   // Create and draw pedal markings
   pedalEvents.forEach(event => {
-    const startNoteInfo = findNoteInfoAtBeat(event.startBeat);
-    const endNoteInfo = findNoteInfoAtBeat(event.endBeat);
+    const startNoteInfo = findNoteAtBeat(event.startBeat);
+    const endNoteInfo = findNoteAtBeat(event.endBeat, startNoteInfo?.rowIndex);
 
-    // Skip pedals that span multiple rows (causes visual disconnection)
+    // Skip pedals that span multiple rows or have invalid notes
     if (!startNoteInfo || !endNoteInfo) return;
     if (startNoteInfo.rowIndex !== endNoteInfo.rowIndex) return;
-
-    const startNote = startNoteInfo.staveNote;
-    const endNote = endNoteInfo.staveNote;
 
     let pedalMarking: PedalMarking;
 
     switch (event.pedalType) {
       case 'sustain':
-        pedalMarking = PedalMarking.createSustain([startNote, endNote]);
+        pedalMarking = PedalMarking.createSustain([startNoteInfo.staveNote, endNoteInfo.staveNote]);
         break;
       case 'sostenuto':
-        pedalMarking = PedalMarking.createSostenuto([startNote, endNote]);
+        pedalMarking = PedalMarking.createSostenuto([startNoteInfo.staveNote, endNoteInfo.staveNote]);
         break;
       case 'soft':
-        pedalMarking = PedalMarking.createUnaCorda([startNote, endNote]);
+        pedalMarking = PedalMarking.createUnaCorda([startNoteInfo.staveNote, endNoteInfo.staveNote]);
         break;
       default:
-        pedalMarking = PedalMarking.createSustain([startNote, endNote]);
+        pedalMarking = PedalMarking.createSustain([startNoteInfo.staveNote, endNoteInfo.staveNote]);
     }
 
-    // Reduce font size (default is 30pt, way too large)
-    pedalMarking.setFont('Bravura,Academico', 18);
+    // Use smaller font
+    pedalMarking.setFont('Bravura,Academico', 16);
 
     pedalMarking.setContext(context).draw();
   });
@@ -621,12 +664,12 @@ function renderHairpinMarkings(
     // Position below the staff (1 = below)
     hairpin.setPosition(1);
 
-    // Set render options for proper sizing
+    // Set render options for proper sizing - increased yShift for better spacing
     hairpin.setRenderOptions({
       leftShiftPx: 0,
       rightShiftPx: 0,
       height: 10,
-      yShift: 20, // Position below staff
+      yShift: 30, // Increased from 20 - more clearance for dynamics
     });
 
     hairpin.setContext(context).draw();

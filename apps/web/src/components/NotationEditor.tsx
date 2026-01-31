@@ -1,11 +1,12 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { ScoreView } from './ScoreView';
-import { Toolbar } from './Toolbar';
-import { ChordPalette, ArticulationPalette, DynamicsPalette, HairpinPalette, DebugPanel } from 'ui';
+import { EditingPanel } from './EditingPanel';
+import { DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { HummingReview } from './creative/HummingReview';
 import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
+import { useContainerWidth } from '../hooks/useContainerWidth';
 import {
   useCompositionStore,
   useEditorStore,
@@ -66,6 +67,8 @@ export function NotationEditor() {
   const setShowDebugPanel = useUIStore((state) => state.setShowDebugPanel);
   const showCreativePanel = useUIStore((state) => state.showCreativePanel);
   const setShowCreativePanel = useUIStore((state) => state.setShowCreativePanel);
+  const showEditingPanel = useUIStore((state) => state.showEditingPanel);
+  const setShowEditingPanel = useUIStore((state) => state.setShowEditingPanel);
   const showHummingReview = useUIStore((state) => state.showHummingReview);
   const setShowHummingReview = useUIStore((state) => state.setShowHummingReview);
 
@@ -83,6 +86,9 @@ export function NotationEditor() {
   // Humming review state (local - workflow specific)
   const [hummingDetectedNotes, setHummingDetectedNotes] = useState<DetectedPitchEvent[] | null>(null);
   const [hummingQualityWarning, setHummingQualityWarning] = useState<string | null>(null);
+
+  // Container width for responsive layout
+  const { containerRef: scoreContainerRef, width: containerWidth } = useContainerWidth();
 
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
@@ -288,8 +294,14 @@ export function NotationEditor() {
   // Handle note click - select existing note
   const handleNoteClick = useCallback((elementId: string) => {
     // Toggle selection if same note, otherwise select new note
-    setSelectedElementId(selectedElementId === elementId ? null : elementId);
-  }, [selectedElementId, setSelectedElementId]);
+    const isDeselecting = selectedElementId === elementId;
+    setSelectedElementId(isDeselecting ? null : elementId);
+
+    // Auto-show editing panel when selecting a note
+    if (!isDeselecting) {
+      setShowEditingPanel(true);
+    }
+  }, [selectedElementId, setSelectedElementId, setShowEditingPanel]);
 
   // Handle rhythm tapper input - log durations to console for now
   // Future: could use durations to set selected duration or add rhythmic pattern
@@ -701,7 +713,7 @@ export function NotationEditor() {
   }
 
   return (
-    <div className="notation-editor">
+    <div className={`notation-editor ${showEditingPanel ? 'panel-open' : ''}`}>
       {/* Header */}
       <div className="header">
         <div className="signature-buttons">
@@ -772,74 +784,6 @@ export function NotationEditor() {
           Redo
         </button>
 
-        {/* Tempo Control */}
-        <div className="tempo-control" style={{ marginLeft: 8, display: 'flex', alignItems: 'center', gap: 4 }}>
-          <label style={{ fontSize: 12, color: '#666' }}>BPM:</label>
-          <input
-            type="number"
-            min={40}
-            max={240}
-            value={composition?.tempo ?? 120}
-            onChange={(e) => {
-              const val = parseInt(e.target.value, 10);
-              if (!isNaN(val) && val >= 40 && val <= 240) {
-                updateTempo(val);
-              }
-            }}
-            disabled={isPlaying}
-            style={{
-              width: 50,
-              padding: '4px 6px',
-              border: '1px solid #ccc',
-              borderRadius: 4,
-              fontSize: 13,
-              textAlign: 'center',
-            }}
-          />
-        </div>
-
-        {/* Metronome Toggle */}
-        <button
-          className={`sig-btn ${metronomeEnabled ? 'active' : ''}`}
-          onClick={() => setMetronomeEnabled(!metronomeEnabled)}
-          disabled={isPlaying}
-          style={{
-            marginLeft: 4,
-            background: metronomeEnabled ? '#4caf50' : '#e0e0e0',
-            color: metronomeEnabled ? '#fff' : '#333',
-            border: 'none',
-            fontWeight: metronomeEnabled ? 'bold' : 'normal',
-          }}
-          title="Toggle metronome"
-        >
-          Metronome
-        </button>
-
-        {/* Instrument Selector */}
-        <select
-          value={selectedInstrument}
-          onChange={(e) => handleInstrumentChange(e.target.value as InstrumentType)}
-          disabled={isPlaying || isInstrumentLoading}
-          style={{
-            marginLeft: 8,
-            padding: '4px 8px',
-            border: '1px solid #ccc',
-            borderRadius: 4,
-            fontSize: 13,
-            cursor: isPlaying || isInstrumentLoading ? 'not-allowed' : 'pointer',
-            opacity: isInstrumentLoading ? 0.6 : 1,
-          }}
-          title="Select instrument"
-        >
-          <option value="piano">Piano</option>
-          <option value="electric-piano">Electric Piano</option>
-          <option value="organ">Organ</option>
-          <option value="strings">Strings</option>
-          <option value="synth">Synth</option>
-        </select>
-        {isInstrumentLoading && (
-          <span style={{ marginLeft: 4, fontSize: 12, color: '#666' }}>Loading...</span>
-        )}
 
 
         <button
@@ -921,51 +865,30 @@ export function NotationEditor() {
           Create
         </button>
 
+        {/* Edit toggle button */}
+        <button
+          className={`sig-btn ${showEditingPanel ? 'active' : ''}`}
+          onClick={() => setShowEditingPanel(!showEditingPanel)}
+          style={{
+            marginLeft: 4,
+            background: showEditingPanel ? '#ff5722' : '#e0e0e0',
+            color: showEditingPanel ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showEditingPanel ? 'bold' : 'normal',
+          }}
+          title="Open editing tools panel"
+        >
+          Edit
+        </button>
+
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
-      {/* Toolbar */}
-      <Toolbar
-        selectedDuration={selectedDuration}
-        onDurationSelect={setSelectedDuration}
-        isRestMode={isRestMode}
-        onRestModeToggle={() => setIsRestMode(!isRestMode)}
-        isDotted={isDotted}
-        onDottedToggle={() => setIsDotted(!isDotted)}
-      />
-
-      {/* Chord Palette */}
-      <ChordPalette selected={chordType} onSelect={setChordType} />
-
-      {/* Articulation Palette */}
-      <ArticulationPalette
-        selectedElementId={selectedElementId}
-        currentArticulations={getSelectedElementArticulations()}
-        onToggleArticulation={handleToggleArticulation}
-      />
-
-      {/* Dynamics Palette */}
-      <DynamicsPalette
-        selectedElementId={selectedElementId}
-        currentDynamic={getSelectedElementDynamic()}
-        onSelectDynamic={handleSelectDynamic}
-      />
-
-      {/* Hairpin Palette */}
-      <HairpinPalette
-        selectedElementId={selectedElementId}
-        selectedElementBeat={getSelectedElementBeat()}
-        pendingHairpin={pendingHairpin}
-        onStartHairpin={handleStartHairpin}
-        onCancelHairpin={handleCancelHairpin}
-        onCompleteHairpin={handleCompleteHairpin}
-      />
-
       {/* Score */}
-      <div className="score-container">
+      <div className="score-container" ref={scoreContainerRef}>
         <ScoreView
           composition={composition}
-          width={800}
+          width={containerWidth}
           highlightedElementId={playingElementId}
           selectedElementId={selectedElementId}
           onStaffClick={handleStaffClick}
@@ -1005,7 +928,38 @@ export function NotationEditor() {
         </div>
       )}
 
-      {/* Debug Panel - Note Count Verification */}
+      {/* Editing Panel */}
+      <EditingPanel
+        isOpen={showEditingPanel}
+        onClose={() => setShowEditingPanel(false)}
+        selectedDuration={selectedDuration}
+        onDurationSelect={setSelectedDuration}
+        isRestMode={isRestMode}
+        onRestModeToggle={() => setIsRestMode(!isRestMode)}
+        isDotted={isDotted}
+        onDottedToggle={() => setIsDotted(!isDotted)}
+        chordType={chordType}
+        onChordTypeSelect={setChordType}
+        selectedElementId={selectedElementId}
+        currentArticulations={getSelectedElementArticulations()}
+        onToggleArticulation={handleToggleArticulation}
+        currentDynamic={getSelectedElementDynamic()}
+        onSelectDynamic={handleSelectDynamic}
+        selectedElementBeat={getSelectedElementBeat()}
+        pendingHairpin={pendingHairpin}
+        onStartHairpin={handleStartHairpin}
+        onCancelHairpin={handleCancelHairpin}
+        onCompleteHairpin={handleCompleteHairpin}
+        tempo={composition?.tempo ?? 120}
+        onTempoChange={updateTempo}
+        metronomeEnabled={metronomeEnabled}
+        onMetronomeToggle={() => setMetronomeEnabled(!metronomeEnabled)}
+        selectedInstrument={selectedInstrument}
+        onInstrumentChange={handleInstrumentChange}
+        isInstrumentLoading={isInstrumentLoading}
+        isPlaying={isPlaying}
+      />
+
       {/* Debug Panel */}
       <DebugPanel
         isOpen={showDebugPanel}

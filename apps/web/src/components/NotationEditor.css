@@ -3,6 +3,11 @@
   flex-direction: column;
   height: 100vh;
   background: #fff;
+  transition: margin-right 0.25s ease-out;
+}
+
+.notation-editor.panel-open {
+  margin-right: 280px;
 }
 
 .loading {
@@ -106,6 +111,8 @@
   flex: 1;
   padding: 20px;
   overflow: auto;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Humming Review Container */

@@ -176,12 +176,13 @@ export function elementToStaveNote(
  * Layout constants for score rendering.
  */
 export const LAYOUT = {
-  STAVE_HEIGHT: 160,
+  STAVE_HEIGHT: 180,       // Was 160 - more vertical room for dynamics/articulations
   CLEF_WIDTH: 100,
-  MIN_NOTE_WIDTH: 40,
-  MIN_MEASURE_WIDTH: 120,
+  MIN_NOTE_WIDTH: 45,      // Was 40 - slightly more horizontal space
+  MIN_MEASURE_WIDTH: 130,  // Was 120 - better baseline width
   MARGIN: 10,
-  LEDGER_LINE_RANGE: 6, // How many line-spacings above/below staff to allow clicks
+  LEDGER_LINE_RANGE: 6,    // How many line-spacings above/below staff to allow clicks
+  DYNAMICS_OFFSET: 25,     // Offset for dynamics below notes
 } as const;
 
 /**
