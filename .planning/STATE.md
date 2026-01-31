@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 6 of 10 (Export Capabilities)
-Plan: 3 of TBD in current phase
+Plan: 4 of TBD in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 06-03-PLAN.md (Audio Renderer Package)
+Last activity: 2026-01-31 — Completed 06-01-PLAN.md (MIDI Exporter)
 
-Progress: [████████░░] 83%
+Progress: [████████░░] 84%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 27
+- Total plans completed: 28
 - Average duration: 3.4 min
-- Total execution time: 1.58 hours
+- Total execution time: 1.67 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [████████░░] 83%
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
-| 06-export-capabilities | 3 | 7min | 2.3min |
+| 06-export-capabilities | 4 | 12min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 03.2-03 (3min), 03.2-02 (15min), 03.2-06 (8min), 06-02 (2min), 06-03 (3min)
-- Trend: Phase 6 progressing with export packages
+- Last 5 plans: 03.2-02 (15min), 03.2-06 (8min), 06-02 (2min), 06-03 (3min), 06-01 (5min)
+- Trend: Phase 6 MIDI exporter complete
 
 *Updated after each plan completion*
 
@@ -135,6 +135,10 @@ Recent decisions affecting current work:
 - Quality presets: standard (128k/44100Hz), high (192k/48000Hz), studio (320k/96000Hz)
 - Soundfont path via SOUNDFONT_PATH env var or options parameter
 - FFmpegNotFoundError with platform-specific installation instructions
+- Default velocity 80 when not specified in Composition for MIDI export
+- Velocity conversion: 0-127 to 0-1 for @tonejs/midi API
+- CC values normalized 0-1 (not 0-127) for @tonejs/midi control changes
+- Key signature round-trip has known @tonejs/midi limitation (key may be undefined)
 
 ### Roadmap Evolution
 
@@ -159,5 +163,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 06-03-PLAN.md (Audio Renderer Package)
+Stopped at: Completed 06-01-PLAN.md (MIDI Exporter)
 Resume file: None
