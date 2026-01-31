@@ -148,6 +148,13 @@ Recent decisions affecting current work:
 - Unicode symbols for play/pause instead of emoji for cross-platform
 
 **From Phase 07 execution:**
+- creative-input package at packages/creative-input for shared pitch/rhythm/quality utilities
+- MIDI math for pitch conversion: midiNote = 12 * log2(freq/440) + 69
+- Vocal range bounds: C2 (MIDI 36) to C6 (MIDI 84) for frequencyToPitch
+- SNR thresholds for quality: excellent >= 18dB, good >= 15dB, acceptable >= 10dB, poor >= 5dB
+- Clarity-weighted averaging in PitchBuffer for pitch smoothing
+- Median interval for BPM estimation in TapTracker (robust to outliers)
+- Duration grid constant (DURATION_GRID) for quantization lookup
 - Creative input components in apps/web/src/components/creative/ directory
 - Piano keyboard 2-octave default (C3-B4) for reasonable screen space
 - Computer keyboard shortcuts: a-j for white keys, w/e/t/y/u for black keys
@@ -180,5 +187,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 07-02-PLAN.md (Virtual Piano Keyboard)
+Stopped at: Completed 07-01-PLAN.md (Creative Input Package)
 Resume file: None
