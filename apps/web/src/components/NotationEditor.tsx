@@ -129,6 +129,11 @@ export function NotationEditor() {
     return count;
   }, [composition]);
 
+  // Reset played count when composition changes (new song loaded)
+  useEffect(() => {
+    setNotesPlayedCount(0);
+  }, [composition?.title]);
+
   // Poll notes played count during playback
   useEffect(() => {
     if (!isPlaying) return;
@@ -404,6 +409,7 @@ export function NotationEditor() {
   // Handle stop (return to beginning)
   const handleStop = useCallback(() => {
     stopPlayback();
+    setNotesPlayedCount(0); // Reset debug counter
   }, [stopPlayback]);
 
   // Helper to create a note element from DemoElement
