@@ -207,10 +207,15 @@ Plans:
   3. User can review and correct AI-generated notation from humming before accepting
   4. User can tap rhythms and see rhythm pattern converted to notation
   5. User receives feedback when audio quality is too low for accurate transcription
-**Plans**: TBD
+**Plans**: 6 plans
 
 Plans:
-- [ ] 08-01: TBD during phase planning
+- [ ] 07-01-PLAN.md — Create creative-input package with pitch/rhythm/quality utilities
+- [ ] 07-02-PLAN.md — Virtual piano keyboard for web (audio + note input)
+- [ ] 07-03-PLAN.md — Humming transcription with pitch detection (web)
+- [ ] 07-04-PLAN.md — Rhythm tapping input with quantization (web)
+- [ ] 07-05-PLAN.md — Humming review UI and audio quality feedback
+- [ ] 07-06-PLAN.md — Integration and human verification
 
 ### Phase 8: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
@@ -272,7 +277,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 4. Notation Expression | 1/1 | Complete | 2026-01-30 |
 | 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
 | 6. Export Capabilities | 6/6 | Complete | 2026-01-31 |
-| 7. Creative Input Methods | 0/TBD | Not started | - |
+| 7. Creative Input Methods | 0/6 | Not started | - |
 | 8. Freemium & Tier Management | 0/TBD | Not started | - |
 | 9. Authentication & Cloud Sync | 0/TBD | Not started | - |
 | 10. Cross-Platform Deployment | 0/TBD | Not started | - |
