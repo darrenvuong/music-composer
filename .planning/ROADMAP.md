@@ -180,10 +180,15 @@ Plans:
   5. Exported MIDI files open correctly in DAW software (GarageBand, Logic, Ableton)
   6. MIDI export round-trip tests pass (Composition → MIDI → parse → verify events match)
   7. Dev-mode note count debug UI shows total notes = rendered = played (sync verification)
-**Plans**: TBD
+**Plans**: 6 plans
 
 Plans:
-- [ ] 06-01: TBD during phase planning
+- [ ] 06-01-PLAN.md — Create midi-exporter package with TDD (Composition to MIDI conversion)
+- [ ] 06-02-PLAN.md — Create pdf-exporter package (VexFlow SVG to PDF)
+- [ ] 06-03-PLAN.md — Create audio-renderer package (FluidSynth + FFmpeg)
+- [ ] 06-04-PLAN.md — Create backend export API (POST /api/export/audio)
+- [ ] 06-05-PLAN.md — Create export UI components (ExportDropdown, AudioPreview)
+- [ ] 06-06-PLAN.md — Integration and human verification
 
 ### Phase 7: Authentication & Cloud Sync
 **Goal**: Users can create accounts and access their compositions from any device
@@ -198,7 +203,7 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 06-01: TBD during phase planning
+- [ ] 07-01: TBD during phase planning
 
 ### Phase 8: Creative Input Methods
 **Goal**: Users can create notation through accessible input methods beyond traditional note-by-note editing
@@ -213,7 +218,7 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 07-01: TBD during phase planning
+- [ ] 08-01: TBD during phase planning
 
 ### Phase 9: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
@@ -226,9 +231,6 @@ Plans:
   4. User can view pricing and upgrade to paid tier via payment flow
   5. Paid tier user has unlimited compositions, instruments, and notes verified working
 **Plans**: TBD
-
-Plans:
-- [ ] 08-01: TBD during phase planning
 
 Plans:
 - [ ] 09-01: TBD during phase planning
@@ -262,7 +264,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 3.2 Transcription Pipeline | 6/6 | Complete | 2026-01-29 |
 | 4. Notation Expression | 1/1 | Complete | 2026-01-30 |
 | 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
-| 6. Export Capabilities | 0/TBD | Not started | - |
+| 6. Export Capabilities | 0/6 | Planning complete | - |
 | 7. Authentication & Cloud Sync | 0/TBD | Not started | - |
 | 8. Creative Input Methods | 0/TBD | Not started | - |
 | 9. Freemium & Tier Management | 0/TBD | Not started | - |
