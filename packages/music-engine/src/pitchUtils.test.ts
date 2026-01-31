@@ -5,7 +5,6 @@ import {
   shiftPitchBySemitones,
   shiftPitchByStep,
   isPitchInRange,
-  DEFAULT_PITCH_RANGE,
 } from './pitchUtils';
 import type { Pitch } from 'types';
 

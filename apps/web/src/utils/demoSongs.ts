@@ -1,4 +1,5 @@
 import type { Pitch, Duration, Dynamic, ArticulationType, PedalEvent, GraceNote, TempoEvent } from 'types';
+import { GENERATED_DEMOS } from './generatedDemos';
 
 // Element can be a single note or a chord (multiple pitches)
 export interface DemoElement {
@@ -2904,7 +2905,8 @@ export const vogelImKafig: DemoSong = {
 // EXPORTS
 // ============================================
 
-export const DEMO_SONGS = {
+// Manual demos created in this file
+const MANUAL_DEMOS = {
   happyBirthday,
   featureTest,
   interstellar,
@@ -2912,4 +2914,10 @@ export const DEMO_SONGS = {
   lilium,
   loneliness,
   vogelImKafig,
+};
+
+// Combine manual demos with auto-generated demos from MIDI files
+export const DEMO_SONGS = {
+  ...MANUAL_DEMOS,
+  ...GENERATED_DEMOS,
 };

@@ -31,7 +31,7 @@ export function midiToPitch(midi: number): Pitch {
   // Map semitones to steps with accidentals
   // White keys: 0=C, 2=D, 4=E, 5=F, 7=G, 9=A, 11=B
   // Black keys: 1=C#, 3=D#, 6=F#, 8=G#, 10=A#
-  const SEMITONE_TO_PITCH: { step: Pitch['step']; alter: number }[] = [
+  const SEMITONE_TO_PITCH: { step: Pitch['step']; alter: Pitch['alter'] }[] = [
     { step: 'C', alter: 0 },  // 0
     { step: 'C', alter: 1 },  // 1 (C#)
     { step: 'D', alter: 0 },  // 2

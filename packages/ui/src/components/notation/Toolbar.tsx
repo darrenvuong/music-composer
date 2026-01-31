@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import type { Duration } from 'types';
 import { DurationPicker } from './DurationPicker';

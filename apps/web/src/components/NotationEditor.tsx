@@ -14,6 +14,7 @@ import {
   createComposition,
   createMeasure,
   createNote,
+  createRest,
   createChord,
   createTuplet,
   undo,
@@ -550,7 +551,12 @@ export function NotationEditor() {
 
   // Helper to create a note element from DemoElement
   const createNoteElement = (element: DemoElement): NoteElement => {
-    if (element.pitches.length === 1) {
+    if (element.pitches.length === 0) {
+      // Rest - empty pitches array
+      return createRest(element.duration, {
+        dynamic: element.dynamic,
+      });
+    } else if (element.pitches.length === 1) {
       return createNote(element.pitches[0], element.duration, {
         velocity: element.velocity,
         dynamic: element.dynamic,
@@ -873,56 +879,31 @@ export function NotationEditor() {
           <ExportDropdown composition={composition} svgRef={svgRef} />
         )}
 
-        {/* Demo buttons */}
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('featureTest')}
-          style={{ marginLeft: 8, background: '#ff6f00', color: '#fff', border: 'none', fontWeight: 'bold' }}
+        {/* Demo Songs Dropdown */}
+        <select
+          onChange={(e) => {
+            if (e.target.value) {
+              loadDemoSong(e.target.value as keyof typeof DEMO_SONGS);
+              e.target.value = ''; // Reset to placeholder
+            }
+          }}
+          defaultValue=""
+          style={{
+            marginLeft: 8,
+            padding: '6px 10px',
+            border: '1px solid #ccc',
+            borderRadius: 4,
+            fontSize: 13,
+            cursor: 'pointer',
+            background: '#fff',
+          }}
+          title="Load a demo song"
         >
-          Feature Test
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('happyBirthday')}
-          style={{ marginLeft: 4, background: '#2e7d32', color: '#fff', border: 'none' }}
-        >
-          Happy Birthday
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('interstellar')}
-          style={{ marginLeft: 4, background: '#1a237e', color: '#fff', border: 'none' }}
-        >
-          Interstellar
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('youCanBecomeAHero')}
-          style={{ marginLeft: 4, background: '#c62828', color: '#fff', border: 'none' }}
-        >
-          Hero Academia
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('lilium')}
-          style={{ marginLeft: 4, background: '#7b1fa2', color: '#fff', border: 'none' }}
-        >
-          Lilium
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('loneliness')}
-          style={{ marginLeft: 4, background: '#455a64', color: '#fff', border: 'none' }}
-        >
-          Loneliness
-        </button>
-        <button
-          className="sig-btn"
-          onClick={() => loadDemoSong('vogelImKafig')}
-          style={{ marginLeft: 4, background: '#5d4037', color: '#fff', border: 'none' }}
-        >
-          Vogel im Käfig
-        </button>
+          <option value="" disabled>Demo Songs</option>
+          {Object.entries(DEMO_SONGS).map(([key, song]) => (
+            <option key={key} value={key}>{song.title}</option>
+          ))}
+        </select>
 
         {/* Creative Input toggle button */}
         <button
