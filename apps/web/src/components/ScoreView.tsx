@@ -111,7 +111,8 @@ export function ScoreView({
       renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current);
     }
 
-    // Report rendered note count (excluding rests, counting chord notes individually)
+    // Report rendered note count (excluding rests and tieEnd notes, counting chord notes individually)
+    // tieEnd notes are visually rendered but don't produce new sound attacks
     if (onRenderComplete) {
       let notesRendered = 0;
       for (const cn of collectedNotes) {
@@ -120,6 +121,12 @@ export function ScoreView({
           // Count each note in the chord
           const chord = cn.element as { type: 'chord'; notes: { pitch: unknown }[] };
           notesRendered += chord.notes.length;
+        } else if (cn.element.type === 'note') {
+          // Skip tieEnd notes - they don't produce new attacks during playback
+          const note = cn.element as { type: 'note'; tieEnd?: boolean };
+          if (!note.tieEnd) {
+            notesRendered += 1;
+          }
         } else {
           notesRendered += 1;
         }

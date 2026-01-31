@@ -442,8 +442,9 @@ export function stopAllNotes(): void {
 }
 
 // Lookahead scheduling constants
-const LOOKAHEAD_TIME = 0.1;    // Schedule 100ms ahead
-const SCHEDULE_INTERVAL = 25;  // Check every 25ms
+const LOOKAHEAD_TIME = 0.25;   // Schedule 250ms ahead (increased for dense MIDIs)
+const SCHEDULE_INTERVAL = 15;  // Check every 15ms (more frequent for better timing)
+const LATE_NOTE_TOLERANCE = 0.1; // Allow notes up to 100ms in the past (scheduler can fall behind)
 
 // Playback state
 let isPlaying = false;
@@ -452,8 +453,9 @@ let schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
 let highlightTimeoutIds: ReturnType<typeof setTimeout>[] = [];
 let scheduledNoteHandles: Array<{ stop: () => void }> = [];
 
-// Debug counter for notes actually scheduled/played
+// Debug counters for notes scheduled/played and skipped
 let notesPlayedCount = 0;
+let notesSkippedCount = 0;
 
 // Pause/resume state
 let pausedAtTime = 0; // Elapsed time when paused (seconds)
@@ -503,6 +505,14 @@ export function getNotesPlayedCount(): number {
   return notesPlayedCount;
 }
 
+/**
+ * Get the count of notes that were skipped due to timing issues.
+ * A non-zero value indicates scheduler lag or timing problems.
+ */
+export function getNotesSkippedCount(): number {
+  return notesSkippedCount;
+}
+
 // Reference to playback start time for position tracking
 let playbackStartTimeRef: number | null = null;
 
@@ -519,6 +529,7 @@ export function stopPlayback(): void {
   pausedOptions = null;
   playbackStartTimeRef = null;
   notesPlayedCount = 0;
+  notesSkippedCount = 0;
 
   // Stop the scheduler loop
   if (schedulerIntervalId !== null) {
@@ -823,8 +834,9 @@ export async function playComposition(
     // Store notes and options for potential resume
     pausedNotes = notes;
     pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome, timeSignature };
-    // Reset debug counter for new playback
+    // Reset debug counters for new playback
     notesPlayedCount = 0;
+    notesSkippedCount = 0;
   }
 
   isPlaying = true;
@@ -866,7 +878,10 @@ export async function playComposition(
   });
 
   // Record when playback started on the audio clock
-  const playbackStartTime = audioContext.currentTime;
+  // Add a small buffer (10ms) to ensure first notes aren't missed due to
+  // timing race between setting playbackStartTime and first scheduler run
+  const STARTUP_BUFFER = 0.01; // 10ms
+  const playbackStartTime = audioContext.currentTime + STARTUP_BUFFER;
   playbackStartTimeRef = playbackStartTime; // Store for position tracking
   let nextNoteIndex = 0;
   currentNextNoteIndex = 0; // Reset module-level tracker
@@ -898,8 +913,11 @@ export async function playComposition(
       // Calculate when this note should play on the audio timeline
       const noteAudioTime = playbackStartTime + note.startTime;
 
-      // Only schedule if the note hasn't already passed
-      if (noteAudioTime > currentTime) {
+      // Schedule if the note is in the future OR only slightly in the past
+      // Allow notes up to LATE_NOTE_TOLERANCE behind (scheduler can fall behind due to
+      // main thread blocking, setInterval imprecision, or browser throttling)
+      // Web Audio API handles slightly-past times by playing immediately
+      if (noteAudioTime >= currentTime - LATE_NOTE_TOLERANCE) {
         // Calculate base duration
         let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
         const naturalEndTime = note.startTime + durationSecs;
@@ -966,6 +984,10 @@ export async function playComposition(
           }, Math.max(0, delayMs));
           highlightTimeoutIds.push(timeoutId);
         }
+      } else {
+        // Note was skipped because it already passed - track for debugging
+        notesSkippedCount++;
+        console.warn(`[audio-bridge] Skipped note ${noteIndex}: noteAudioTime=${noteAudioTime.toFixed(3)}, currentTime=${currentTime.toFixed(3)}, diff=${(noteAudioTime - currentTime).toFixed(3)}s`);
       }
 
       nextNoteIndex++;
@@ -982,7 +1004,7 @@ export async function playComposition(
         const beatAudioTime = playbackStartTime + nextBeatTime;
 
         // Only schedule if the beat hasn't already passed
-        if (beatAudioTime > currentTime) {
+        if (beatAudioTime >= currentTime) {
           // Beat 1 of each measure gets accent (0, beatsPerMeasure, 2*beatsPerMeasure, etc.)
           const isAccent = (nextMetronomeBeat % beatsPerMeasure) === 0;
           scheduleMetronomeClick(beatAudioTime, isAccent);

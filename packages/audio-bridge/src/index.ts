@@ -55,6 +55,7 @@ export {
   getCurrentInstrument,
   // Debug counters
   getNotesPlayedCount,
+  getNotesSkippedCount,
 } from './notePlayer';
 export type { ScheduledNote, PlayCompositionOptions, InstrumentType } from './notePlayer';
 

@@ -113,7 +113,12 @@ export function NotationEditor() {
         const chord = el as { type: 'chord'; notes: { pitch: Pitch }[] };
         count += chord.notes.length;
       } else if (el.type === 'note') {
-        count += 1;
+        // Skip tieEnd notes - they don't produce new attacks during playback
+        // (they extend the previous note's duration instead)
+        const note = el as { type: 'note'; tieEnd?: boolean };
+        if (!note.tieEnd) {
+          count += 1;
+        }
       }
     };
 
