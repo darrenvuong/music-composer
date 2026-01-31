@@ -12,16 +12,16 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 Phase: 6 of 10 (Export Capabilities)
 Plan: 4 of TBD in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 06-01-PLAN.md (MIDI Exporter)
+Last activity: 2026-01-31 — Completed 06-04-PLAN.md (Backend Export API)
 
 Progress: [████████░░] 84%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 28
+- Total plans completed: 29
 - Average duration: 3.4 min
-- Total execution time: 1.67 hours
+- Total execution time: 1.72 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [████████░░] 84%
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
-| 06-export-capabilities | 4 | 12min | 3min |
+| 06-export-capabilities | 5 | 15min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 03.2-02 (15min), 03.2-06 (8min), 06-02 (2min), 06-03 (3min), 06-01 (5min)
-- Trend: Phase 6 MIDI exporter complete
+- Last 5 plans: 03.2-06 (8min), 06-02 (2min), 06-03 (3min), 06-01 (5min), 06-04 (3min)
+- Trend: Phase 6 export packages + backend API complete
 
 *Updated after each plan completion*
 
@@ -139,6 +139,9 @@ Recent decisions affecting current work:
 - Velocity conversion: 0-127 to 0-1 for @tonejs/midi API
 - CC values normalized 0-1 (not 0-127) for @tonejs/midi control changes
 - Key signature round-trip has known @tonejs/midi limitation (key may be undefined)
+- Lazy initialization for synthesizer in backend - only load soundfont on first export request
+- 50mb JSON body limit in Express for large compositions
+- ArrayBuffer type assertions needed for Node.js Buffer.slice() return types
 
 ### Roadmap Evolution
 
@@ -163,5 +166,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 06-01-PLAN.md (MIDI Exporter)
+Stopped at: Completed 06-04-PLAN.md (Backend Export API)
 Resume file: None
