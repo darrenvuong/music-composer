@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount soundfonts directory for persistence
+      - ./soundfonts:/app/apps/backend/soundfonts
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - SALAMANDER_SFZ_PATH=/app/apps/backend/soundfonts/SalamanderGrandPiano-SFZ+FLAC-V3+20200602/SalamanderGrandPiano-V3+20200602.sfz
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Development variant with hot reload
+  backend-dev:
+    build:
+      context: ../..
+      dockerfile: apps/backend/Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./soundfonts:/app/apps/backend/soundfonts
+      - ./src:/app/apps/backend/src
+      - ./package.json:/app/apps/backend/package.json
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - SALAMANDER_SFZ_PATH=/app/apps/backend/soundfonts/SalamanderGrandPiano-SFZ+FLAC-V3+20200602/SalamanderGrandPiano-V3+20200602.sfz
+    command: ["npx", "tsx", "watch", "src/index.ts"]

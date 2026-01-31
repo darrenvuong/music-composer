@@ -1,0 +1,42 @@
+# Dependencies
+**/node_modules
+node_modules
+
+# Build outputs
+**/dist
+dist
+**/.turbo
+.turbo
+
+# Logs
+*.log
+**/*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# Documentation
+*.md
+.planning
+docs
+
+# Other apps (not needed for backend)
+apps/web
+apps/mobile
+
+# Tests
+**/*.test.ts
+**/*.spec.ts
+
+# IDE
+.vscode
+.idea
+
+# OS files
+.DS_Store
