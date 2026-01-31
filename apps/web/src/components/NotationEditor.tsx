@@ -7,6 +7,7 @@ import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
 import { ExportDropdown } from './ExportDropdown';
 import { PianoKeyboard } from './creative/PianoKeyboard';
+import { RhythmTapper } from './creative/RhythmTapper';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -69,6 +70,9 @@ export function NotationEditor() {
 
   // Piano keyboard visibility
   const [showPiano, setShowPiano] = useState(false);
+
+  // Rhythm tapper visibility
+  const [showRhythmTapper, setShowRhythmTapper] = useState(false);
 
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
@@ -233,6 +237,18 @@ export function NotationEditor() {
   const handleNoteClick = useCallback((elementId: string) => {
     // Toggle selection if same note, otherwise select new note
     setSelectedElementId(prev => prev === elementId ? null : elementId);
+  }, []);
+
+  // Handle rhythm tapper input - log durations to console for now
+  // Future: could use durations to set selected duration or add rhythmic pattern
+  const handleRhythmInput = useCallback((durations: Duration[]) => {
+    console.log('Rhythm tapper output:', durations);
+    // For now, set the selected duration to the last tapped duration
+    if (durations.length > 0) {
+      const lastDuration = durations[durations.length - 1];
+      setSelectedDuration(lastDuration);
+      setIsDotted(false); // Reset dotted mode when rhythm sets duration
+    }
   }, []);
 
   // Handle render complete callback from ScoreView
@@ -828,6 +844,22 @@ export function NotationEditor() {
           Piano
         </button>
 
+        {/* Rhythm Tapper toggle button */}
+        <button
+          className={`sig-btn ${showRhythmTapper ? 'active' : ''}`}
+          onClick={() => setShowRhythmTapper(!showRhythmTapper)}
+          style={{
+            marginLeft: 4,
+            background: showRhythmTapper ? '#e91e63' : '#e0e0e0',
+            color: showRhythmTapper ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showRhythmTapper ? 'bold' : 'normal',
+          }}
+          title="Toggle rhythm tapper"
+        >
+          Rhythm
+        </button>
+
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
@@ -886,6 +918,15 @@ export function NotationEditor() {
       {showPiano && (
         <PianoKeyboard
           onNoteInput={handlePianoInput}
+          disabled={isPlaying}
+        />
+      )}
+
+      {/* Rhythm Tapper */}
+      {showRhythmTapper && (
+        <RhythmTapper
+          onRhythmInput={handleRhythmInput}
+          initialBPM={composition?.tempo ?? 120}
           disabled={isPlaying}
         />
       )}
