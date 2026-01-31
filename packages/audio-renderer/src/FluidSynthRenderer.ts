@@ -133,7 +133,7 @@ export async function renderMidiToWav(
     const midiArrayBuffer = midiData.buffer.slice(
       midiData.byteOffset,
       midiData.byteOffset + midiData.byteLength
-    );
+    ) as ArrayBuffer;
     await synth.addSMFDataToPlayer(midiArrayBuffer);
 
     // Start playback

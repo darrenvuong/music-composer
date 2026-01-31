@@ -374,7 +374,7 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     }
   }
 
-  return midi.toArray().buffer;
+  return midi.toArray().buffer as ArrayBuffer;
 }
 
 /**
