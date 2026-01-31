@@ -24,6 +24,7 @@ import {
   KEY_SIGNATURE_OPTIONS,
   FIFTHS_TO_KEY_LABEL,
   applyDot,
+  shiftPitchByStep,
 } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -189,9 +190,43 @@ export function NotationEditor() {
     setIsInitialized(true);
   }, [setComposition]);
 
-  // Keyboard shortcuts for undo/redo
+  // Handle pitch shift for selected element
+  const handlePitchShift = useCallback((direction: 1 | -1) => {
+    if (!selectedElementId || !composition) return;
+
+    let newPitchToPlay: Pitch | null = null;
+
+    updateElementById(selectedElementId, (element) => {
+      if (element.type === 'note' && 'pitch' in element) {
+        const note = element as { type: 'note'; pitch: Pitch };
+        const newPitch = shiftPitchByStep(note.pitch, direction);
+        newPitchToPlay = newPitch;
+        return { ...element, pitch: newPitch };
+      }
+      if (element.type === 'chord' && 'notes' in element) {
+        const chord = element as { type: 'chord'; notes: { pitch: Pitch }[] };
+        const newNotes = chord.notes.map(n => ({
+          ...n,
+          pitch: shiftPitchByStep(n.pitch, direction),
+        }));
+        if (newNotes.length > 0) {
+          newPitchToPlay = newNotes[0].pitch;
+        }
+        return { ...element, notes: newNotes };
+      }
+      return element;
+    });
+
+    // Play audio feedback after the update (not inside the callback)
+    if (newPitchToPlay) {
+      playNote(newPitchToPlay, selectedDuration, composition.tempo ?? 120);
+    }
+  }, [selectedElementId, composition, updateElementById, playNote, selectedDuration]);
+
+  // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Undo/redo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
@@ -203,11 +238,19 @@ export function NotationEditor() {
         e.preventDefault();
         redo();
       }
+      // Arrow keys for pitch editing (when element is selected)
+      else if (e.key === 'ArrowUp' && selectedElementId) {
+        e.preventDefault();
+        handlePitchShift(1);
+      } else if (e.key === 'ArrowDown' && selectedElementId) {
+        e.preventDefault();
+        handlePitchShift(-1);
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [selectedElementId, handlePitchShift]);
 
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {

@@ -16,6 +16,9 @@ export * from './constants';
 // Music theory utilities
 export * from './musicTheory';
 
+// Pitch manipulation utilities
+export * from './pitchUtils';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
