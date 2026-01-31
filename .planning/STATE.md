@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7 of 10 (Creative Input Methods)
-Plan: 4 of 6 in current phase
+Plan: 5 of 6 in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 07-03-PLAN.md (Humming Input)
+Last activity: 2026-01-31 — Completed 07-05-PLAN.md (Humming Review)
 
-Progress: [████████░░] 87%
+Progress: [████████░░] 89%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 34
+- Total plans completed: 35
 - Average duration: 3.5 min
-- Total execution time: 1.98 hours
+- Total execution time: 2.03 hours
 
 **By Phase:**
 
@@ -33,11 +33,11 @@ Progress: [████████░░] 87%
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
-| 07-creative-input-methods | 4 | 17min | 4min |
+| 07-creative-input-methods | 5 | 20min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 07-03 (5min), 07-04 (4min), 07-01 (5min), 07-02 (3min), 06-04 (3min)
-- Trend: Phase 7 creative input components in progress
+- Last 5 plans: 07-05 (3min), 07-03 (5min), 07-04 (4min), 07-01 (5min), 07-02 (3min)
+- Trend: Phase 7 creative input components nearing completion
 
 *Updated after each plan completion*
 
@@ -167,6 +167,9 @@ Recent decisions affecting current work:
 - Clarity threshold 0.9 for accepting pitches - filters noise effectively
 - Buffer size 5 for pitch smoothing - balances responsiveness vs stability
 - HummingRecorder reuses handlePianoInput callback - same note creation as keyboard
+- Pitch editing by semitone steps (+/- 1 or +/- 12 for octave) in HummingReview
+- Quality warning threshold: average clarity < 0.85 triggers warning message
+- Review-before-commit UI pattern: show detected results, allow editing, then accept
 
 ### Roadmap Evolution
 
@@ -194,5 +197,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 07-03-PLAN.md (Humming Input)
+Stopped at: Completed 07-05-PLAN.md (Humming Review)
 Resume file: None
