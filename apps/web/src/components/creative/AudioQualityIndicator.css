@@ -1,0 +1,99 @@
+/* Audio Quality Indicator Component Styles */
+
+.quality-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Quality dot */
+.quality-dot {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Sizes */
+.quality-indicator.size-small .quality-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.quality-indicator.size-medium .quality-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.quality-indicator.size-large .quality-dot {
+  width: 16px;
+  height: 16px;
+}
+
+/* Quality colors */
+.quality-indicator.quality-excellent .quality-dot {
+  background-color: #4caf50;
+}
+
+.quality-indicator.quality-good .quality-dot {
+  background-color: #8bc34a;
+}
+
+.quality-indicator.quality-acceptable .quality-dot {
+  background-color: #ffeb3b;
+}
+
+.quality-indicator.quality-poor .quality-dot {
+  background-color: #ff9800;
+  animation: quality-pulse 1.5s ease-in-out infinite;
+}
+
+.quality-indicator.quality-very-poor .quality-dot {
+  background-color: #f44336;
+  animation: quality-pulse 1s ease-in-out infinite;
+}
+
+/* Pulse animation for poor quality levels */
+@keyframes quality-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.1);
+  }
+}
+
+/* Quality message */
+.quality-message {
+  font-size: 12px;
+  color: var(--text-secondary, #aaa);
+}
+
+.quality-indicator.size-small .quality-message {
+  font-size: 10px;
+}
+
+.quality-indicator.size-large .quality-message {
+  font-size: 14px;
+}
+
+/* Message colors match quality */
+.quality-indicator.quality-excellent .quality-message {
+  color: #4caf50;
+}
+
+.quality-indicator.quality-good .quality-message {
+  color: #8bc34a;
+}
+
+.quality-indicator.quality-acceptable .quality-message {
+  color: #ffeb3b;
+}
+
+.quality-indicator.quality-poor .quality-message {
+  color: #ff9800;
+}
+
+.quality-indicator.quality-very-poor .quality-message {
+  color: #f44336;
+}
