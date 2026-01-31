@@ -4,7 +4,10 @@
  * Also supports other instruments via Soundfont.
  */
 
-import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
+import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+
+// Re-export ScheduledNote for backward compatibility
+export type { ScheduledNote };
 import { SplendidGrandPiano, Soundfont } from 'smplr';
 
 /**
@@ -642,20 +645,6 @@ export async function resumePlayback(): Promise<boolean> {
   } as Parameters<typeof playComposition>[1]);
 
   return true;
-}
-
-/**
- * Play a sequence of notes with timing.
- * Each note has a pitch, duration, and start time offset.
- */
-export interface ScheduledNote {
-  pitch: Pitch;
-  duration: Duration;
-  startTime: number; // in seconds from beginning
-  id?: string; // optional element ID for tracking
-  velocity?: number; // MIDI velocity 0-127
-  /** Optional precise duration in seconds (overrides Duration-based calculation) */
-  durationSeconds?: number;
 }
 
 /**

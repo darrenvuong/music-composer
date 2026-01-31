@@ -9,35 +9,11 @@ import {
   ScrollView,
 } from 'react-native';
 import type { KeySignature } from 'types';
-
-// Key signatures from circle of fifths
-const KEY_SIGNATURES: { label: string; fifths: number; mode: 'major' | 'minor' }[] = [
-  { label: 'C major', fifths: 0, mode: 'major' },
-  { label: 'G major', fifths: 1, mode: 'major' },
-  { label: 'D major', fifths: 2, mode: 'major' },
-  { label: 'A major', fifths: 3, mode: 'major' },
-  { label: 'E major', fifths: 4, mode: 'major' },
-  { label: 'B major', fifths: 5, mode: 'major' },
-  { label: 'F# major', fifths: 6, mode: 'major' },
-  { label: 'C# major', fifths: 7, mode: 'major' },
-  { label: 'F major', fifths: -1, mode: 'major' },
-  { label: 'Bb major', fifths: -2, mode: 'major' },
-  { label: 'Eb major', fifths: -3, mode: 'major' },
-  { label: 'Ab major', fifths: -4, mode: 'major' },
-  { label: 'Db major', fifths: -5, mode: 'major' },
-  { label: 'Gb major', fifths: -6, mode: 'major' },
-  { label: 'Cb major', fifths: -7, mode: 'major' },
-];
+import { KEY_SIGNATURE_OPTIONS, FIFTHS_TO_KEY_LABEL } from 'music-engine';
 
 // Map fifths to short label for button display
 function fifthsToLabel(fifths: number): string {
-  const labels: Record<number, string> = {
-    '-7': 'Cb', '-6': 'Gb', '-5': 'Db', '-4': 'Ab',
-    '-3': 'Eb', '-2': 'Bb', '-1': 'F', '0': 'C',
-    '1': 'G', '2': 'D', '3': 'A', '4': 'E',
-    '5': 'B', '6': 'F#', '7': 'C#',
-  };
-  return labels[fifths] ?? 'C';
+  return FIFTHS_TO_KEY_LABEL[fifths] ?? 'C';
 }
 
 interface KeySignaturePickerProps {
@@ -75,9 +51,9 @@ export function KeySignaturePicker({
   };
 
   // Separate sharps and flats for organized display
-  const sharps = KEY_SIGNATURES.filter(k => k.fifths > 0).sort((a, b) => a.fifths - b.fifths);
-  const flats = KEY_SIGNATURES.filter(k => k.fifths < 0).sort((a, b) => b.fifths - a.fifths);
-  const natural = KEY_SIGNATURES.filter(k => k.fifths === 0);
+  const sharps = KEY_SIGNATURE_OPTIONS.filter(k => k.fifths > 0).sort((a, b) => a.fifths - b.fifths);
+  const flats = KEY_SIGNATURE_OPTIONS.filter(k => k.fifths < 0).sort((a, b) => b.fifths - a.fifths);
+  const natural = KEY_SIGNATURE_OPTIONS.filter(k => k.fifths === 0);
 
   return (
     <Modal

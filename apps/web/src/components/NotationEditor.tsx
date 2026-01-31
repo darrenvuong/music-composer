@@ -1,41 +1,38 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { ScoreView } from './ScoreView';
 import { Toolbar } from './Toolbar';
-import { ChordPalette } from './ChordPalette';
-import { ArticulationPalette } from './ArticulationPalette';
-import { DynamicsPalette } from './DynamicsPalette';
-import { HairpinPalette } from './HairpinPalette';
+import { ChordPalette, ArticulationPalette, DynamicsPalette, HairpinPalette, DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { HummingReview } from './creative/HummingReview';
 import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
-import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
+import {
+  useCompositionStore,
+  useEditorStore,
+  useUIStore,
+  useCompositionActions,
+  createComposition,
+  createMeasure,
+  createNote,
+  createChord,
+  createTuplet,
+  undo,
+  redo,
+  useCanUndo,
+  useCanRedo,
+  TIME_SIGNATURE_OPTIONS,
+  KEY_SIGNATURE_OPTIONS,
+  FIFTHS_TO_KEY_LABEL,
+  applyDot,
+} from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
 import type { InstrumentType } from 'audio-bridge';
-import { useCompositionActions } from '../hooks/useCompositionActions';
-import { applyDot } from '../utils/musicTheory';
 import { DEMO_SONGS } from '../utils/demoSongs';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
-import type { ChordType } from '../utils/musicTheory';
-import type { Duration, Pitch, TimeSignature, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
+import type { Duration, Pitch, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
-
-const TIME_SIGNATURES: TimeSignature[] = [
-  { numerator: 4, denominator: 4 },
-  { numerator: 3, denominator: 4 },
-  { numerator: 2, denominator: 4 },
-  { numerator: 6, denominator: 8 },
-];
-
-const KEY_SIGNATURES = [
-  { fifths: 0, name: 'C' },
-  { fifths: 1, name: 'G' },
-  { fifths: 2, name: 'D' },
-  { fifths: -1, name: 'F' },
-  { fifths: -2, name: 'Bb' },
-];
 
 export function NotationEditor() {
   // Initialization
@@ -46,34 +43,42 @@ export function NotationEditor() {
   const updateTempo = useCompositionStore((state) => state.updateTempo);
   const addHairpinEvent = useCompositionStore((state) => state.addHairpinEvent);
 
-  // Editor state
-  const [selectedDuration, setSelectedDuration] = useState<Duration>({ numerator: 1, denominator: 4 });
-  const [isRestMode, setIsRestMode] = useState(false);
-  const [isDotted, setIsDotted] = useState(false);
-  const [chordType, setChordType] = useState<ChordType>('none');
-  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  // Editor state (from shared store)
+  const selectedDuration = useEditorStore((state) => state.selectedDuration);
+  const setSelectedDuration = useEditorStore((state) => state.setSelectedDuration);
+  const isRestMode = useEditorStore((state) => state.isRestMode);
+  const setIsRestMode = useEditorStore((state) => state.setIsRestMode);
+  const isDotted = useEditorStore((state) => state.isDotted);
+  const setIsDotted = useEditorStore((state) => state.setIsDotted);
+  const chordType = useEditorStore((state) => state.chordType);
+  const setChordType = useEditorStore((state) => state.setChordType);
+  const selectedElementId = useEditorStore((state) => state.selectedElementId);
+  const setSelectedElementId = useEditorStore((state) => state.setSelectedElementId);
 
-  // Picker visibility
-  const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
-  const [showKeySigPicker, setShowKeySigPicker] = useState(false);
+  // UI visibility state (from shared store)
+  const showTimeSigPicker = useUIStore((state) => state.showTimeSigPicker);
+  const setShowTimeSigPicker = useUIStore((state) => state.setShowTimeSigPicker);
+  const showKeySigPicker = useUIStore((state) => state.showKeySigPicker);
+  const setShowKeySigPicker = useUIStore((state) => state.setShowKeySigPicker);
+  const showDebugPanel = useUIStore((state) => state.showDebugPanel);
+  const setShowDebugPanel = useUIStore((state) => state.setShowDebugPanel);
+  const showCreativePanel = useUIStore((state) => state.showCreativePanel);
+  const setShowCreativePanel = useUIStore((state) => state.setShowCreativePanel);
+  const showHummingReview = useUIStore((state) => state.showHummingReview);
+  const setShowHummingReview = useUIStore((state) => state.setShowHummingReview);
 
-  // Metronome state
+  // Metronome state (local - playback related)
   const [metronomeEnabled, setMetronomeEnabled] = useState(false);
 
-  // Instrument state
+  // Instrument state (local - playback related)
   const [selectedInstrument, setSelectedInstrument] = useState<InstrumentType>('piano');
   const [isInstrumentLoading, setIsInstrumentLoading] = useState(false);
 
-  // Debug note counts
+  // Debug note counts (local - debug related)
   const [notesRenderedCount, setNotesRenderedCount] = useState(0);
   const [notesPlayedCount, setNotesPlayedCount] = useState(0);
-  const [showDebugPanel, setShowDebugPanel] = useState(true);
 
-  // Creative input panel visibility (unified panel for piano, humming, rhythm)
-  const [showCreativePanel, setShowCreativePanel] = useState(false);
-
-  // Humming review state
-  const [showHummingReview, setShowHummingReview] = useState(false);
+  // Humming review state (local - workflow specific)
   const [hummingDetectedNotes, setHummingDetectedNotes] = useState<DetectedPitchEvent[] | null>(null);
   const [hummingQualityWarning, setHummingQualityWarning] = useState<string | null>(null);
 
@@ -239,8 +244,8 @@ export function NotationEditor() {
   // Handle note click - select existing note
   const handleNoteClick = useCallback((elementId: string) => {
     // Toggle selection if same note, otherwise select new note
-    setSelectedElementId(prev => prev === elementId ? null : elementId);
-  }, []);
+    setSelectedElementId(selectedElementId === elementId ? null : elementId);
+  }, [selectedElementId, setSelectedElementId]);
 
   // Handle rhythm tapper input - log durations to console for now
   // Future: could use durations to set selected duration or add rhythmic pattern
@@ -660,15 +665,15 @@ export function NotationEditor() {
           </button>
           {showTimeSigPicker && (
             <div className="picker-dropdown">
-              {TIME_SIGNATURES.map(ts => (
+              {TIME_SIGNATURE_OPTIONS.map(({ label, value }) => (
                 <button
-                  key={`${ts.numerator}/${ts.denominator}`}
+                  key={label}
                   onClick={() => {
-                    updateTimeSignature(ts);
+                    updateTimeSignature(value);
                     setShowTimeSigPicker(false);
                   }}
                 >
-                  {ts.numerator}/{ts.denominator}
+                  {label}
                 </button>
               ))}
             </div>
@@ -679,19 +684,19 @@ export function NotationEditor() {
             className="sig-btn"
             onClick={() => setShowKeySigPicker(!showKeySigPicker)}
           >
-            {KEY_SIGNATURES.find(k => k.fifths === composition?.keySignature.fifths)?.name ?? 'C'}
+            {FIFTHS_TO_KEY_LABEL[composition?.keySignature.fifths ?? 0] ?? 'C'}
           </button>
           {showKeySigPicker && (
             <div className="picker-dropdown">
-              {KEY_SIGNATURES.map(ks => (
+              {KEY_SIGNATURE_OPTIONS.slice(0, 5).map(({ fifths }) => (
                 <button
-                  key={ks.fifths}
+                  key={fifths}
                   onClick={() => {
-                    updateKeySignature({ fifths: ks.fifths, mode: 'major' });
+                    updateKeySignature({ fifths, mode: 'major' });
                     setShowKeySigPicker(false);
                   }}
                 >
-                  {ks.name}
+                  {FIFTHS_TO_KEY_LABEL[fifths]}
                 </button>
               ))}
             </div>
@@ -977,88 +982,17 @@ export function NotationEditor() {
       )}
 
       {/* Debug Panel - Note Count Verification */}
-      {showDebugPanel && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 10,
-            right: 10,
-            background: '#1a1a2e',
-            color: '#eee',
-            padding: '12px 16px',
-            borderRadius: 8,
-            fontSize: 13,
-            fontFamily: 'monospace',
-            boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
-            zIndex: 1000,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontWeight: 'bold', color: '#4fc3f7' }}>Note Count Debug</span>
-            <button
-              onClick={() => setShowDebugPanel(false)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#888',
-                cursor: 'pointer',
-                fontSize: 16,
-                padding: 0,
-              }}
-            >
-              ×
-            </button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
-            <span style={{ color: '#aaa' }}>Model:</span>
-            <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalNotesInModel()}</span>
-            <span style={{ color: '#aaa' }}>Rendered:</span>
-            <span style={{ color: '#fff', fontWeight: 'bold' }}>{notesRenderedCount}</span>
-            <span style={{ color: '#aaa' }}>Played:</span>
-            <span style={{ color: '#fff', fontWeight: 'bold' }}>{notesPlayedCount}</span>
-          </div>
-          {!isPlaying && !isPaused && notesPlayedCount > 0 && (
-            <div
-              style={{
-                marginTop: 8,
-                padding: '4px 8px',
-                borderRadius: 4,
-                background: totalNotesInModel() === notesRenderedCount && notesRenderedCount === notesPlayedCount
-                  ? '#2e7d32'
-                  : '#c62828',
-                textAlign: 'center',
-                fontWeight: 'bold',
-              }}
-            >
-              {totalNotesInModel() === notesRenderedCount && notesRenderedCount === notesPlayedCount
-                ? '✓ All counts match!'
-                : '✗ Counts mismatch'}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Toggle debug panel button (when hidden) */}
-      {!showDebugPanel && (
-        <button
-          onClick={() => setShowDebugPanel(true)}
-          style={{
-            position: 'fixed',
-            bottom: 10,
-            right: 10,
-            background: '#1a1a2e',
-            color: '#4fc3f7',
-            border: 'none',
-            padding: '8px 12px',
-            borderRadius: 4,
-            fontSize: 12,
-            cursor: 'pointer',
-            fontFamily: 'monospace',
-          }}
-        >
-          Debug
-        </button>
-      )}
+      {/* Debug Panel */}
+      <DebugPanel
+        isOpen={showDebugPanel}
+        onClose={() => setShowDebugPanel(false)}
+        onOpen={() => setShowDebugPanel(true)}
+        totalNotesInModel={totalNotesInModel()}
+        notesRenderedCount={notesRenderedCount}
+        notesPlayedCount={notesPlayedCount}
+        isPlaying={isPlaying}
+        isPaused={isPaused}
+      />
     </div>
   );
 }

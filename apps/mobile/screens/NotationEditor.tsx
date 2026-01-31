@@ -20,12 +20,16 @@ import {
 } from 'ui';
 import {
   useCompositionStore,
+  useEditorStore,
+  useUIStore,
   createComposition,
   createNote,
   createRest,
   createChord,
   createMeasure,
   clearPersistedStorage,
+  getChordPitches,
+  type ChordType,
 } from 'music-engine';
 import {
   initAudio,
@@ -37,49 +41,6 @@ import {
 } from 'audio-bridge';
 import type { ScheduledNote } from 'audio-bridge';
 import type { Duration, TimeSignature, KeySignature, Note, Pitch } from 'types';
-
-// Chord types for the palette
-type ChordType = 'none' | 'major' | 'minor' | 'dom7';
-
-// Semitone intervals for each chord type (from root)
-const CHORD_INTERVALS: Record<Exclude<ChordType, 'none'>, number[]> = {
-  major: [0, 4, 7],        // root, major 3rd, perfect 5th
-  minor: [0, 3, 7],        // root, minor 3rd, perfect 5th
-  dom7: [0, 4, 7, 10],     // root, major 3rd, perfect 5th, minor 7th
-};
-
-// Note steps in chromatic order for interval calculation
-const CHROMATIC_STEPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
-const STEP_TO_SEMITONE: Record<string, number> = {
-  'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11,
-};
-
-/**
- * Calculate chord pitches from a root pitch and chord type.
- */
-function getChordPitches(root: Pitch, chordType: Exclude<ChordType, 'none'>): Pitch[] {
-  const intervals = CHORD_INTERVALS[chordType];
-  const rootSemitone = STEP_TO_SEMITONE[root.step] + (root.alter ?? 0);
-  const rootMidi = root.octave * 12 + rootSemitone;
-
-  return intervals.map(interval => {
-    const midi = rootMidi + interval;
-    const octave = Math.floor(midi / 12);
-    const semitone = midi % 12;
-
-    // Find the natural note and any alteration
-    // Prefer sharps for simplicity
-    const chromaticNote = CHROMATIC_STEPS[semitone];
-    if (chromaticNote.length === 1) {
-      // Natural note
-      return { step: chromaticNote as Pitch['step'], octave, alter: 0 };
-    } else {
-      // Sharp note - use the base note with sharp
-      const baseNote = chromaticNote[0] as Pitch['step'];
-      return { step: baseNote, octave, alter: 1 };
-    }
-  });
-}
 
 /**
  * Main notation editing screen.
@@ -175,19 +136,23 @@ export function NotationEditor() {
     onNeedNewMeasure: handleNeedNewMeasure,
   });
 
-  // Editor state
-  const [selectedDuration, setSelectedDuration] = useState<Duration>({
-    numerator: 1,
-    denominator: 4, // Default: quarter note
-  });
-  const [isRestMode, setIsRestMode] = useState(false);
-  const [isDotted, setIsDotted] = useState(false);
-  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
-  const [chordType, setChordType] = useState<ChordType>('none');
+  // Editor state (from shared store)
+  const selectedDuration = useEditorStore((state) => state.selectedDuration);
+  const setSelectedDuration = useEditorStore((state) => state.setSelectedDuration);
+  const isRestMode = useEditorStore((state) => state.isRestMode);
+  const setIsRestMode = useEditorStore((state) => state.setIsRestMode);
+  const isDotted = useEditorStore((state) => state.isDotted);
+  const setIsDotted = useEditorStore((state) => state.setIsDotted);
+  const selectedElementId = useEditorStore((state) => state.selectedElementId);
+  const setSelectedElementId = useEditorStore((state) => state.setSelectedElementId);
+  const chordType = useEditorStore((state) => state.chordType);
+  const setChordType = useEditorStore((state) => state.setChordType);
 
-  // Picker visibility
-  const [showTimeSigPicker, setShowTimeSigPicker] = useState(false);
-  const [showKeySigPicker, setShowKeySigPicker] = useState(false);
+  // UI visibility state (from shared store)
+  const showTimeSigPicker = useUIStore((state) => state.showTimeSigPicker);
+  const setShowTimeSigPicker = useUIStore((state) => state.setShowTimeSigPicker);
+  const showKeySigPicker = useUIStore((state) => state.showKeySigPicker);
+  const setShowKeySigPicker = useUIStore((state) => state.setShowKeySigPicker);
 
   // Playback state
   const [isPlaying, setIsPlaying] = useState(false);

@@ -91,6 +91,12 @@ const chord = (pitches: [Pitch['step'], number, Pitch['alter']?][], dur: number 
   duration: { numerator: 1, denominator: dur },
 });
 
+// Tie start helper - marks note as beginning of a tie
+const tieStart = (el: DemoElement): DemoElement => ({ ...el, tieStart: true });
+
+// Tie end helper - marks note as end of a tie
+const tieEnd = (el: DemoElement): DemoElement => ({ ...el, tieEnd: true });
+
 // Happy Birthday (manually created)
 export const happyBirthday: DemoSong = {
   title: 'Happy Birthday',
@@ -174,6 +180,11 @@ export const featureTest: DemoSong = {
     chord([['D', 4], ['F', 4], ['A', 4]]),
     chord([['E', 4], ['G', 4], ['B', 4]]),
     chord([['F', 4], ['A', 4], ['C', 5]]),
+
+    // Measure 10: Ties test (half note tied to quarter = dotted half duration)
+    tieStart(h('G', 4)),           // Half note G, start of tie
+    tieEnd(n('G', 4)),             // Quarter note G, end of tie (sounds as one 3-beat note)
+    n('A', 4),                     // Regular quarter note
   ],
 };
 

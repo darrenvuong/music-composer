@@ -1,4 +1,4 @@
-import type { ChordType } from '../utils/musicTheory';
+import type { ChordType } from 'music-engine';
 import './ChordPalette.css';
 
 // Re-export for convenience

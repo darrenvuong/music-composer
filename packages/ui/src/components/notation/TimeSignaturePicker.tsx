@@ -8,16 +8,7 @@ import {
   Pressable,
 } from 'react-native';
 import type { TimeSignature } from 'types';
-
-// Common time signatures
-const TIME_SIGNATURES: { label: string; value: TimeSignature }[] = [
-  { label: '4/4', value: { numerator: 4, denominator: 4 } },
-  { label: '3/4', value: { numerator: 3, denominator: 4 } },
-  { label: '2/4', value: { numerator: 2, denominator: 4 } },
-  { label: '6/8', value: { numerator: 6, denominator: 8 } },
-  { label: '2/2', value: { numerator: 2, denominator: 2 } },
-  { label: '3/8', value: { numerator: 3, denominator: 8 } },
-];
+import { TIME_SIGNATURE_OPTIONS } from 'music-engine';
 
 interface TimeSignaturePickerProps {
   /** Currently selected time signature */
@@ -66,7 +57,7 @@ export function TimeSignaturePicker({
             <Text style={styles.title}>Time Signature</Text>
 
             <View style={styles.grid}>
-              {TIME_SIGNATURES.map(({ label, value: ts }) => {
+              {TIME_SIGNATURE_OPTIONS.map(({ label, value: ts }) => {
                 const isSelected = timeSignaturesEqual(value, ts);
                 return (
                   <TouchableOpacity

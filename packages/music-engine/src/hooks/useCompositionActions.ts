@@ -1,30 +1,31 @@
-import { useCallback } from 'react';
-import {
-  useCompositionStore,
-  createNote,
-  createRest,
-  createChord,
-  createMeasure,
-  addDurations,
-} from 'music-engine';
-import type { Pitch, Duration, Note, Chord, Dynamic, ArticulationType, PedalEvent, VolumeEvent, NoteElement, GraceNote, MeasureElement, Tuplet, TempoEvent, HairpinEvent } from 'types';
-import type { ScheduledNote } from 'audio-bridge';
-import { getChordPitches, isMeasureFull, durationToSeconds } from '../utils/musicTheory';
-import type { ChordType } from '../utils/musicTheory';
-
 /**
- * Map dynamic markings to MIDI velocity (0-127).
+ * Hook providing composition manipulation actions.
+ * Shared between web and mobile apps.
  */
-const DYNAMIC_TO_VELOCITY: Record<Dynamic, number> = {
-  ppp: 16,
-  pp: 33,
-  p: 49,
-  mp: 64,
-  mf: 80,
-  f: 96,
-  ff: 112,
-  fff: 127,
-};
+import { useCallback } from 'react';
+import { useCompositionStore } from '../store';
+import { createNote, createRest, createChord, createMeasure } from '../factories';
+import { addDurations } from '../duration';
+import { DYNAMIC_TO_VELOCITY } from '../constants';
+import { getChordPitches, isMeasureFull, durationToSeconds } from '../musicTheory';
+import type { ChordType } from '../musicTheory';
+import type {
+  Pitch,
+  Duration,
+  Note,
+  Chord,
+  Dynamic,
+  ArticulationType,
+  PedalEvent,
+  VolumeEvent,
+  NoteElement,
+  GraceNote,
+  MeasureElement,
+  Tuplet,
+  TempoEvent,
+  HairpinEvent,
+  ScheduledNote,
+} from 'types';
 
 /**
  * Apply articulation effects to duration and velocity.

@@ -1,15 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import type { Duration } from 'types';
-
-// Standard music notation durations
-const DURATIONS: { label: string; symbol: string; value: Duration }[] = [
-  { label: 'Whole', symbol: '1', value: { numerator: 1, denominator: 1 } },
-  { label: 'Half', symbol: '2', value: { numerator: 1, denominator: 2 } },
-  { label: 'Quarter', symbol: '4', value: { numerator: 1, denominator: 4 } },
-  { label: 'Eighth', symbol: '8', value: { numerator: 1, denominator: 8 } },
-  { label: 'Sixteenth', symbol: '16', value: { numerator: 1, denominator: 16 } },
-];
+import { DURATION_OPTIONS } from 'music-engine';
 
 interface DurationPickerProps {
   selectedDuration: Duration;
@@ -28,7 +20,7 @@ export function DurationPicker({
 }: DurationPickerProps) {
   return (
     <View style={styles.container}>
-      {DURATIONS.map(({ label, symbol, value }) => {
+      {DURATION_OPTIONS.map(({ label, symbol, value }) => {
         const isSelected = durationsEqual(selectedDuration, value);
         return (
           <TouchableOpacity

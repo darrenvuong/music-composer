@@ -5,7 +5,10 @@
  * On web, Metro automatically uses notePlayer.web.ts instead.
  */
 
-import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
+import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+
+// Re-export ScheduledNote for backward compatibility
+export type { ScheduledNote };
 
 /**
  * Available instrument types.
@@ -129,19 +132,6 @@ export function pausePlayback(): void {
 export async function resumePlayback(): Promise<boolean> {
   console.log('[audio-bridge] resumePlayback (native placeholder)');
   return false;
-}
-
-/**
- * Scheduled note for composition playback.
- */
-export interface ScheduledNote {
-  pitch: Pitch;
-  duration: Duration;
-  startTime: number;
-  id?: string;
-  velocity?: number; // MIDI velocity 0-127
-  /** Optional precise duration in seconds (overrides Duration-based calculation) */
-  durationSeconds?: number;
 }
 
 /**

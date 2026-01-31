@@ -1,4 +1,5 @@
 import type { Duration } from 'types';
+import { DURATION_OPTIONS } from 'music-engine';
 import './Toolbar.css';
 
 interface ToolbarProps {
@@ -10,14 +11,6 @@ interface ToolbarProps {
   onDottedToggle: () => void;
   onDelete?: () => void;
 }
-
-const DURATIONS: { label: string; duration: Duration }[] = [
-  { label: '1', duration: { numerator: 1, denominator: 1 } },
-  { label: '2', duration: { numerator: 1, denominator: 2 } },
-  { label: '4', duration: { numerator: 1, denominator: 4 } },
-  { label: '8', duration: { numerator: 1, denominator: 8 } },
-  { label: '16', duration: { numerator: 1, denominator: 16 } },
-];
 
 export function Toolbar({
   selectedDuration,
@@ -31,15 +24,15 @@ export function Toolbar({
   return (
     <div className="toolbar">
       <div className="toolbar-group">
-        {DURATIONS.map(({ label, duration }) => (
+        {DURATION_OPTIONS.map(({ symbol, value }) => (
           <button
-            key={label}
+            key={symbol}
             className={`toolbar-btn ${
-              selectedDuration.denominator === duration.denominator ? 'active' : ''
+              selectedDuration.denominator === value.denominator ? 'active' : ''
             }`}
-            onClick={() => onDurationSelect(duration)}
+            onClick={() => onDurationSelect(value)}
           >
-            {label}
+            {symbol}
           </button>
         ))}
       </div>

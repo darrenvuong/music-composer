@@ -12,6 +12,8 @@ export default defineConfig({
       'types': path.resolve(__dirname, '../../packages/types/src'),
       'music-engine': path.resolve(__dirname, '../../packages/music-engine/src'),
       'audio-bridge': path.resolve(__dirname, '../../packages/audio-bridge/src'),
+      // Use web-specific UI exports (excludes React Native components)
+      'ui': path.resolve(__dirname, '../../packages/ui/src/web.ts'),
       // Force single React instance across all packages
       'react': path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),

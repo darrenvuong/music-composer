@@ -10,9 +10,16 @@ export * from './factories';
 // State management
 export * from './store';
 
+// Constants
+export * from './constants';
+
+// Music theory utilities
+export * from './musicTheory';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
+export { useCompositionActions } from './hooks/useCompositionActions';
 
 // Re-export types for convenience
 export type {

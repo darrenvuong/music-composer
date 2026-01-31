@@ -322,11 +322,11 @@ export function ScoreView({
         showTimeSignature: isFirstMeasure,
         showKeySignature: isFirstMeasure,
         highlightedElementId,
-        // Add tempo for first measure only
-        tempo: isFirstMeasure ? composition.tempo : undefined,
+        // Add tempo for first measure only (rounded to integer for display)
+        tempo: isFirstMeasure && composition.tempo ? Math.round(composition.tempo) : undefined,
         beatValue: composition.timeSignature.denominator,
         tempoChangeText,
-        tempoChangeValue,
+        tempoChangeValue: tempoChangeValue ? Math.round(tempoChangeValue) : undefined,
       });
 
       // Store stave reference for this measure (for pitch calculation)

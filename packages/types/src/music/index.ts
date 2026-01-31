@@ -26,3 +26,6 @@ export type { Voice } from './voice';
 export type { Part } from './part';
 export type { Track } from './track';
 export type { Composition } from './composition';
+
+// Playback types
+export type { ScheduledNote } from './playback';
