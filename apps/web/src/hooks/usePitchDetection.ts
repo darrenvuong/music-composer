@@ -74,8 +74,8 @@ export function usePitchDetection(
   options: PitchDetectionOptions = {}
 ): UsePitchDetectionReturn {
   const {
-    clarityThreshold = 0.9,
-    bufferSize = 5,
+    clarityThreshold = 0.8, // Lowered from 0.9 for better detection
+    bufferSize = 3, // Reduced for faster response
   } = options;
 
   // State
@@ -88,6 +88,7 @@ export function usePitchDetection(
   // Refs for audio objects (not in state to avoid re-renders)
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const detectorRef = useRef<PitchDetector<Float32Array> | null>(null);
@@ -122,10 +123,11 @@ export function usePitchDetection(
       // Add to buffer for smoothing
       pitchBufferRef.current.add(frequency, clarity);
 
+
       // Check clarity threshold
       if (clarity >= clarityThreshold) {
-        // Get stable pitch from buffer
-        const stableFrequency = pitchBufferRef.current.getStablePitch(3, 0.5);
+        // Get stable pitch from buffer (reduced requirements for faster response)
+        const stableFrequency = pitchBufferRef.current.getStablePitch(2, 1.0);
 
         if (stableFrequency !== null) {
           const pitch = frequencyToPitch(stableFrequency);
@@ -234,13 +236,21 @@ export function usePitchDetection(
       const audioContext = new AudioContext();
       audioContextRef.current = audioContext;
 
+      // Resume audio context if suspended (required by browsers)
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+      }
+
       const analyser = audioContext.createAnalyser();
       analyser.fftSize = FFT_SIZE;
+      analyser.smoothingTimeConstant = 0; // No smoothing for pitch detection
       analyserRef.current = analyser;
 
-      // Connect microphone to analyser
+      // Connect microphone to analyser (keep reference to prevent GC)
       const source = audioContext.createMediaStreamSource(stream);
       source.connect(analyser);
+      sourceRef.current = source;
+
 
       // Create pitch detector
       detectorRef.current = PitchDetector.forFloat32Array(analyser.fftSize);
@@ -281,6 +291,7 @@ export function usePitchDetection(
     // Clear refs
     analyserRef.current = null;
     detectorRef.current = null;
+    sourceRef.current = null;
 
     // Reset state
     setState('idle');

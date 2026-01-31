@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { usePitchDetection, type DetectedPitchEvent } from '../../hooks/usePitchDetection';
 import type { Pitch } from 'types';
 import './HummingRecorder.css';
@@ -64,7 +64,7 @@ function formatDuration(ms: number): string {
 export function HummingRecorder({
   onRecordingComplete,
   onNoteDetected,
-  clarityThreshold = 0.9,
+  clarityThreshold = 0.75, // Lowered for better detection
   disabled = false,
 }: HummingRecorderProps) {
   const {
@@ -81,26 +81,21 @@ export function HummingRecorder({
   } = usePitchDetection({ clarityThreshold });
 
   // Track last detected pitch to avoid duplicate callbacks
-  const lastPitchRef = useMemo(() => ({ pitch: null as Pitch | null }), []);
+  const lastPitchRef = useRef<Pitch | null>(null);
 
-  // Handle note detection callback
-  const handleNoteDetected = useCallback(() => {
+  // Handle note detection in useEffect to avoid setState during render
+  useEffect(() => {
     if (!onNoteDetected || !currentPitch?.pitch) return;
 
     const pitch = currentPitch.pitch;
-    const last = lastPitchRef.pitch;
+    const last = lastPitchRef.current;
 
     // Only callback if pitch changed
     if (!last || last.step !== pitch.step || last.octave !== pitch.octave || last.alter !== pitch.alter) {
-      lastPitchRef.pitch = pitch;
+      lastPitchRef.current = pitch;
       onNoteDetected(pitch);
     }
-  }, [currentPitch, onNoteDetected, lastPitchRef]);
-
-  // Call note detected when pitch changes
-  if (currentPitch?.pitch) {
-    handleNoteDetected();
-  }
+  }, [currentPitch, onNoteDetected]);
 
   // Handle microphone button click
   const handleMicClick = useCallback(async () => {
@@ -124,8 +119,8 @@ export function HummingRecorder({
   // Handle clear button click
   const handleClearClick = useCallback(() => {
     clearRecording();
-    lastPitchRef.pitch = null;
-  }, [clearRecording, lastPitchRef]);
+    lastPitchRef.current = null;
+  }, [clearRecording]);
 
   const isActive = state === 'active';
   const tuningIndicator = currentPitch ? getTuningIndicator(currentPitch.centsDeviation) : null;
