@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 6 - Export Capabilities
+**Current focus:** Phase 7 - Creative Input Methods
 
 ## Current Position
 
-Phase: 6 of 10 (Export Capabilities)
-Plan: 5 of 6 in current phase
-Status: In progress
-Last activity: 2026-01-31 — Completed 06-05-PLAN.md (Export UI)
+Phase: 7 of 10 (Creative Input Methods)
+Plan: 0 of TBD in current phase
+Status: Not started
+Last activity: 2026-01-31 — Completed Phase 6 (Export Capabilities)
 
-Progress: [████████░░] 85%
+Progress: [████████░░] 80%
 
 ## Performance Metrics
 
@@ -152,6 +152,9 @@ Recent decisions affecting current work:
 - Phase 3.2 inserted after Phase 3.1: Transcription Pipeline (URGENT) - improve MIDI transcription accuracy
 - Reason: Gap analysis during MIDI transcription revealed model limitations and transcription coverage gaps
 - Approach: Small incremental improvements with manual testing before each next step
+- Phase reordering (2026-01-31): Moved Authentication from Phase 7 to Phase 9 to prioritize feature development
+  - New order: 7=Creative Input, 8=Freemium, 9=Auth, 10=Deployment
+  - Rationale: Auth adds development friction without feature value; defer closer to launch
 
 ### Pending Todos
 
@@ -169,5 +172,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 06-05-PLAN.md (Export UI)
+Stopped at: Completed Phase 6, reordered phases (Auth moved to Phase 9)
 Resume file: None

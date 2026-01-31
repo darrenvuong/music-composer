@@ -19,10 +19,10 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 3.2: Transcription Pipeline** - Improve MIDI transcription accuracy and coverage (INSERTED)
 - [x] **Phase 4: Notation Expression** - Articulations, dynamics, and undo/redo
 - [x] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
-- [ ] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
-- [ ] **Phase 7: Authentication & Cloud Sync** - User accounts and cross-device synchronization
-- [ ] **Phase 8: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
-- [ ] **Phase 9: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [x] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
+- [ ] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
+- [ ] **Phase 8: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [ ] **Phase 9: Authentication & Cloud Sync** - User accounts and cross-device synchronization
 - [ ] **Phase 10: Cross-Platform Deployment** - Production builds for web, iOS, and Android
 
 ## Phase Details
@@ -183,31 +183,23 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — Create midi-exporter package with TDD (Composition to MIDI conversion)
-- [ ] 06-02-PLAN.md — Create pdf-exporter package (VexFlow SVG to PDF)
-- [ ] 06-03-PLAN.md — Create audio-renderer package (FluidSynth + FFmpeg)
-- [ ] 06-04-PLAN.md — Create backend export API (POST /api/export/audio)
-- [ ] 06-05-PLAN.md — Create export UI components (ExportDropdown, AudioPreview)
-- [ ] 06-06-PLAN.md — Integration and human verification
+- [x] 06-01-PLAN.md — Create midi-exporter package with TDD (Composition to MIDI conversion)
+- [x] 06-02-PLAN.md — Create pdf-exporter package (VexFlow SVG to PDF)
+- [x] 06-03-PLAN.md — Create audio-renderer package (sfizz + FFmpeg)
+- [x] 06-04-PLAN.md — Create backend export API (POST /api/export/audio)
+- [x] 06-05-PLAN.md — Create export UI components (ExportDropdown, AudioPreview)
+- [x] 06-06-PLAN.md — Integration and human verification
 
-### Phase 7: Authentication & Cloud Sync
-**Goal**: Users can create accounts and access their compositions from any device
-**Depends on**: Phase 6
-**Requirements**: ACCT-01, ACCT-02, ACCT-03
-**Success Criteria** (what must be TRUE):
-  1. User can sign up with email and password and receive confirmation
-  2. User can log in with credentials and access their account
-  3. User can request password reset via email and set new password
-  4. User's compositions automatically save to cloud when editing
-  5. User can log in from different device and see same compositions
-**Plans**: TBD
+**Implementation Notes:**
+- Docker container with sfizz built from source for SFZ audio rendering
+- Salamander Grand Piano SFZ soundfont (707MB, 48kHz, 24-bit, 16 velocity layers)
+- Quality presets: standard (128k), high (192k), studio (320k)
+- Client-side MIDI/PDF export, server-side WAV/MP3 export
+- Scheduler timing improvements for dense MIDI playback (250ms lookahead, 100ms late tolerance)
 
-Plans:
-- [ ] 07-01: TBD during phase planning
-
-### Phase 8: Creative Input Methods
+### Phase 7: Creative Input Methods
 **Goal**: Users can create notation through accessible input methods beyond traditional note-by-note editing
-**Depends on**: Phase 7
+**Depends on**: Phase 6
 **Requirements**: CREA-01, CREA-02, CREA-03
 **Success Criteria** (what must be TRUE):
   1. User can tap on-screen piano keyboard and see notes added to staff at selected duration
@@ -220,9 +212,9 @@ Plans:
 Plans:
 - [ ] 08-01: TBD during phase planning
 
-### Phase 9: Freemium & Tier Management
+### Phase 8: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
-**Depends on**: Phase 8
+**Depends on**: Phase 7
 **Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
 **Success Criteria** (what must be TRUE):
   1. Free tier user can create up to 3 compositions and is blocked from creating fourth
@@ -230,6 +222,21 @@ Plans:
   3. Free tier user sees note limit per sheet enforced and receives upgrade prompt when approaching limit
   4. User can view pricing and upgrade to paid tier via payment flow
   5. Paid tier user has unlimited compositions, instruments, and notes verified working
+**Plans**: TBD
+
+Plans:
+- [ ] 08-01: TBD during phase planning
+
+### Phase 9: Authentication & Cloud Sync
+**Goal**: User accounts and cross-device synchronization for compositions
+**Depends on**: Phase 8
+**Requirements**: ACCT-01, ACCT-02, ACCT-03
+**Success Criteria** (what must be TRUE):
+  1. User can create an account with email/password or OAuth (Google, Apple)
+  2. User can sign in and see their compositions synced across devices
+  3. Compositions are stored securely in the cloud with user ownership
+  4. User can sign out and data is cleared from local device
+  5. Offline mode allows editing with automatic sync when online
 **Plans**: TBD
 
 Plans:
@@ -264,10 +271,10 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 3.2 Transcription Pipeline | 6/6 | Complete | 2026-01-29 |
 | 4. Notation Expression | 1/1 | Complete | 2026-01-30 |
 | 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
-| 6. Export Capabilities | 0/6 | Planning complete | - |
-| 7. Authentication & Cloud Sync | 0/TBD | Not started | - |
-| 8. Creative Input Methods | 0/TBD | Not started | - |
-| 9. Freemium & Tier Management | 0/TBD | Not started | - |
+| 6. Export Capabilities | 6/6 | Complete | 2026-01-31 |
+| 7. Creative Input Methods | 0/TBD | Not started | - |
+| 8. Freemium & Tier Management | 0/TBD | Not started | - |
+| 9. Authentication & Cloud Sync | 0/TBD | Not started | - |
 | 10. Cross-Platform Deployment | 0/TBD | Not started | - |
 
 ## Future Work (Backlog)
