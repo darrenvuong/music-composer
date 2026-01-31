@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 4 - Notation Expression
+**Current focus:** Phase 6 - Export Capabilities
 
 ## Current Position
 
 Phase: 6 of 10 (Export Capabilities)
-Plan: 2 of TBD in current phase
+Plan: 3 of TBD in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 06-02-PLAN.md (PDF Exporter Package)
+Last activity: 2026-01-31 — Completed 06-03-PLAN.md (Audio Renderer Package)
 
-Progress: [████████░░] 82%
+Progress: [████████░░] 83%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 26
-- Average duration: 3.5 min
-- Total execution time: 1.55 hours
+- Total plans completed: 27
+- Average duration: 3.4 min
+- Total execution time: 1.58 hours
 
 **By Phase:**
 
@@ -32,10 +32,11 @@ Progress: [████████░░] 82%
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
+| 06-export-capabilities | 3 | 7min | 2.3min |
 
 **Recent Trend:**
-- Last 5 plans: 03.2-05 (3min), 03.2-03 (3min), 03.2-02 (15min), 03.2-06 (8min), 06-02 (2min)
-- Trend: Phase 6 started with PDF exporter package
+- Last 5 plans: 03.2-03 (3min), 03.2-02 (15min), 03.2-06 (8min), 06-02 (2min), 06-03 (3min)
+- Trend: Phase 6 progressing with export packages
 
 *Updated after each plan completion*
 
@@ -129,6 +130,11 @@ Recent decisions affecting current work:
 - Side-effect import pattern: import 'svg2pdf.js' adds .svg() to jsPDF prototype
 - A4 default (595.28 x 841.89 pt) with Letter option for international support
 - 72pt margins (1 inch) as default document margins
+- js-synthesizer for FluidSynth WASM - cross-platform synthesis without native binaries
+- fluent-ffmpeg for MP3 conversion - requires system FFmpeg installation
+- Quality presets: standard (128k/44100Hz), high (192k/48000Hz), studio (320k/96000Hz)
+- Soundfont path via SOUNDFONT_PATH env var or options parameter
+- FFmpegNotFoundError with platform-specific installation instructions
 
 ### Roadmap Evolution
 
@@ -153,5 +159,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 06-02-PLAN.md (PDF Exporter Package)
+Stopped at: Completed 06-03-PLAN.md (Audio Renderer Package)
 Resume file: None
