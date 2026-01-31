@@ -188,3 +188,10 @@ export async function setInstrument(type: InstrumentType): Promise<void> {
 export function getCurrentInstrument(): InstrumentType {
   return currentInstrumentType;
 }
+
+/**
+ * Get the count of notes that have been scheduled/played (placeholder).
+ */
+export function getNotesPlayedCount(): number {
+  return 0;
+}

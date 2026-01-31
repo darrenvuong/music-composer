@@ -25,6 +25,8 @@ interface ScoreViewProps {
   selectedElementId?: string | null;
   onStaffClick?: (pitch: Pitch) => void;
   onNoteClick?: (elementId: string) => void;
+  /** Callback reporting the count of notes/chords actually rendered (excludes rests) */
+  onRenderComplete?: (notesRenderedCount: number) => void;
 }
 
 export function ScoreView({
@@ -34,6 +36,7 @@ export function ScoreView({
   selectedElementId,
   onStaffClick,
   onNoteClick,
+  onRenderComplete,
 }: ScoreViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const stavesRef = useRef<StaveInfo[]>([]);
@@ -104,7 +107,13 @@ export function ScoreView({
     if (measures.length === 0) {
       renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current);
     }
-  }, [composition, width, highlightedElementId, selectedElementId]);
+
+    // Report rendered note count (excluding rests)
+    if (onRenderComplete) {
+      const notesRendered = collectedNotes.filter(cn => cn.element.type !== 'rest').length;
+      onRenderComplete(notesRendered);
+    }
+  }, [composition, width, highlightedElementId, selectedElementId, onRenderComplete]);
 
   useEffect(() => {
     render();

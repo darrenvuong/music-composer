@@ -53,6 +53,8 @@ export {
   // Instrument selection
   setInstrument,
   getCurrentInstrument,
+  // Debug counters
+  getNotesPlayedCount,
 } from './notePlayer';
 export type { ScheduledNote, PlayCompositionOptions, InstrumentType } from './notePlayer';
 

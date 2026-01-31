@@ -452,6 +452,9 @@ let schedulerIntervalId: ReturnType<typeof setInterval> | null = null;
 let highlightTimeoutIds: ReturnType<typeof setTimeout>[] = [];
 let scheduledNoteHandles: Array<{ stop: () => void }> = [];
 
+// Debug counter for notes actually scheduled/played
+let notesPlayedCount = 0;
+
 // Pause/resume state
 let pausedAtTime = 0; // Elapsed time when paused (seconds)
 let pausedNotes: ScheduledNote[] = [];
@@ -488,6 +491,14 @@ export function getPlaybackPosition(): number {
   return audioContext.currentTime - playbackStartTimeRef;
 }
 
+/**
+ * Get the count of notes that have been scheduled/played since playback started.
+ * Resets to 0 when new playback begins.
+ */
+export function getNotesPlayedCount(): number {
+  return notesPlayedCount;
+}
+
 // Reference to playback start time for position tracking
 let playbackStartTimeRef: number | null = null;
 
@@ -501,6 +512,7 @@ export function stopPlayback(): void {
   pausedNotes = [];
   pausedOptions = null;
   playbackStartTimeRef = null;
+  notesPlayedCount = 0;
 
   // Stop the scheduler loop
   if (schedulerIntervalId !== null) {
@@ -796,6 +808,8 @@ export async function playComposition(
     // Store notes and options for potential resume
     pausedNotes = notes;
     pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome, timeSignature };
+    // Reset debug counter for new playback
+    notesPlayedCount = 0;
   }
 
   isPlaying = true;
@@ -922,6 +936,9 @@ export async function playComposition(
           time: noteAudioTime,
         });
         scheduledNoteHandles.push({ stop: stopFn });
+
+        // Increment debug counter for actually scheduled notes
+        notesPlayedCount++;
 
         // Schedule UI highlight callback
         if (onNoteStart) {

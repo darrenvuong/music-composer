@@ -7,7 +7,7 @@ import { DynamicsPalette } from './DynamicsPalette';
 import { HairpinPalette } from './HairpinPalette';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
-import { setInstrument } from 'audio-bridge';
+import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
 import type { InstrumentType } from 'audio-bridge';
 import { useCompositionActions } from '../hooks/useCompositionActions';
 import { applyDot } from '../utils/musicTheory';
@@ -60,6 +60,11 @@ export function NotationEditor() {
   const [selectedInstrument, setSelectedInstrument] = useState<InstrumentType>('piano');
   const [isInstrumentLoading, setIsInstrumentLoading] = useState(false);
 
+  // Debug note counts
+  const [notesRenderedCount, setNotesRenderedCount] = useState(0);
+  const [notesPlayedCount, setNotesPlayedCount] = useState(0);
+  const [showDebugPanel, setShowDebugPanel] = useState(true);
+
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
     if (instrument === selectedInstrument || isInstrumentLoading) return;
@@ -89,6 +94,46 @@ export function NotationEditor() {
   // Undo/redo state
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
+
+  // Calculate total notes from composition (excluding rests)
+  const totalNotesInModel = useCallback((): number => {
+    if (!composition) return 0;
+    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+    let count = 0;
+    for (const measure of measures) {
+      for (const element of measure.elements) {
+        if (element.type === 'tuplet') {
+          // Count notes inside tuplet
+          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
+          for (const te of tuplet.elements) {
+            if (te.type !== 'rest') count++;
+          }
+        } else if (element.type !== 'rest') {
+          count++;
+        }
+      }
+    }
+    return count;
+  }, [composition]);
+
+  // Poll notes played count during playback
+  useEffect(() => {
+    if (!isPlaying) return;
+
+    const interval = setInterval(() => {
+      setNotesPlayedCount(getNotesPlayedCount());
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, [isPlaying]);
+
+  // Update played count when playback stops
+  useEffect(() => {
+    if (!isPlaying && !isPaused) {
+      // Playback finished or stopped - get final count
+      setNotesPlayedCount(getNotesPlayedCount());
+    }
+  }, [isPlaying, isPaused]);
 
   // Initialize composition on mount
   useEffect(() => {
@@ -146,6 +191,11 @@ export function NotationEditor() {
   const handleNoteClick = useCallback((elementId: string) => {
     // Toggle selection if same note, otherwise select new note
     setSelectedElementId(prev => prev === elementId ? null : elementId);
+  }, []);
+
+  // Handle render complete callback from ScoreView
+  const handleRenderComplete = useCallback((count: number) => {
+    setNotesRenderedCount(count);
   }, []);
 
   // Get current articulations of selected element
@@ -763,8 +813,93 @@ export function NotationEditor() {
           selectedElementId={selectedElementId}
           onStaffClick={handleStaffClick}
           onNoteClick={handleNoteClick}
+          onRenderComplete={handleRenderComplete}
         />
       </div>
+
+      {/* Debug Panel - Note Count Verification */}
+      {showDebugPanel && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 10,
+            right: 10,
+            background: '#1a1a2e',
+            color: '#eee',
+            padding: '12px 16px',
+            borderRadius: 8,
+            fontSize: 13,
+            fontFamily: 'monospace',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+            zIndex: 1000,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <span style={{ fontWeight: 'bold', color: '#4fc3f7' }}>Note Count Debug</span>
+            <button
+              onClick={() => setShowDebugPanel(false)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#888',
+                cursor: 'pointer',
+                fontSize: 16,
+                padding: 0,
+              }}
+            >
+              ×
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px' }}>
+            <span style={{ color: '#aaa' }}>Model:</span>
+            <span style={{ color: '#fff', fontWeight: 'bold' }}>{totalNotesInModel()}</span>
+            <span style={{ color: '#aaa' }}>Rendered:</span>
+            <span style={{ color: '#fff', fontWeight: 'bold' }}>{notesRenderedCount}</span>
+            <span style={{ color: '#aaa' }}>Played:</span>
+            <span style={{ color: '#fff', fontWeight: 'bold' }}>{notesPlayedCount}</span>
+          </div>
+          {!isPlaying && !isPaused && notesPlayedCount > 0 && (
+            <div
+              style={{
+                marginTop: 8,
+                padding: '4px 8px',
+                borderRadius: 4,
+                background: totalNotesInModel() === notesRenderedCount && notesRenderedCount === notesPlayedCount
+                  ? '#2e7d32'
+                  : '#c62828',
+                textAlign: 'center',
+                fontWeight: 'bold',
+              }}
+            >
+              {totalNotesInModel() === notesRenderedCount && notesRenderedCount === notesPlayedCount
+                ? '✓ All counts match!'
+                : '✗ Counts mismatch'}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Toggle debug panel button (when hidden) */}
+      {!showDebugPanel && (
+        <button
+          onClick={() => setShowDebugPanel(true)}
+          style={{
+            position: 'fixed',
+            bottom: 10,
+            right: 10,
+            background: '#1a1a2e',
+            color: '#4fc3f7',
+            border: 'none',
+            padding: '8px 12px',
+            borderRadius: 4,
+            fontSize: 12,
+            cursor: 'pointer',
+            fontFamily: 'monospace',
+          }}
+        >
+          Debug
+        </button>
+      )}
     </div>
   );
 }
