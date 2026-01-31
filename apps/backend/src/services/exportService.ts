@@ -23,6 +23,7 @@ export interface ExportResult {
 
 // Cached synthesizer state
 let synthInitialized = false;
+let cachedSoundfontPath: string | null = null;
 
 /**
  * Initialize the export service by loading the synthesizer and soundfont.
@@ -31,11 +32,12 @@ let synthInitialized = false;
 export async function initializeExportService(): Promise<void> {
   const soundfontPath =
     process.env.SOUNDFONT_PATH ||
-    './assets/soundfonts/SalamanderGrandPiano.sf2';
+    './assets/soundfonts/FluidR3_GM.sf2';
 
   if (!synthInitialized) {
     await initializeSynthesizer();
     await loadSoundfont(soundfontPath);
+    cachedSoundfontPath = soundfontPath;
     synthInitialized = true;
   }
 }
@@ -58,6 +60,7 @@ export async function renderCompositionToAudio(
   // 2. Render MIDI to WAV
   const wavResult = await renderMidiToWav(midiBuffer, {
     quality: options.quality,
+    soundfontPath: cachedSoundfontPath || process.env.SOUNDFONT_PATH || './assets/soundfonts/FluidR3_GM.sf2',
   });
 
   // 3. Convert to requested format

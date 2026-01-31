@@ -1,3 +1,9 @@
+// Load libfluidsynth WASM module and set it globally (required for Node.js)
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const fluidModule = require('js-synthesizer/libfluidsynth');
+// Set as global Module so js-synthesizer can find it
+(globalThis as unknown as { Module: unknown }).Module = fluidModule;
+
 import { Synthesizer, waitForReady } from 'js-synthesizer';
 import * as fs from 'fs/promises';
 import type { RenderOptions, RenderResult, AudioQuality } from './types';
