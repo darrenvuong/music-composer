@@ -9,6 +9,8 @@ import { ExportDropdown } from './ExportDropdown';
 import { PianoKeyboard } from './creative/PianoKeyboard';
 import { RhythmTapper } from './creative/RhythmTapper';
 import { HummingRecorder } from './creative/HummingRecorder';
+import { HummingReview } from './creative/HummingReview';
+import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
 import { useCompositionStore, createComposition, createMeasure, createNote, createChord, createTuplet, undo, redo, useCanUndo, useCanRedo } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
@@ -77,6 +79,11 @@ export function NotationEditor() {
 
   // Humming recorder visibility
   const [showHumming, setShowHumming] = useState(false);
+
+  // Humming review state
+  const [showHummingReview, setShowHummingReview] = useState(false);
+  const [hummingDetectedNotes, setHummingDetectedNotes] = useState<DetectedPitchEvent[] | null>(null);
+  const [hummingQualityWarning, setHummingQualityWarning] = useState<string | null>(null);
 
   // Handle instrument change
   const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
@@ -253,6 +260,51 @@ export function NotationEditor() {
       setSelectedDuration(lastDuration);
       setIsDotted(false); // Reset dotted mode when rhythm sets duration
     }
+  }, []);
+
+  // Handle humming recording complete - show review
+  const handleHummingComplete = useCallback((events: DetectedPitchEvent[]) => {
+    if (events.length === 0) {
+      setHummingQualityWarning('No notes detected. Try humming louder or with clearer pitch.');
+      return;
+    }
+
+    // Check if any events had low clarity (quality warning)
+    const avgClarity = events.reduce((sum, e) => sum + e.clarity, 0) / events.length;
+    if (avgClarity < 0.85) {
+      setHummingQualityWarning('Audio quality was low. Results may be inaccurate.');
+    } else {
+      setHummingQualityWarning(null);
+    }
+
+    setHummingDetectedNotes(events);
+    setShowHummingReview(true);
+    setShowHumming(false); // Hide recorder while reviewing
+  }, []);
+
+  // Handle review accept - add notes to composition
+  const handleReviewAccept = useCallback((notes: NoteElement[]) => {
+    // Add each note to the composition in sequence
+    for (const note of notes) {
+      if (note.type === 'note') {
+        appendElement(note.pitch, note.duration, { isRest: false, chordType: 'none' });
+      }
+    }
+
+    // Close review and clear state
+    setShowHummingReview(false);
+    setHummingDetectedNotes(null);
+    setHummingQualityWarning(null);
+    setSelectedElementId(null);
+  }, [appendElement]);
+
+  // Handle review cancel
+  const handleReviewCancel = useCallback(() => {
+    setShowHummingReview(false);
+    setHummingDetectedNotes(null);
+    setHummingQualityWarning(null);
+    // Optionally show recorder again
+    setShowHumming(true);
   }, []);
 
   // Handle render complete callback from ScoreView
@@ -952,11 +1004,30 @@ export function NotationEditor() {
       )}
 
       {/* Humming Recorder */}
-      {showHumming && (
+      {showHumming && !showHummingReview && (
         <HummingRecorder
+          onRecordingComplete={handleHummingComplete}
           onNoteDetected={handlePianoInput}
           disabled={isPlaying}
         />
+      )}
+
+      {/* Humming Review */}
+      {showHummingReview && hummingDetectedNotes && (
+        <div className="humming-review-container">
+          {hummingQualityWarning && (
+            <div className="quality-warning">
+              {hummingQualityWarning}
+            </div>
+          )}
+          <HummingReview
+            detectedNotes={hummingDetectedNotes}
+            onAccept={handleReviewAccept}
+            onCancel={handleReviewCancel}
+            defaultDuration={selectedDuration}
+            bpm={composition?.tempo ?? 120}
+          />
+        </div>
       )}
 
       {/* Debug Panel - Note Count Verification */}
