@@ -458,6 +458,7 @@ let notesPlayedCount = 0;
 // Pause/resume state
 let pausedAtTime = 0; // Elapsed time when paused (seconds)
 let pausedNotes: ScheduledNote[] = [];
+let pausedNextNoteIndex = 0; // Scheduler position when paused
 let pausedOptions: {
   tempo: number;
   pedalEvents?: PedalEvent[];
@@ -467,6 +468,9 @@ let pausedOptions: {
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
 } | null = null;
+
+// Current scheduler position (for pause tracking)
+let currentNextNoteIndex = 0;
 
 /**
  * Check if composition is currently playing.
@@ -510,6 +514,8 @@ export function stopPlayback(): void {
   isPaused = false;
   pausedAtTime = 0;
   pausedNotes = [];
+  pausedNextNoteIndex = 0;
+  currentNextNoteIndex = 0;
   pausedOptions = null;
   playbackStartTimeRef = null;
   notesPlayedCount = 0;
@@ -545,10 +551,11 @@ export function stopPlayback(): void {
 export function pausePlayback(): void {
   if (!isPlaying || isPaused) return;
 
-  // Record pause position
+  // Record pause position (both time and scheduler index)
   if (audioContext && playbackStartTimeRef !== null) {
     pausedAtTime = audioContext.currentTime - playbackStartTimeRef;
   }
+  pausedNextNoteIndex = currentNextNoteIndex;
 
   isPaused = true;
   isPlaying = false;
@@ -590,24 +597,28 @@ export async function resumePlayback(): Promise<boolean> {
 
   isPaused = false;
 
-  // Resume from slightly BEFORE the pause point to avoid missing notes.
-  // We subtract a small buffer because:
-  // 1. When we pause, some notes might be mid-play or just about to play
-  // 2. We stopped all scheduled notes, so they need to be rescheduled
-  // 3. A small overlap (50ms) is barely perceptible, but missing notes is very noticeable
-  const RESUME_SAFETY_BUFFER = 0.05; // 50ms
-  const resumePoint = Math.max(0, pausedAtTime - RESUME_SAFETY_BUFFER);
+  // Use the scheduler's actual position for accurate resume.
+  // pausedNextNoteIndex tracks exactly which notes were already scheduled.
+  // We go back 1 note to catch any note that was being scheduled when we paused.
+  const resumeFromIndex = Math.max(0, pausedNextNoteIndex - 1);
 
-  // Use >= to include notes that start exactly at the resume point
-  const remainingNotes = pausedNotes.filter(note => note.startTime >= resumePoint);
+  // Get notes from that index onwards
+  const sortedNotes = [...pausedNotes].sort((a, b) => a.startTime - b.startTime);
+  const remainingNotes = sortedNotes.slice(resumeFromIndex);
 
-  // Adjust start times relative to resume point
+  if (remainingNotes.length === 0) {
+    console.log('[audio-bridge] No notes remaining to resume');
+    return false;
+  }
+
+  // Adjust start times so the first remaining note starts at time 0
+  const firstNoteTime = remainingNotes[0].startTime;
   const adjustedNotes = remainingNotes.map(note => ({
     ...note,
-    startTime: note.startTime - resumePoint,
+    startTime: note.startTime - firstNoteTime,
   }));
 
-  console.log('[audio-bridge] Resuming from', resumePoint.toFixed(2), 'seconds (paused at', pausedAtTime.toFixed(2) + ') with', adjustedNotes.length, 'remaining notes');
+  console.log('[audio-bridge] Resuming from note index', resumeFromIndex, 'with', adjustedNotes.length, 'remaining notes');
 
   // Play remaining notes
   await playComposition(adjustedNotes, {
@@ -854,6 +865,7 @@ export async function playComposition(
   const playbackStartTime = audioContext.currentTime;
   playbackStartTimeRef = playbackStartTime; // Store for position tracking
   let nextNoteIndex = 0;
+  currentNextNoteIndex = 0; // Reset module-level tracker
 
   // Capture references for the scheduler closure
   const ctx = audioContext;
@@ -953,6 +965,7 @@ export async function playComposition(
       }
 
       nextNoteIndex++;
+      currentNextNoteIndex = nextNoteIndex; // Update module-level for pause tracking
     }
 
     // Schedule metronome clicks if enabled
