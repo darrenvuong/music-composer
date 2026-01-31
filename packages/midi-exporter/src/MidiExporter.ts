@@ -143,15 +143,19 @@ function extractNotes(
           let beatInMeasure = 0;
 
           for (const element of measure.elements) {
-            const currentBeat = measureStartBeat + beatInMeasure;
+            const sequentialBeat = measureStartBeat + beatInMeasure;
 
             if (element.type === 'note') {
               const note = element as Note;
-              processNote(note, currentBeat, noteEvents, activeTies);
+              // Use startBeat if available (from MIDI import), otherwise use sequential position
+              const actualBeat = note.startBeat !== undefined ? note.startBeat : sequentialBeat;
+              processNote(note, actualBeat, noteEvents, activeTies);
               beatInMeasure += durationToBeats(note.duration);
             } else if (element.type === 'chord') {
               const chord = element as Chord;
-              processChord(chord, currentBeat, noteEvents, activeTies);
+              // Use startBeat if available (from MIDI import), otherwise use sequential position
+              const actualBeat = chord.startBeat !== undefined ? chord.startBeat : sequentialBeat;
+              processChord(chord, actualBeat, noteEvents, activeTies);
               beatInMeasure += durationToBeats(chord.duration);
             } else if (element.type === 'rest') {
               beatInMeasure += durationToBeats(element.duration);
@@ -164,18 +168,23 @@ function extractNotes(
               for (const tupletElement of tuplet.elements) {
                 const scaledDuration =
                   durationToBeats(tupletElement.duration) * scaleFactor;
+                const tupletSequentialBeat = sequentialBeat + beatInMeasure;
 
                 if (tupletElement.type === 'note') {
+                  const note = tupletElement as Note;
+                  const actualBeat = note.startBeat !== undefined ? note.startBeat : tupletSequentialBeat;
                   const scaledNote = {
-                    ...tupletElement,
+                    ...note,
                     duration: {
-                      numerator: tupletElement.duration.numerator * tupletRatio.normal,
-                      denominator: tupletElement.duration.denominator * tupletRatio.actual,
+                      numerator: note.duration.numerator * tupletRatio.normal,
+                      denominator: note.duration.denominator * tupletRatio.actual,
                     },
                   };
-                  processNote(scaledNote as Note, currentBeat + beatInMeasure, noteEvents, activeTies);
+                  processNote(scaledNote as Note, actualBeat, noteEvents, activeTies);
                 } else if (tupletElement.type === 'chord') {
-                  processChord(tupletElement as Chord, currentBeat + beatInMeasure, noteEvents, activeTies);
+                  const chord = tupletElement as Chord;
+                  const actualBeat = chord.startBeat !== undefined ? chord.startBeat : tupletSequentialBeat;
+                  processChord(chord, actualBeat, noteEvents, activeTies);
                 }
                 beatInMeasure += scaledDuration;
               }

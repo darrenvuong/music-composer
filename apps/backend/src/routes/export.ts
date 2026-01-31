@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import {
   renderCompositionToAudio,
   initializeExportService,
+  getRendererInfo,
   ExportOptions,
   AudioFormat,
 } from '../services/exportService';
@@ -95,7 +96,12 @@ exportRouter.get('/health', async (req: Request, res: Response) => {
   try {
     await initializeExportService();
     initialized = true;
-    res.json({ status: 'ok', soundfontLoaded: true });
+    const rendererInfo = getRendererInfo();
+    res.json({
+      status: 'ok',
+      renderer: rendererInfo.type,
+      soundfontPath: rendererInfo.path,
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Export service not available';

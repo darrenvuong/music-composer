@@ -5,6 +5,9 @@ import {
   convertWavToMp3,
   initializeSynthesizer,
   loadSoundfont,
+  renderMidiWithSfizz,
+  isSfizzAvailable,
+  getSalamanderSfzPath,
   AudioQuality,
 } from 'audio-renderer';
 
@@ -21,29 +24,48 @@ export interface ExportResult {
   filename: string;
 }
 
-// Cached synthesizer state
-let synthInitialized = false;
+// Renderer state
+let rendererType: 'sfizz' | 'fluidsynth' | null = null;
+let fluidSynthInitialized = false;
 let cachedSoundfontPath: string | null = null;
+let cachedSfzPath: string | null = null;
 
 /**
- * Initialize the export service by loading the synthesizer and soundfont.
- * Should be called before rendering audio.
+ * Initialize the export service.
+ * Prefers sfizz (SFZ format, best quality) if available,
+ * falls back to FluidSynth (SF2 format) otherwise.
  */
 export async function initializeExportService(): Promise<void> {
-  const soundfontPath =
-    process.env.SOUNDFONT_PATH ||
-    './assets/soundfonts/FluidR3_GM.sf2';
+  if (rendererType !== null) {
+    return; // Already initialized
+  }
 
-  if (!synthInitialized) {
+  // Check if sfizz is available (Docker container or native install)
+  const sfizzAvailable = await isSfizzAvailable();
+
+  if (sfizzAvailable) {
+    // Use sfizz for best quality (SFZ + 48kHz 24bit samples)
+    cachedSfzPath = process.env.SALAMANDER_SFZ_PATH || getSalamanderSfzPath();
+    rendererType = 'sfizz';
+    console.log(`Export service initialized with sfizz (SFZ: ${cachedSfzPath})`);
+  } else {
+    // Fall back to FluidSynth (SF2 format)
+    const soundfontPath =
+      process.env.SOUNDFONT_PATH ||
+      './assets/soundfonts/SalamanderC5.sf2';
+
     await initializeSynthesizer();
     await loadSoundfont(soundfontPath);
     cachedSoundfontPath = soundfontPath;
-    synthInitialized = true;
+    fluidSynthInitialized = true;
+    rendererType = 'fluidsynth';
+    console.log(`Export service initialized with FluidSynth (SF2: ${soundfontPath})`);
   }
 }
 
 /**
  * Render a composition to audio in the specified format.
+ * Uses sfizz if available for best quality, otherwise FluidSynth.
  *
  * @param composition - The composition to render
  * @param options - Export options (format, quality)
@@ -53,25 +75,46 @@ export async function renderCompositionToAudio(
   composition: Composition,
   options: ExportOptions
 ): Promise<ExportResult> {
+  // Ensure service is initialized
+  if (rendererType === null) {
+    await initializeExportService();
+  }
+
   // 1. Convert composition to MIDI
   const midiArrayBuffer = compositionToMidi(composition);
   const midiBuffer = Buffer.from(midiArrayBuffer);
 
-  // 2. Render MIDI to WAV
-  const wavResult = await renderMidiToWav(midiBuffer, {
-    quality: options.quality,
-    soundfontPath: cachedSoundfontPath || process.env.SOUNDFONT_PATH || './assets/soundfonts/FluidR3_GM.sf2',
-  });
+  // 2. Render MIDI to WAV (using best available renderer)
+  let wavBuffer: Buffer;
+
+  if (rendererType === 'sfizz' && cachedSfzPath) {
+    // Use sfizz for highest quality
+    const result = await renderMidiWithSfizz(midiBuffer, {
+      sfzPath: cachedSfzPath,
+      quality: options.quality,
+    });
+    wavBuffer = result.buffer;
+  } else {
+    // Use FluidSynth fallback
+    const result = await renderMidiToWav(midiBuffer, {
+      quality: options.quality,
+      soundfontPath:
+        cachedSoundfontPath ||
+        process.env.SOUNDFONT_PATH ||
+        './assets/soundfonts/SalamanderC5.sf2',
+    });
+    wavBuffer = result.buffer;
+  }
 
   // 3. Convert to requested format
   let finalBuffer: Buffer;
   let contentType: string;
 
   if (options.format === 'mp3') {
-    finalBuffer = await convertWavToMp3(wavResult.buffer, options.quality);
+    finalBuffer = await convertWavToMp3(wavBuffer, options.quality);
     contentType = 'audio/mpeg';
   } else {
-    finalBuffer = wavResult.buffer;
+    finalBuffer = wavBuffer;
     contentType = 'audio/wav';
   }
 
@@ -89,5 +132,18 @@ export async function renderCompositionToAudio(
  * Check if the export service is initialized and ready.
  */
 export function isExportServiceReady(): boolean {
-  return synthInitialized;
+  return rendererType !== null;
+}
+
+/**
+ * Get information about the current renderer.
+ */
+export function getRendererInfo(): {
+  type: 'sfizz' | 'fluidsynth' | null;
+  path: string | null;
+} {
+  return {
+    type: rendererType,
+    path: rendererType === 'sfizz' ? cachedSfzPath : cachedSoundfontPath,
+  };
 }

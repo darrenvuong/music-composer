@@ -24,3 +24,11 @@ export {
   getBitrateForQuality,
   FFmpegNotFoundError,
 } from './AudioConverter';
+
+// Sfizz Renderer (high-quality SFZ support)
+export {
+  renderMidiWithSfizz,
+  isSfizzAvailable,
+  getSalamanderSfzPath,
+  type SfizzRenderOptions,
+} from './SfizzRenderer';
