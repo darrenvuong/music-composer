@@ -2,87 +2,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px;
+  padding: 12px;
   background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
   border-radius: 8px;
   margin-top: 10px;
   user-select: none;
-}
-
-/* Navigation controls */
-.piano-nav {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.nav-arrow {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 4px;
-  background: #444;
-  color: #fff;
-  font-size: 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
-}
-
-.nav-arrow:hover:not(:disabled) {
-  background: #555;
-}
-
-.nav-arrow:active:not(:disabled) {
-  background: #666;
-}
-
-.nav-arrow:disabled {
-  background: #333;
-  color: #666;
-  cursor: not-allowed;
-}
-
-.octave-indicator {
-  color: #fff;
-  font-size: 14px;
-  font-weight: 500;
-  min-width: 80px;
-  text-align: center;
-}
-
-/* Octave minimap */
-.octave-minimap {
-  display: flex;
-  gap: 3px;
-  margin-bottom: 8px;
-}
-
-.minimap-octave {
-  width: 20px;
-  height: 6px;
-  background: #444;
-  border-radius: 2px;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.minimap-octave:hover {
-  background: #555;
-}
-
-.minimap-octave.visible {
-  background: #4caf50;
-}
-
-/* Keyboard hint */
-.keyboard-hint {
-  color: #888;
-  font-size: 11px;
-  margin-top: 8px;
 }
 
 .piano-keyboard.disabled {
@@ -90,13 +14,62 @@
   pointer-events: none;
 }
 
-.piano-keys {
-  position: relative;
+/* Scroll container with indicators */
+.piano-scroll-container {
   display: flex;
-  height: 150px;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
 }
 
+/* Scroll indicators / arrows */
+.scroll-indicator {
+  flex-shrink: 0;
+  width: 28px;
+  height: 100px;
+  border: none;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3a3a3a 0%, #2a2a2a 100%);
+  color: #666;
+  font-size: 14px;
+  cursor: not-allowed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.scroll-indicator.active {
+  background: linear-gradient(180deg, #4a4a4a 0%, #3a3a3a 100%);
+  color: #fff;
+  cursor: pointer;
+}
+
+.scroll-indicator.active:hover {
+  background: linear-gradient(180deg, #5a5a5a 0%, #4a4a4a 100%);
+}
+
+.scroll-indicator.active:active {
+  background: linear-gradient(180deg, #666 0%, #555 100%);
+}
+
+/* Viewport clips the keyboard */
+.piano-viewport {
+  flex: 1;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+/* Sliding keyboard container */
+.piano-keys {
+  position: relative;
+  height: 140px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Base key styles */
 .piano-key {
+  position: absolute;
   border: none;
   cursor: pointer;
   transition: background-color 0.1s ease, transform 0.05s ease;
@@ -112,14 +85,12 @@
 
 /* White keys */
 .piano-key.white {
-  position: relative;
-  width: 40px;
-  height: 150px;
+  width: 36px;
+  height: 140px;
   background: linear-gradient(180deg, #ffffff 0%, #f5f5f5 100%);
   border: 1px solid #ccc;
   border-bottom: 3px solid #999;
   border-radius: 0 0 4px 4px;
-  margin-right: -1px;
   z-index: 0;
 }
 
@@ -135,9 +106,8 @@
 
 /* Black keys */
 .piano-key.black {
-  position: absolute;
-  width: 24px;
-  height: 100px;
+  width: 22px;
+  height: 90px;
   background: linear-gradient(180deg, #333333 0%, #1a1a1a 100%);
   border: 1px solid #000;
   border-bottom: 3px solid #000;
@@ -156,32 +126,45 @@
   border-bottom-width: 1px;
 }
 
-/* Key labels */
+/* Key labels - only show on C keys */
 .key-label {
   position: absolute;
   bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   color: #666;
   pointer-events: none;
 }
 
-/* Responsive styles for mobile */
+/* Keyboard hint */
+.keyboard-hint {
+  color: #888;
+  font-size: 11px;
+  margin-top: 10px;
+}
+
+/* Responsive styles */
 @media (max-width: 768px) {
   .piano-keys {
     height: 120px;
   }
 
   .piano-key.white {
-    width: 32px;
+    width: 30px;
     height: 120px;
   }
 
   .piano-key.black {
-    width: 20px;
+    width: 18px;
+    height: 78px;
+  }
+
+  .scroll-indicator {
+    width: 24px;
     height: 80px;
+    font-size: 12px;
   }
 
   .key-label {
@@ -195,17 +178,27 @@
   }
 
   .piano-key.white {
-    width: 26px;
+    width: 24px;
     height: 100px;
   }
 
   .piano-key.black {
-    width: 16px;
+    width: 14px;
     height: 65px;
+  }
+
+  .scroll-indicator {
+    width: 20px;
+    height: 65px;
+    font-size: 10px;
   }
 
   .key-label {
     font-size: 8px;
     bottom: 5px;
+  }
+
+  .keyboard-hint {
+    font-size: 10px;
   }
 }
