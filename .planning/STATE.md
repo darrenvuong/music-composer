@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 6 of 10 (Export Capabilities)
-Plan: 4 of TBD in current phase
+Plan: 5 of 6 in current phase
 Status: In progress
-Last activity: 2026-01-31 — Completed 06-04-PLAN.md (Backend Export API)
+Last activity: 2026-01-31 — Completed 06-05-PLAN.md (Export UI)
 
-Progress: [████████░░] 84%
+Progress: [████████░░] 85%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 29
+- Total plans completed: 30
 - Average duration: 3.4 min
-- Total execution time: 1.72 hours
+- Total execution time: 1.75 hours
 
 **By Phase:**
 
@@ -32,11 +32,11 @@ Progress: [████████░░] 84%
 | 03-basic-notation-editing | 9 | 36min | 4min |
 | 03.1-music-model-richness | 6 | 24min | 4min |
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
-| 06-export-capabilities | 5 | 15min | 3min |
+| 06-export-capabilities | 6 | 17min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 03.2-06 (8min), 06-02 (2min), 06-03 (3min), 06-01 (5min), 06-04 (3min)
-- Trend: Phase 6 export packages + backend API complete
+- Last 5 plans: 06-02 (2min), 06-03 (3min), 06-01 (5min), 06-04 (3min), 06-05 (2min)
+- Trend: Phase 6 export UI components complete
 
 *Updated after each plan completion*
 
@@ -142,6 +142,9 @@ Recent decisions affecting current work:
 - Lazy initialization for synthesizer in backend - only load soundfont on first export request
 - 50mb JSON body limit in Express for large compositions
 - ArrayBuffer type assertions needed for Node.js Buffer.slice() return types
+- Vite uses import.meta.env (VITE_API_URL), not process.env
+- Separate CSS files pattern for web components
+- Unicode symbols for play/pause instead of emoji for cross-platform
 
 ### Roadmap Evolution
 
@@ -166,5 +169,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-01-31
-Stopped at: Completed 06-04-PLAN.md (Backend Export API)
+Stopped at: Completed 06-05-PLAN.md (Export UI)
 Resume file: None
