@@ -36,6 +36,9 @@ importers:
 
   apps/backend:
     dependencies:
+      audio-renderer:
+        specifier: workspace:^
+        version: link:../../packages/audio-renderer
       cors:
         specifier: ^2.8.5
         version: 2.8.6
@@ -45,6 +48,9 @@ importers:
       express:
         specifier: ^4.18.0
         version: 4.22.1
+      midi-exporter:
+        specifier: workspace:^
+        version: link:../../packages/midi-exporter
       music-engine:
         specifier: workspace:*
         version: link:../../packages/music-engine
@@ -167,6 +173,9 @@ importers:
       audio-bridge:
         specifier: workspace:*
         version: link:../../packages/audio-bridge
+      midi-exporter:
+        specifier: workspace:^
+        version: link:../../packages/midi-exporter
       midi-transcriber:
         specifier: workspace:*
         version: link:../../packages/midi-transcriber
@@ -176,6 +185,9 @@ importers:
       music-renderer:
         specifier: workspace:*
         version: link:../../packages/music-renderer
+      pdf-exporter:
+        specifier: workspace:^
+        version: link:../../packages/pdf-exporter
       react:
         specifier: ^19.2.0
         version: 19.2.4
