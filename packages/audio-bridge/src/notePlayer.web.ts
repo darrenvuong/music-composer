@@ -1,7 +1,8 @@
 /**
- * Web implementation of note player using smplr SplendidGrandPiano.
- * Uses high-quality Steinway samples with 4 velocity layers.
- * Also supports other instruments via Soundfont.
+ * Web implementation of note player using smplr.
+ * Uses SplendidGrandPiano for piano (high-quality Steinway samples).
+ * Uses Soundfont for other instruments.
+ * No silent fallbacks - failures are thrown as errors.
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
@@ -17,7 +18,8 @@ import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
 export type InstrumentType = 'piano' | 'electric-piano' | 'organ' | 'strings' | 'synth';
 
 /**
- * Soundfont instrument names for each type.
+ * Soundfont instrument names for non-piano instruments.
+ * Piano uses SplendidGrandPiano instead.
  */
 const SOUNDFONT_NAMES: Record<Exclude<InstrumentType, 'piano'>, string> = {
   'electric-piano': 'electric_grand_piano',
@@ -191,6 +193,9 @@ function createReverbImpulse(
 
 /**
  * Load a specific instrument type.
+ * Uses SplendidGrandPiano for piano (high quality).
+ * Uses Soundfont for other instruments.
+ * Throws on failure - no silent fallbacks.
  */
 async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPlayer> {
   if (!audioContext || !pianoOutput) {
@@ -200,37 +205,29 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
   console.log(`[audio-bridge] Loading instrument: ${type}...`);
 
   if (type === 'piano') {
-    // Try SplendidGrandPiano first (high quality), fall back to Soundfont if CDN is down
-    try {
-      const piano = new SplendidGrandPiano(audioContext, {
-        destination: pianoOutput,
-      });
-      await piano.load;
-      console.log('[audio-bridge] SplendidGrandPiano loaded');
-      return piano as unknown as InstrumentPlayer;
-    } catch (error) {
-      console.warn('[audio-bridge] SplendidGrandPiano failed, falling back to Soundfont piano:', error);
-      // Fall back to Soundfont piano
-      const soundfont = new Soundfont(audioContext, {
-        instrument: 'acoustic_grand_piano',
-        destination: pianoOutput,
-      });
-      await soundfont.load;
-      console.log('[audio-bridge] Soundfont acoustic_grand_piano loaded (fallback)');
-      return soundfont as unknown as InstrumentPlayer;
-    }
-  } else {
-    // Use Soundfont for other instruments
-    const instrumentName = SOUNDFONT_NAMES[type];
-    console.log(`[audio-bridge] Loading Soundfont: ${instrumentName}...`);
-    const soundfont = new Soundfont(audioContext, {
-      instrument: instrumentName,
+    // Use high-quality SplendidGrandPiano for piano
+    const piano = new SplendidGrandPiano(audioContext, {
       destination: pianoOutput,
     });
-    await soundfont.load;
-    console.log(`[audio-bridge] Soundfont ${instrumentName} loaded`);
-    return soundfont as unknown as InstrumentPlayer;
+    await piano.load;
+    console.log('[audio-bridge] SplendidGrandPiano loaded');
+    return piano as unknown as InstrumentPlayer;
   }
+
+  // Use Soundfont for other instruments
+  const instrumentName = SOUNDFONT_NAMES[type];
+  if (!instrumentName) {
+    throw new Error(`Unknown instrument type: "${type}". Available: piano, ${Object.keys(SOUNDFONT_NAMES).join(', ')}`);
+  }
+
+  console.log(`[audio-bridge] Loading Soundfont: ${instrumentName}...`);
+  const soundfont = new Soundfont(audioContext, {
+    instrument: instrumentName,
+    destination: pianoOutput,
+  });
+  await soundfont.load;
+  console.log(`[audio-bridge] Soundfont ${instrumentName} loaded`);
+  return soundfont as unknown as InstrumentPlayer;
 }
 
 /**
@@ -876,6 +873,17 @@ export async function playComposition(
   // Sort notes by start time
   const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
 
+  // Debug: log note distribution
+  console.log(`[audio-bridge] Scheduling ${sortedNotes.length} notes, trackInstrumentMap has ${trackInstrumentMap.size} instruments`);
+  if (sortedNotes.length > 0) {
+    const firstNotes = sortedNotes.slice(0, 10);
+    console.log(`[audio-bridge] First 10 notes:`, firstNotes.map(n => ({
+      time: n.startTime.toFixed(3),
+      pitch: `${n.pitch.step}${n.pitch.octave}`,
+      trackId: n.trackId?.slice(-8) // last 8 chars of trackId
+    })));
+  }
+
   // Sort volume events by beat (required for getVolumeAtTime's early-exit optimization)
   const sortedVolumeEvents = volumeEvents
     ? [...volumeEvents].sort((a, b) => a.beat - b.beat)
@@ -999,6 +1007,8 @@ export async function playComposition(
           const trackSpecificInstrument = trackInstrumentMap.get(note.trackId);
           if (trackSpecificInstrument) {
             noteInstrument = trackSpecificInstrument;
+          } else {
+            console.warn(`[audio-bridge] No instrument found for trackId ${note.trackId?.slice(-8)}, using default`);
           }
         }
 

@@ -2,7 +2,9 @@
  * InstrumentLoader - Lazy soundfont loading with caching.
  *
  * Loads instruments on-demand and caches them for reuse.
- * Uses SplendidGrandPiano for piano (high quality) and Soundfont for others.
+ * Uses SplendidGrandPiano for piano (high quality).
+ * Uses Soundfont for other instruments.
+ * No silent fallbacks - failures are thrown as errors.
  */
 
 import { Soundfont, SplendidGrandPiano } from 'smplr';
@@ -63,7 +65,7 @@ class InstrumentLoader {
    * Load an instrument by ID.
    * Returns cached instrument if already loaded.
    * Returns in-progress promise if currently loading.
-   * Falls back to piano if instrument fails to load.
+   * Throws error if instrument fails to load (no silent fallbacks).
    */
   async load(instrumentId: string): Promise<LoadedInstrument> {
     // Return cached instrument if already loaded
@@ -85,18 +87,16 @@ class InstrumentLoader {
       return instrument;
     } catch (error) {
       this.loading.delete(instrumentId);
-      console.error(`Failed to load instrument ${instrumentId}:`, error);
-      // Fallback to piano if not already trying piano
-      if (instrumentId !== 'piano') {
-        console.warn(`Falling back to piano for ${instrumentId}`);
-        return this.load('piano');
-      }
-      throw error;
+      console.error(`[instrumentLoader] FAILED to load instrument "${instrumentId}":`, error);
+      throw new Error(`Failed to load instrument "${instrumentId}": ${error instanceof Error ? error.message : error}`);
     }
   }
 
   /**
    * Internal method to load a specific instrument.
+   * Uses SplendidGrandPiano for piano (high quality).
+   * Uses Soundfont for other instruments.
+   * Throws on failure - no silent fallbacks.
    */
   private async loadInstrument(instrumentId: string): Promise<LoadedInstrument> {
     const context = this.getAudioContext();
@@ -104,35 +104,32 @@ class InstrumentLoader {
 
     console.log(`[instrumentLoader] Loading instrument: ${instrumentId}...`);
 
-    // Use SplendidGrandPiano for piano (high-quality Steinway samples)
-    // Fall back to Soundfont if CDN is unavailable
+    // Use high-quality SplendidGrandPiano for piano
     if (instrumentId === 'piano') {
-      try {
-        const piano = new SplendidGrandPiano(context, {
-          destination: dest,
-        });
-        await piano.load;
-        console.log('[instrumentLoader] SplendidGrandPiano loaded');
+      const piano = new SplendidGrandPiano(context, {
+        destination: dest,
+      });
+      await piano.load;
+      console.log('[instrumentLoader] SplendidGrandPiano loaded');
 
-        return {
-          play: (note) => {
-            piano.start({
-              note: note.note,
-              velocity: note.velocity ?? 80,
-              duration: note.duration,
-              time: note.time ?? context.currentTime,
-            });
-          },
-          stop: () => piano.stop(),
-        };
-      } catch (error) {
-        console.warn('[instrumentLoader] SplendidGrandPiano failed, falling back to Soundfont piano:', error);
-        // Fall through to Soundfont loading below
-      }
+      return {
+        play: (note) => {
+          piano.start({
+            note: note.note,
+            velocity: note.velocity ?? 80,
+            duration: note.duration,
+            time: note.time ?? context.currentTime,
+          });
+        },
+        stop: () => piano.stop(),
+      };
     }
 
-    // Use Soundfont for other instruments (and piano fallback)
-    const soundfontName = SOUNDFONT_MAP[instrumentId] ?? SOUNDFONT_MAP.default;
+    // Use Soundfont for other instruments
+    const soundfontName = SOUNDFONT_MAP[instrumentId];
+    if (!soundfontName) {
+      throw new Error(`Unknown instrument: "${instrumentId}". Available: piano, ${Object.keys(SOUNDFONT_MAP).join(', ')}`);
+    }
     console.log(`[instrumentLoader] Loading Soundfont: ${soundfontName}...`);
 
     const sf = new Soundfont(context, {
