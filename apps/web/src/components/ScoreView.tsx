@@ -2,8 +2,14 @@ import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin, StaveConnector, Beam } from 'vexflow';
 import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent, Track, ClefType } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
-import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
-import { getInstrument } from 'music-engine';
+import { elementToStaveNote, LAYOUT } from '../utils/vexflowRenderer';
+import {
+  getTrackStaveInfo,
+  getTrackMeasures,
+  getMaxMeasuresAcrossTracks,
+  groupMeasuresIntoRows,
+  calculateSystemHeight,
+} from '../rendering/LayoutEngine';
 
 /** Collected note info for pedal and tie rendering */
 interface CollectedNote {
@@ -73,14 +79,8 @@ export function ScoreView({
     // Group measures into rows based on available width
     const rows = groupMeasuresIntoRows(measures, width);
 
-    // Calculate system height: for each track, first stave uses STAVE_HEIGHT,
-    // additional staves use GRAND_STAFF_SPACING, plus TRACK_GAP between tracks
-    const systemHeight = trackStaveInfo.reduce((sum, trackInfo, idx) => {
-      const firstStaveHeight = LAYOUT.STAVE_HEIGHT;
-      const additionalStavesHeight = (trackInfo.clefs.length - 1) * LAYOUT.GRAND_STAFF_SPACING;
-      const trackGap = idx < trackStaveInfo.length - 1 ? LAYOUT.TRACK_GAP : 0;
-      return sum + firstStaveHeight + additionalStavesHeight + trackGap;
-    }, 0);
+    // Calculate system height using layout engine
+    const systemHeight = calculateSystemHeight(trackStaveInfo);
 
     // Height = rows * system height + padding
     const height = rows.length * systemHeight + 80;
@@ -309,70 +309,7 @@ export function ScoreView({
   );
 }
 
-// --- Multi-Track Helper Functions ---
-
-interface TrackStaveInfo {
-  name: string;
-  clefs: ClefType[];
-}
-
-/**
- * Get stave information for each track (name and clefs).
- */
-function getTrackStaveInfo(tracks: Track[]): TrackStaveInfo[] {
-  return tracks.map(track => {
-    // Get instrument to determine clefs
-    const instrument = track.instrumentId ? getInstrument(track.instrumentId) : undefined;
-
-    // Determine clefs from: staves > instrument defaults > fallback treble
-    let clefs: ClefType[];
-    if (track.staves && track.staves.length > 0) {
-      clefs = track.staves.map(s => s.clef);
-    } else if (instrument?.defaultClefs && instrument.defaultClefs.length > 0) {
-      clefs = instrument.defaultClefs;
-    } else {
-      clefs = ['treble'];
-    }
-
-    return {
-      name: track.name,
-      clefs,
-    };
-  });
-}
-
-/**
- * Get measures from a track, supporting both legacy parts and new staves structure.
- */
-function getTrackMeasures(track: Track): { elements: MeasureElement[] }[] {
-  // Try new staves structure first
-  if (track.staves && track.staves.length > 0) {
-    return track.staves[0]?.voices?.[0]?.measures ?? [];
-  }
-  // Fall back to legacy parts structure
-  if (track.parts && track.parts.length > 0) {
-    return track.parts[0]?.voices?.[0]?.measures ?? [];
-  }
-  return [];
-}
-
-/**
- * Get the track with the maximum measure count for row grouping.
- * During multi-track editing, different tracks may have different measure counts.
- * We need to use the maximum to ensure all notes are rendered.
- */
-function getMaxMeasuresAcrossTracks(tracks: Track[]): { elements: MeasureElement[] }[] {
-  let maxMeasures: { elements: MeasureElement[] }[] = [];
-
-  for (const track of tracks) {
-    const trackMeasures = getTrackMeasures(track);
-    if (trackMeasures.length > maxMeasures.length) {
-      maxMeasures = trackMeasures;
-    }
-  }
-
-  return maxMeasures;
-}
+// --- Multi-Track Helper Functions (see also ../rendering/LayoutEngine.ts) ---
 
 /**
  * Get measures for a specific stave index (for multi-stave instruments like piano).
@@ -385,83 +322,7 @@ function getStaveMeasures(track: Track, staveIndex: number): { elements: Measure
   return undefined;
 }
 
-// --- General Helper Functions ---
-
-/** Row info with measure indices and stretched widths */
-interface RowInfo {
-  measureIndices: number[];
-  measureWidths: number[];
-}
-
-function groupMeasuresIntoRows(
-  measures: { elements: MeasureElement[] }[],
-  availableWidth: number
-): RowInfo[] {
-  const rows: RowInfo[] = [];
-  let currentRow: number[] = [];
-  let currentRowWidths: number[] = [];
-  let currentRowWidth = LAYOUT.MARGIN;
-
-  const numMeasures = Math.max(1, measures.length);
-  const usableWidth = availableWidth - LAYOUT.MARGIN * 2;
-
-  // Fixed 4-measures-per-row layout (professional engraving style)
-  for (let i = 0; i < numMeasures; i++) {
-    const isFirstInRow = currentRow.length === 0;
-    const elements = measures[i]?.elements ?? [];
-    const measureWidth = calculateMeasureWidth(elements, isFirstInRow, availableWidth);
-
-    if (currentRowWidth + measureWidth > availableWidth - LAYOUT.MARGIN && currentRow.length > 0) {
-      // Finalize current row with justified widths
-      rows.push(justifyRow(currentRow, currentRowWidths, usableWidth));
-      currentRow = [i];
-      const firstWidth = calculateMeasureWidth(elements, true, availableWidth);
-      currentRowWidths = [firstWidth];
-      currentRowWidth = LAYOUT.MARGIN + firstWidth;
-    } else {
-      currentRow.push(i);
-      currentRowWidths.push(measureWidth);
-      currentRowWidth += measureWidth;
-    }
-  }
-
-  if (currentRow.length > 0) {
-    // Don't justify the last row if it's less than 60% full
-    const contentWidth = currentRowWidths.reduce((a, b) => a + b, 0);
-    if (contentWidth / usableWidth >= 0.6) {
-      rows.push(justifyRow(currentRow, currentRowWidths, usableWidth));
-    } else {
-      rows.push({ measureIndices: currentRow, measureWidths: currentRowWidths });
-    }
-  }
-
-  return rows;
-}
-
-/**
- * Justify a row by stretching measure widths to fill available width.
- */
-function justifyRow(
-  measureIndices: number[],
-  measureWidths: number[],
-  availableWidth: number
-): RowInfo {
-  const contentWidth = measureWidths.reduce((a, b) => a + b, 0);
-  const stretchFactor = availableWidth / contentWidth;
-
-  // Apply stretch factor to each measure width
-  const stretchedWidths = measureWidths.map(w => Math.floor(w * stretchFactor));
-
-  // Distribute any remaining pixels to avoid rounding gaps
-  const totalStretched = stretchedWidths.reduce((a, b) => a + b, 0);
-  let remainder = availableWidth - totalStretched;
-  for (let i = 0; i < stretchedWidths.length && remainder > 0; i++) {
-    stretchedWidths[i]++;
-    remainder--;
-  }
-
-  return { measureIndices, measureWidths: stretchedWidths };
-}
+// --- Rendering Helper Functions ---
 
 /**
  * Render a single track's row within a system.
