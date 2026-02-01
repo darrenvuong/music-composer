@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin } from 'vexflow';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin, StaveConnector } from 'vexflow';
 import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent, Track, ClefType } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
@@ -64,7 +64,6 @@ export function ScoreView({
 
     // Calculate total stave count across all tracks
     const trackStaveInfo = getTrackStaveInfo(composition.tracks);
-    const totalStaveCount = trackStaveInfo.reduce((sum, t) => sum + t.clefs.length, 0);
 
     // Get measures from first track for row grouping (all tracks share same measure count)
     const measures = getTrackMeasures(composition.tracks[0]);
@@ -72,8 +71,17 @@ export function ScoreView({
     // Group measures into rows based on available width
     const rows = groupMeasuresIntoRows(measures, width);
 
-    // Height = rows * staves per system * stave height + padding
-    const height = rows.length * totalStaveCount * LAYOUT.STAVE_HEIGHT + 80;
+    // Calculate system height: for each track, first stave uses STAVE_HEIGHT,
+    // additional staves use GRAND_STAFF_SPACING, plus TRACK_GAP between tracks
+    const systemHeight = trackStaveInfo.reduce((sum, trackInfo, idx) => {
+      const firstStaveHeight = LAYOUT.STAVE_HEIGHT;
+      const additionalStavesHeight = (trackInfo.clefs.length - 1) * LAYOUT.GRAND_STAFF_SPACING;
+      const trackGap = idx < trackStaveInfo.length - 1 ? LAYOUT.TRACK_GAP : 0;
+      return sum + firstStaveHeight + additionalStavesHeight + trackGap;
+    }, 0);
+
+    // Height = rows * system height + padding
+    const height = rows.length * systemHeight + 80;
 
     const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
     renderer.resize(width, height);
@@ -90,18 +98,23 @@ export function ScoreView({
     // Render each row (system)
     rows.forEach((rowInfo, rowIndex) => {
       // Calculate base Y for this system
-      const systemY = rowIndex * totalStaveCount * LAYOUT.STAVE_HEIGHT + 50;
+      const systemY = rowIndex * systemHeight + 50;
       let currentY = systemY;
 
       // Render each track's staves within this system
       trackStaveInfo.forEach((trackInfo, trackIndex) => {
         const track = composition.tracks[trackIndex];
+        const trackStartY = currentY;
+
+        // Store staves for this track to draw connectors
+        const trackStaves: Stave[] = [];
 
         trackInfo.clefs.forEach((clef, staveIndex) => {
           // Get measures for this specific stave (for multi-stave instruments)
           const staveMeasures = getStaveMeasures(track, staveIndex) ?? getTrackMeasures(track);
 
-          renderTrackRow(
+          // Render and get the first stave reference for connectors
+          const firstStave = renderTrackRow(
             context,
             staveMeasures,
             rowInfo.measureIndices,
@@ -124,8 +137,43 @@ export function ScoreView({
             composition.tempoEvents
           );
 
-          currentY += LAYOUT.STAVE_HEIGHT;
+          if (firstStave) {
+            trackStaves.push(firstStave);
+          }
+
+          // Use GRAND_STAFF_SPACING between staves of same track, STAVE_HEIGHT for first
+          if (staveIndex === 0) {
+            currentY += LAYOUT.STAVE_HEIGHT;
+          } else {
+            currentY += LAYOUT.GRAND_STAFF_SPACING;
+          }
         });
+
+        // Draw brace connecting staves of the same track (for multi-stave instruments)
+        if (trackStaves.length > 1) {
+          const topStave = trackStaves[0];
+          const bottomStave = trackStaves[trackStaves.length - 1];
+
+          // Draw brace on the left
+          const brace = new StaveConnector(topStave, bottomStave);
+          brace.setType(StaveConnector.type.BRACE);
+          brace.setContext(context).draw();
+
+          // Draw single line on left (after brace)
+          const singleLeft = new StaveConnector(topStave, bottomStave);
+          singleLeft.setType(StaveConnector.type.SINGLE_LEFT);
+          singleLeft.setContext(context).draw();
+
+          // Draw single line on right (end bar)
+          const singleRight = new StaveConnector(topStave, bottomStave);
+          singleRight.setType(StaveConnector.type.SINGLE_RIGHT);
+          singleRight.setContext(context).draw();
+        }
+
+        // Add gap between tracks
+        if (trackIndex < trackStaveInfo.length - 1) {
+          currentY += LAYOUT.TRACK_GAP;
+        }
       });
     });
 
@@ -400,6 +448,7 @@ function justifyRow(
 /**
  * Render a single track's row within a system.
  * This handles clef-aware rendering and track name labels.
+ * Returns the first stave for use with StaveConnector (brace drawing).
  */
 function renderTrackRow(
   context: ReturnType<Renderer['getContext']>,
@@ -422,9 +471,10 @@ function renderTrackRow(
   collectedNotes: CollectedNote[],
   tempo?: number,
   tempoEvents?: TempoEvent[]
-): void {
+): Stave | null {
   let x = LAYOUT.MARGIN;
   const beatsPerMeasure = timeSignature.numerator;
+  let firstStave: Stave | null = null;
 
   // Show track name on first measure of first row, first stave only
   const showTrackName = rowIndex === 0 && staveIndex === 0;
@@ -436,6 +486,11 @@ function renderTrackRow(
     const staveWidth = measureWidths[indexInRow];
 
     const stave = new Stave(x, rowY, staveWidth);
+
+    // Capture first stave for connector drawing
+    if (indexInRow === 0) {
+      firstStave = stave;
+    }
 
     if (isFirstInRow) {
       // Use the track's clef instead of hardcoded 'treble'
@@ -575,6 +630,8 @@ function renderTrackRow(
 
     x += staveWidth;
   });
+
+  return firstStave;
 }
 
 function renderMeasureNotes(

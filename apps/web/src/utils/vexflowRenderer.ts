@@ -200,13 +200,14 @@ export function elementToStaveNote(
  */
 export const LAYOUT = {
   STAVE_HEIGHT: 180,       // Was 160 - more vertical room for dynamics/articulations
+  GRAND_STAFF_SPACING: 80, // Spacing between staves of same track (grand staff)
   CLEF_WIDTH: 100,
   MIN_NOTE_WIDTH: 45,      // Was 40 - slightly more horizontal space
   MIN_MEASURE_WIDTH: 130,  // Was 120 - better baseline width
   MARGIN: 10,
   LEDGER_LINE_RANGE: 6,    // How many line-spacings above/below staff to allow clicks
   DYNAMICS_OFFSET: 25,     // Offset for dynamics below notes
-  TRACK_GAP: 20,           // Vertical gap between tracks
+  TRACK_GAP: 40,           // Vertical gap between different tracks
   BRACE_WIDTH: 15,         // Width for piano brace
 } as const;
 
