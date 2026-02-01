@@ -135,8 +135,12 @@ function extractNotes(
   const beatsPerMeasure = (timeSignature.numerator / timeSignature.denominator) * 4;
 
   for (const track of tracks) {
-    for (const part of track.parts) {
-      for (const voice of part.voices) {
+    // Support both new staves structure and legacy parts structure
+    const voiceSources = track.staves && track.staves.length > 0
+      ? track.staves.flatMap(stave => stave.voices)
+      : track.parts?.flatMap(part => part.voices) ?? [];
+
+    for (const voice of voiceSources) {
         let measureStartBeat = 0;
 
         for (const measure of voice.measures) {
@@ -194,7 +198,6 @@ function extractNotes(
           measureStartBeat += beatsPerMeasure;
         }
       }
-    }
   }
 
   return noteEvents;
