@@ -1,5 +1,5 @@
 import { StaveNote, Dot, Articulation, Annotation, AnnotationVerticalJustify, GraceNote as VFGraceNote, GraceNoteGroup } from 'vexflow';
-import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic, GraceNote } from 'types';
+import type { Duration, NoteElement, Note, Chord, ArticulationType, Dynamic, GraceNote, ClefType } from 'types';
 // Import from music-renderer utils directly to avoid React Native imports
 import { durationToVexFlow, pitchToVexFlowKey } from 'music-renderer/src/utils/dataToVexFlow';
 
@@ -41,11 +41,32 @@ const HIGHLIGHT_COLOR = '#2196F3';  // Blue for playback highlight
 const SELECTED_COLOR = '#ff5722';   // Orange for selection
 
 /**
+ * Rest positions for different clefs.
+ * Rests are centered on the middle line of each clef.
+ */
+const REST_POSITIONS: Record<ClefType, string> = {
+  treble: 'b/4',      // B4 for treble clef (middle line)
+  bass: 'd/3',        // D3 for bass clef (middle line)
+  alto: 'c/4',        // C4 for alto clef (middle line = middle C)
+  tenor: 'a/3',       // A3 for tenor clef (middle line)
+  percussion: 'b/4',  // Use treble-like positioning for percussion
+};
+
+/**
+ * Convert ClefType to VexFlow clef string.
+ * VexFlow only accepts: treble, bass, alto, tenor, percussion
+ */
+function clefToVexFlow(clef: ClefType): string {
+  // All our ClefType values match VexFlow's expected strings
+  return clef;
+}
+
+/**
  * Convert grace notes to VexFlow GraceNoteGroup.
  */
 function createGraceNoteGroup(
   graceNotes: GraceNote[],
-  clef: 'treble' | 'bass'
+  clef: ClefType
 ): GraceNoteGroup {
   const vfGraceNotes = graceNotes.map(gn => {
     // Default grace note duration is eighth note
@@ -56,7 +77,7 @@ function createGraceNoteGroup(
     const graceNote = new VFGraceNote({
       keys: [pitchToVexFlowKey(gn.pitch)],
       duration,
-      clef,
+      clef: clefToVexFlow(clef),
       slash: gn.slash ?? false,
     });
 
@@ -68,16 +89,18 @@ function createGraceNoteGroup(
 
 /**
  * Convert a NoteElement to a VexFlow StaveNote.
+ * Now accepts all ClefType values for proper multi-track rendering.
  */
 export function elementToStaveNote(
   element: NoteElement,
-  clef: 'treble' | 'bass' = 'treble',
+  clef: ClefType = 'treble',
   highlightedId?: string | null,
   selectedId?: string | null
 ): StaveNote {
   const duration = durationToVexFlow(element.duration);
   const isHighlighted = element.id === highlightedId;
   const isSelected = element.id === selectedId;
+  const vfClef = clefToVexFlow(clef);
 
   let staveNote: StaveNote;
 
@@ -86,7 +109,7 @@ export function elementToStaveNote(
     staveNote = new StaveNote({
       keys: [pitchToVexFlowKey(note.pitch)],
       duration,
-      clef,
+      clef: vfClef,
       autoStem: true,
     });
     // Add dot if duration is dotted
@@ -100,9 +123,9 @@ export function elementToStaveNote(
     }
   } else if (element.type === 'rest') {
     staveNote = new StaveNote({
-      keys: [clef === 'treble' ? 'b/4' : 'd/3'],
+      keys: [REST_POSITIONS[clef]],
       duration: duration + 'r',
-      clef,
+      clef: vfClef,
     });
     // Add dot if duration is dotted
     if (isDottedDuration(element.duration)) {
@@ -114,7 +137,7 @@ export function elementToStaveNote(
     staveNote = new StaveNote({
       keys,
       duration,
-      clef,
+      clef: vfClef,
       autoStem: true,
     });
     // Add dot if duration is dotted
@@ -126,7 +149,7 @@ export function elementToStaveNote(
     staveNote = new StaveNote({
       keys: ['c/4'],
       duration: 'q',
-      clef,
+      clef: vfClef,
     });
   }
 
@@ -183,7 +206,12 @@ export const LAYOUT = {
   MARGIN: 10,
   LEDGER_LINE_RANGE: 6,    // How many line-spacings above/below staff to allow clicks
   DYNAMICS_OFFSET: 25,     // Offset for dynamics below notes
+  TRACK_GAP: 20,           // Vertical gap between tracks
+  BRACE_WIDTH: 15,         // Width for piano brace
 } as const;
+
+// Re-export REST_POSITIONS for external use if needed
+export { REST_POSITIONS };
 
 /**
  * Calculate measure width based on note count.
