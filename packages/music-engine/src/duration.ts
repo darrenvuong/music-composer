@@ -1,14 +1,17 @@
 import Fraction from 'fraction.js';
 import type { Duration } from 'types';
 
+// Type alias for Fraction instance (compatible with NodeNext module resolution)
+type FractionInstance = InstanceType<typeof Fraction>;
+
 // Convert Duration object to Fraction.js instance
-export function durationToFraction(duration: Duration): Fraction {
+export function durationToFraction(duration: Duration): FractionInstance {
   return new Fraction(duration.numerator, duration.denominator);
 }
 
 // Convert Fraction.js instance to Duration object (for JSON serialization)
 // Fraction.js v5+ returns bigint, so we convert to number
-export function fractionToDuration(fraction: Fraction): Duration {
+export function fractionToDuration(fraction: FractionInstance): Duration {
   return { numerator: Number(fraction.n), denominator: Number(fraction.d) };
 }
 
@@ -47,4 +50,31 @@ export function dottedDuration(duration: Duration): Duration {
   const fraction = durationToFraction(duration);
   const dotted = fraction.mul(new Fraction(3, 2));
   return fractionToDuration(dotted);
+}
+
+/**
+ * Convert duration to beats (quarter note = 1 beat).
+ * A whole note = 4 beats, half note = 2 beats, etc.
+ */
+export function durationToBeats(duration: Duration): number {
+  return (duration.numerator / duration.denominator) * 4;
+}
+
+/**
+ * Convert duration to seconds at given tempo.
+ * @param duration - The duration to convert
+ * @param tempo - Tempo in BPM (beats per minute)
+ */
+export function durationToSeconds(duration: Duration, tempo: number): number {
+  const beats = durationToBeats(duration);
+  return beats / (tempo / 60);
+}
+
+/**
+ * Convert beats to seconds at given tempo.
+ * @param beats - Number of beats
+ * @param tempo - Tempo in BPM (beats per minute)
+ */
+export function beatsToSeconds(beats: number, tempo: number): number {
+  return beats / (tempo / 60);
 }

@@ -19,6 +19,9 @@ export * from './musicTheory';
 // Pitch manipulation utilities
 export * from './pitchUtils';
 
+// Track utilities
+export * from './trackUtils';
+
 // Instrument registry
 export * from './instruments';
 

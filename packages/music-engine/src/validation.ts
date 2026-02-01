@@ -2,6 +2,9 @@ import Fraction from 'fraction.js';
 import type { Measure, MeasureElement, TimeSignature, Tuplet } from 'types';
 import { durationToFraction } from './duration';
 
+// Type alias for Fraction instance (compatible with NodeNext module resolution)
+type FractionInstance = InstanceType<typeof Fraction>;
+
 export interface MeasureValidationResult {
   isValid: boolean;
   isComplete: boolean;
@@ -13,7 +16,7 @@ export interface MeasureValidationResult {
 }
 
 // Get the effective duration of a single element (handles tuplets)
-function getElementDuration(element: MeasureElement): Fraction {
+function getElementDuration(element: MeasureElement): FractionInstance {
   if (element.type === 'tuplet') {
     // Tuplet: sum written durations, then apply ratio
     const tuplet = element as Tuplet;
@@ -31,7 +34,7 @@ function getElementDuration(element: MeasureElement): Fraction {
 }
 
 // Calculate total duration of all elements in a measure
-export function getMeasureDuration(measure: Measure): Fraction {
+export function getMeasureDuration(measure: Measure): FractionInstance {
   return measure.elements.reduce(
     (total, element) => total.add(getElementDuration(element)),
     new Fraction(0)

@@ -5,9 +5,9 @@
 import { useCallback } from 'react';
 import { useCompositionStore, useEditorStore } from '../store';
 import { createNote, createRest, createChord, createMeasure } from '../factories';
-import { addDurations } from '../duration';
+import { addDurations, durationToSeconds } from '../duration';
 import { DYNAMIC_TO_VELOCITY } from '../constants';
-import { getChordPitches, isMeasureFull, durationToSeconds } from '../musicTheory';
+import { getChordPitches, isMeasureFull } from '../musicTheory';
 import type { ChordType } from '../musicTheory';
 import type {
   Pitch,

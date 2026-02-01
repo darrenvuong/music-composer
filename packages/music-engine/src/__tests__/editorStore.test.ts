@@ -1,10 +1,7 @@
 import { useEditorStore } from '../store/editorStore';
-import { ChordType } from '../constants';
 
 // Helper to get fresh store state
 const getState = () => useEditorStore.getState();
-const setState = (state: Partial<ReturnType<typeof getState>>) =>
-  useEditorStore.setState(state);
 
 // Reset store before each test
 beforeEach(() => {

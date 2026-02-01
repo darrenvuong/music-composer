@@ -6,10 +6,9 @@
  */
 
 import { Midi } from '@tonejs/midi';
+import { pitchToMidi, durationToBeats, beatsToSeconds } from 'music-engine';
 import type {
   Composition,
-  Pitch,
-  Duration,
   Note,
   Chord,
   PedalEvent,
@@ -17,45 +16,6 @@ import type {
 
 // Default velocity when not specified
 const DEFAULT_VELOCITY = 80;
-
-/**
- * Convert pitch (step/octave/alter) to MIDI number.
- * C4 = 60, each semitone = 1, each octave = 12
- */
-function pitchToMidi(pitch: Pitch): number {
-  const stepMap: Record<string, number> = {
-    C: 0,
-    D: 2,
-    E: 4,
-    F: 5,
-    G: 7,
-    A: 9,
-    B: 11,
-  };
-
-  const semitone = stepMap[pitch.step];
-  const octaveOffset = (pitch.octave + 1) * 12; // MIDI octave: C-1 = 0, C4 = 60
-  const alteration = pitch.alter ?? 0;
-
-  return octaveOffset + semitone + alteration;
-}
-
-/**
- * Convert duration fraction to beats.
- * Duration { numerator: 1, denominator: 4 } = 1 beat (quarter note)
- */
-function durationToBeats(duration: Duration): number {
-  // Quarter note = 1 beat, so multiply by 4/denominator
-  return (duration.numerator / duration.denominator) * 4;
-}
-
-/**
- * Convert beats to seconds based on tempo.
- */
-function beatsToSeconds(beats: number, tempo: number): number {
-  // tempo = beats per minute, so seconds = beats / (tempo / 60)
-  return beats / (tempo / 60);
-}
 
 /**
  * Map fifths value to key name for major keys.

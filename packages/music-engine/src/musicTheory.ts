@@ -36,15 +36,6 @@ export function getChordPitches(root: Pitch, chordType: Exclude<ChordType, 'none
 }
 
 /**
- * Calculate duration in seconds based on tempo.
- */
-export function durationToSeconds(duration: Duration, tempo: number = 120): number {
-  const quarterNoteSecs = 60 / tempo;
-  const wholeNoteSecs = quarterNoteSecs * 4;
-  return (duration.numerator / duration.denominator) * wholeNoteSecs;
-}
-
-/**
  * Calculate total duration of elements (as fraction of whole note).
  * Properly handles tuplets by calculating their actual time duration.
  */

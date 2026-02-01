@@ -6,6 +6,9 @@ import {
   dottedDuration,
   durationToFraction,
   fractionToDuration,
+  durationToBeats,
+  durationToSeconds,
+  beatsToSeconds,
   QUARTER_NOTE,
   HALF_NOTE,
   WHOLE_NOTE,
@@ -164,6 +167,72 @@ describe('Duration Arithmetic', () => {
       result = addDurations(result, EIGHTH_NOTE);
       result = addDurations(result, EIGHTH_NOTE);
       expect(result).toEqual({ numerator: 3, denominator: 8 });
+    });
+  });
+
+  describe('durationToBeats', () => {
+    it('converts quarter note to 1 beat', () => {
+      expect(durationToBeats(QUARTER_NOTE)).toBe(1);
+    });
+
+    it('converts half note to 2 beats', () => {
+      expect(durationToBeats(HALF_NOTE)).toBe(2);
+    });
+
+    it('converts whole note to 4 beats', () => {
+      expect(durationToBeats(WHOLE_NOTE)).toBe(4);
+    });
+
+    it('converts eighth note to 0.5 beats', () => {
+      expect(durationToBeats(EIGHTH_NOTE)).toBe(0.5);
+    });
+
+    it('converts sixteenth note to 0.25 beats', () => {
+      expect(durationToBeats(SIXTEENTH_NOTE)).toBe(0.25);
+    });
+
+    it('converts dotted quarter (3/8) to 1.5 beats', () => {
+      expect(durationToBeats({ numerator: 3, denominator: 8 })).toBe(1.5);
+    });
+  });
+
+  describe('durationToSeconds', () => {
+    it('converts quarter note at 60 BPM to 1 second', () => {
+      expect(durationToSeconds(QUARTER_NOTE, 60)).toBe(1);
+    });
+
+    it('converts quarter note at 120 BPM to 0.5 seconds', () => {
+      expect(durationToSeconds(QUARTER_NOTE, 120)).toBe(0.5);
+    });
+
+    it('converts half note at 120 BPM to 1 second', () => {
+      expect(durationToSeconds(HALF_NOTE, 120)).toBe(1);
+    });
+
+    it('converts whole note at 60 BPM to 4 seconds', () => {
+      expect(durationToSeconds(WHOLE_NOTE, 60)).toBe(4);
+    });
+
+    it('converts eighth note at 120 BPM to 0.25 seconds', () => {
+      expect(durationToSeconds(EIGHTH_NOTE, 120)).toBe(0.25);
+    });
+  });
+
+  describe('beatsToSeconds', () => {
+    it('converts 1 beat at 60 BPM to 1 second', () => {
+      expect(beatsToSeconds(1, 60)).toBe(1);
+    });
+
+    it('converts 1 beat at 120 BPM to 0.5 seconds', () => {
+      expect(beatsToSeconds(1, 120)).toBe(0.5);
+    });
+
+    it('converts 4 beats at 120 BPM to 2 seconds', () => {
+      expect(beatsToSeconds(4, 120)).toBe(2);
+    });
+
+    it('converts 0.5 beats at 120 BPM to 0.25 seconds', () => {
+      expect(beatsToSeconds(0.5, 120)).toBe(0.25);
     });
   });
 });
