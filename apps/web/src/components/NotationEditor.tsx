@@ -59,6 +59,11 @@ export function NotationEditor() {
   const selectedElementId = useEditorStore((state) => state.selectedElementId);
   const setSelectedElementId = useEditorStore((state) => state.setSelectedElementId);
 
+  // Track selection state (from shared store)
+  const selectedTrackId = useEditorStore((state) => state.selectedTrackId);
+  const setSelectedTrack = useEditorStore((state) => state.setSelectedTrack);
+  const setSelectedStave = useEditorStore((state) => state.setSelectedStave);
+
   // UI visibility state (from shared store)
   const showTimeSigPicker = useUIStore((state) => state.showTimeSigPicker);
   const setShowTimeSigPicker = useUIStore((state) => state.setShowTimeSigPicker);
@@ -201,6 +206,16 @@ export function NotationEditor() {
     setIsInitialized(true);
   }, [setComposition]);
 
+  // Auto-select first track on composition load if none selected
+  useEffect(() => {
+    if (composition && !selectedTrackId) {
+      const firstTrackId = composition.tracks[0]?.id;
+      if (firstTrackId) {
+        setSelectedTrack(firstTrackId);
+      }
+    }
+  }, [composition, selectedTrackId, setSelectedTrack]);
+
   // Handle pitch shift for selected element
   const handlePitchShift = useCallback((direction: 1 | -1) => {
     if (!selectedElementId || !composition) return;
@@ -306,6 +321,12 @@ export function NotationEditor() {
       setShowEditingPanel(true);
     }
   }, [selectedElementId, setSelectedElementId, setShowEditingPanel]);
+
+  // Handle track selection from ScoreView click
+  const handleTrackSelect = useCallback((trackId: string, staveIndex: number) => {
+    setSelectedTrack(trackId);
+    setSelectedStave(staveIndex);
+  }, [setSelectedTrack, setSelectedStave]);
 
   // Handle rhythm tapper input - log durations to console for now
   // Future: could use durations to set selected duration or add rhythmic pattern
@@ -917,8 +938,10 @@ export function NotationEditor() {
           width={containerWidth}
           highlightedElementId={playingElementId}
           selectedElementId={selectedElementId}
+          selectedTrackId={selectedTrackId}
           onStaffClick={handleStaffClick}
           onNoteClick={handleNoteClick}
+          onTrackSelect={handleTrackSelect}
           onRenderComplete={handleRenderComplete}
           svgRef={svgRef}
         />
