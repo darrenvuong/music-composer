@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.1 of 13 (Multi-Track Foundation)
-Plan: 3 of 7 in current phase
+Plan: 6 of 7 in current phase
 Status: In progress
-Last activity: 2026-02-01 - Completed 07.1-03-PLAN.md (Score Rendering & Clef Handling)
+Last activity: 2026-02-01 - Completed 07.1-06-PLAN.md (Track-Aware Editing)
 
-Progress: [███████░░░] 78%
+Progress: [████████░░] 85%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 41
-- Average duration: 3.5 min
-- Total execution time: 2.35 hours
+- Total plans completed: 44
+- Average duration: 3.4 min
+- Total execution time: 2.48 hours
 
 **By Phase:**
 
@@ -34,11 +34,11 @@ Progress: [███████░░░] 78%
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
 | 07-creative-input-methods | 6 | 23min | 4min |
-| 07.1-multi-track-foundation | 3 | 20min | 7min |
+| 07.1-multi-track-foundation | 6 | 28min | 5min |
 
 **Recent Trend:**
-- Last 5 plans: 07.1-03 (8min), 07.1-02 (5min), 07.1-01 (7min), 07-06 (3min), 07-05 (3min)
-- Trend: Phase 7.1 in progress, plans 01-03 complete
+- Last 5 plans: 07.1-06 (4min), 07.1-05 (3min), 07.1-04 (3min), 07.1-03 (8min), 07.1-02 (5min)
+- Trend: Phase 7.1 near completion, plans 01-06 complete
 
 *Updated after each plan completion*
 
@@ -195,6 +195,11 @@ Recent decisions affecting current work:
 - ScoreView multi-track rendering with getTrackStaveInfo helper
 - Track names displayed at start of first system on first stave
 - Support both legacy parts and new staves structure in getTrackMeasures
+- StaveInfo extended with trackId and staveIndex for click-to-track mapping
+- Selection highlight drawn as light blue rectangle behind selected track stave
+- Selection indicator dot drawn next to track name in first system
+- Auto-select first track on composition load to ensure editing always has target
+- onTrackSelect callback pattern for parent notification of track change
 
 ### Roadmap Evolution
 
@@ -230,5 +235,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-01
-Stopped at: Completed 07.1-03-PLAN.md (Score Rendering & Clef Handling)
+Stopped at: Completed 07.1-06-PLAN.md (Track-Aware Editing)
 Resume file: None
