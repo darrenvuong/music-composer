@@ -200,13 +200,25 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
   console.log(`[audio-bridge] Loading instrument: ${type}...`);
 
   if (type === 'piano') {
-    // Use high-quality SplendidGrandPiano for piano
-    const piano = new SplendidGrandPiano(audioContext, {
-      destination: pianoOutput,
-    });
-    await piano.load;
-    console.log('[audio-bridge] SplendidGrandPiano loaded');
-    return piano as unknown as InstrumentPlayer;
+    // Try SplendidGrandPiano first (high quality), fall back to Soundfont if CDN is down
+    try {
+      const piano = new SplendidGrandPiano(audioContext, {
+        destination: pianoOutput,
+      });
+      await piano.load;
+      console.log('[audio-bridge] SplendidGrandPiano loaded');
+      return piano as unknown as InstrumentPlayer;
+    } catch (error) {
+      console.warn('[audio-bridge] SplendidGrandPiano failed, falling back to Soundfont piano:', error);
+      // Fall back to Soundfont piano
+      const soundfont = new Soundfont(audioContext, {
+        instrument: 'acoustic_grand_piano',
+        destination: pianoOutput,
+      });
+      await soundfont.load;
+      console.log('[audio-bridge] Soundfont acoustic_grand_piano loaded (fallback)');
+      return soundfont as unknown as InstrumentPlayer;
+    }
   } else {
     // Use Soundfont for other instruments
     const instrumentName = SOUNDFONT_NAMES[type];

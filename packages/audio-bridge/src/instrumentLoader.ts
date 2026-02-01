@@ -105,27 +105,33 @@ class InstrumentLoader {
     console.log(`[instrumentLoader] Loading instrument: ${instrumentId}...`);
 
     // Use SplendidGrandPiano for piano (high-quality Steinway samples)
+    // Fall back to Soundfont if CDN is unavailable
     if (instrumentId === 'piano') {
-      const piano = new SplendidGrandPiano(context, {
-        destination: dest,
-      });
-      await piano.load;
-      console.log('[instrumentLoader] SplendidGrandPiano loaded');
+      try {
+        const piano = new SplendidGrandPiano(context, {
+          destination: dest,
+        });
+        await piano.load;
+        console.log('[instrumentLoader] SplendidGrandPiano loaded');
 
-      return {
-        play: (note) => {
-          piano.start({
-            note: note.note,
-            velocity: note.velocity ?? 80,
-            duration: note.duration,
-            time: note.time ?? context.currentTime,
-          });
-        },
-        stop: () => piano.stop(),
-      };
+        return {
+          play: (note) => {
+            piano.start({
+              note: note.note,
+              velocity: note.velocity ?? 80,
+              duration: note.duration,
+              time: note.time ?? context.currentTime,
+            });
+          },
+          stop: () => piano.stop(),
+        };
+      } catch (error) {
+        console.warn('[instrumentLoader] SplendidGrandPiano failed, falling back to Soundfont piano:', error);
+        // Fall through to Soundfont loading below
+      }
     }
 
-    // Use Soundfont for other instruments
+    // Use Soundfont for other instruments (and piano fallback)
     const soundfontName = SOUNDFONT_MAP[instrumentId] ?? SOUNDFONT_MAP.default;
     console.log(`[instrumentLoader] Loading Soundfont: ${soundfontName}...`);
 
