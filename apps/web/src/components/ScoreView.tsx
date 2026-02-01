@@ -18,7 +18,9 @@ interface StaveInfo {
   bottomLineY: number;
   lineSpacing: number;
   clef: ClefType;      // Track's clef for pitch conversion
-  trackIndex: number;  // Which track this stave belongs to
+  trackId: string;     // Which track this stave belongs to
+  trackIndex: number;  // Index of the track
+  staveIndex: number;  // Which stave within the track (for multi-stave instruments)
 }
 
 interface ScoreViewProps {
@@ -26,8 +28,10 @@ interface ScoreViewProps {
   width: number;
   highlightedElementId?: string | null;
   selectedElementId?: string | null;
+  selectedTrackId?: string | null;
   onStaffClick?: (pitch: Pitch) => void;
   onNoteClick?: (elementId: string) => void;
+  onTrackSelect?: (trackId: string, staveIndex: number) => void;
   /** Callback reporting the count of notes/chords actually rendered (excludes rests) */
   onRenderComplete?: (notesRenderedCount: number) => void;
   /** Optional ref to receive the rendered SVG element for export */
@@ -39,8 +43,10 @@ export function ScoreView({
   width,
   highlightedElementId,
   selectedElementId,
+  selectedTrackId,
   onStaffClick,
   onNoteClick,
+  onTrackSelect,
   onRenderComplete,
   svgRef,
 }: ScoreViewProps) {
@@ -103,6 +109,7 @@ export function ScoreView({
             rowIndex,
             currentY,
             clef,
+            track.id,
             trackIndex,
             staveIndex,
             trackInfo.name,
@@ -141,8 +148,9 @@ export function ScoreView({
 
     // Empty composition - draw empty stave (using first track's clef)
     const firstClef = trackStaveInfo[0]?.clefs[0] ?? 'treble';
+    const firstTrackId = composition.tracks[0]?.id ?? '';
     if (measures.length === 0) {
-      renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current, firstClef);
+      renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current, firstClef, firstTrackId);
     }
 
     // Report rendered note count (excluding rests and tieEnd notes, counting chord notes individually)
@@ -188,24 +196,33 @@ export function ScoreView({
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
 
-    // Check if a note was clicked first
-    if (onNoteClick && collectedNotesRef.current.length > 0) {
-      const clickedNote = findNoteAtPosition(clickX, clickY, collectedNotesRef.current);
-      if (clickedNote && clickedNote.element.id) {
-        onNoteClick(clickedNote.element.id);
-        return;
+    // Find which stave (and thus track) was clicked
+    const clickedStave = findStaveAtPosition(clickY, stavesRef.current);
+
+    if (clickedStave) {
+      // Notify track selection if different from current
+      if (onTrackSelect && clickedStave.trackId !== selectedTrackId) {
+        onTrackSelect(clickedStave.trackId, clickedStave.staveIndex);
+      }
+
+      // Check if a note was clicked first
+      if (onNoteClick && collectedNotesRef.current.length > 0) {
+        const clickedNote = findNoteAtPosition(clickX, clickY, collectedNotesRef.current);
+        if (clickedNote && clickedNote.element.id) {
+          onNoteClick(clickedNote.element.id);
+          return;
+        }
+      }
+
+      // Handle as staff click for adding new notes
+      if (onStaffClick) {
+        const pitch = getPitchFromClick(clickY, [clickedStave]);
+        if (pitch) {
+          onStaffClick(pitch);
+        }
       }
     }
-
-    // Otherwise, handle as staff click for adding new notes
-    if (!onStaffClick || stavesRef.current.length === 0) return;
-
-    const pitch = getPitchFromClick(clickY, stavesRef.current);
-
-    if (pitch) {
-      onStaffClick(pitch);
-    }
-  }, [onStaffClick, onNoteClick]);
+  }, [onStaffClick, onNoteClick, onTrackSelect, selectedTrackId]);
 
   if (!composition) {
     return <div style={{ width, height: 150, backgroundColor: '#f5f5f5' }} />;
@@ -391,6 +408,7 @@ function renderTrackRow(
   rowIndex: number,
   rowY: number,
   clef: ClefType,
+  trackId: string,
   trackIndex: number,
   staveIndex: number,
   trackName: string,
@@ -472,7 +490,7 @@ function renderTrackRow(
     const topLineY = stave.getYForLine(0);
     const bottomLineY = stave.getYForLine(4);
     const lineSpacing = (bottomLineY - topLineY) / 4;
-    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackIndex });
+    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackId, trackIndex, staveIndex });
 
     // Draw track name at start of first system
     if (showTrackName && isFirstInRow) {
@@ -606,7 +624,8 @@ function renderEmptyStave(
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
   stavesInfo: StaveInfo[],
-  clef: ClefType = 'treble'
+  clef: ClefType = 'treble',
+  trackId: string = ''
 ): void {
   const stave = new Stave(LAYOUT.MARGIN, 50, width - LAYOUT.MARGIN * 2);
   stave.addClef(clef);
@@ -621,7 +640,9 @@ function renderEmptyStave(
     bottomLineY,
     lineSpacing: (bottomLineY - topLineY) / 4,
     clef,
+    trackId,
     trackIndex: 0,
+    staveIndex: 0,
   });
 }
 
@@ -799,6 +820,21 @@ function renderHairpinMarkings(
 
     hairpin.setContext(context).draw();
   });
+}
+
+/**
+ * Find which stave the click Y position is within.
+ * Returns the stave info including trackId and staveIndex.
+ */
+function findStaveAtPosition(clickY: number, staves: StaveInfo[]): StaveInfo | null {
+  for (const stave of staves) {
+    const topBound = stave.topLineY - stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    const bottomBound = stave.bottomLineY + stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    if (clickY >= topBound && clickY <= bottomBound) {
+      return stave;
+    }
+  }
+  return null;
 }
 
 function findNoteAtPosition(clickX: number, clickY: number, notes: CollectedNote[]): CollectedNote | null {
