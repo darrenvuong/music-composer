@@ -9,6 +9,7 @@ import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'ty
 // Re-export ScheduledNote for backward compatibility
 export type { ScheduledNote };
 import { SplendidGrandPiano, Soundfont } from 'smplr';
+import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
 
 /**
  * Available instrument types.
@@ -658,6 +659,8 @@ export interface PlayCompositionOptions {
   onNoteStart?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
+  /** Map of trackId → instrumentId for multi-track playback */
+  trackInstruments?: Record<string, string>;
 }
 
 /**
@@ -800,7 +803,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: PlayCompositionOptions & { _isResume?: boolean } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, _isResume } = options;
+  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, _isResume } = options;
 
   if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -810,6 +813,31 @@ export async function playComposition(
   if (!currentInstrument || !audioContext) {
     console.error('[audio-bridge] Failed to initialize audio for playback');
     return;
+  }
+
+  // Build instrument lookup map for multi-track playback
+  const trackInstrumentMap = new Map<string, LoadedInstrument>();
+  if (trackInstruments) {
+    // Set destination for instrumentLoader to use our audio chain
+    if (pianoOutput) {
+      instrumentLoader.setDestination(pianoOutput);
+    }
+
+    for (const [trackId, instrumentId] of Object.entries(trackInstruments)) {
+      const loadedInstrument = instrumentLoader.getLoaded(instrumentId);
+      if (loadedInstrument) {
+        trackInstrumentMap.set(trackId, loadedInstrument);
+      } else {
+        // Try to load on demand (should already be preloaded)
+        try {
+          const instrument = await instrumentLoader.load(instrumentId);
+          trackInstrumentMap.set(trackId, instrument);
+        } catch (error) {
+          console.warn(`[audio-bridge] Failed to load instrument ${instrumentId} for track ${trackId}:`, error);
+        }
+      }
+    }
+    console.log(`[audio-bridge] Multi-track mode: ${trackInstrumentMap.size} instruments loaded`);
   }
 
   // Resume context if needed
@@ -952,13 +980,37 @@ export async function playComposition(
         // smplr uses velocity 0-127, we have 0-1 range at this point
         // Clamp to valid MIDI range after all modifiers applied
         const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
-        const stopFn = instrument.start({
-          note: midi,
-          velocity: clampedVelocity,
-          duration: durationSecs,
-          time: noteAudioTime,
-        });
-        scheduledNoteHandles.push({ stop: stopFn });
+
+        // Get the appropriate instrument for this note's track
+        let noteInstrument: InstrumentPlayer | LoadedInstrument = instrument;
+        if (note.trackId && trackInstrumentMap.size > 0) {
+          const trackSpecificInstrument = trackInstrumentMap.get(note.trackId);
+          if (trackSpecificInstrument) {
+            noteInstrument = trackSpecificInstrument;
+          }
+        }
+
+        // Play using the appropriate instrument
+        if ('play' in noteInstrument) {
+          // LoadedInstrument interface (from instrumentLoader)
+          noteInstrument.play({
+            note: midi,
+            velocity: clampedVelocity,
+            duration: durationSecs,
+            time: noteAudioTime,
+          });
+          // LoadedInstrument.play doesn't return a stop function
+          scheduledNoteHandles.push({ stop: () => {} });
+        } else {
+          // InstrumentPlayer interface (from notePlayer)
+          const stopFn = noteInstrument.start({
+            note: midi,
+            velocity: clampedVelocity,
+            duration: durationSecs,
+            time: noteAudioTime,
+          });
+          scheduledNoteHandles.push({ stop: stopFn });
+        }
 
         // Increment debug counter for actually scheduled notes
         notesPlayedCount++;

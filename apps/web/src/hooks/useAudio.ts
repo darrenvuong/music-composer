@@ -135,6 +135,12 @@ export function useAudio(): UseAudioReturn {
       // Continue anyway - fallback to piano will happen
     }
 
+    // Build trackId → instrumentId mapping for multi-track playback
+    const trackInstruments: Record<string, string> = {};
+    for (const track of activeTracks) {
+      trackInstruments[track.id] = track.instrumentId ?? 'piano';
+    }
+
     setIsPlaying(true);
     setIsPaused(false);
 
@@ -143,6 +149,7 @@ export function useAudio(): UseAudioReturn {
       pedalEvents,
       metronome,
       timeSignature,
+      trackInstruments,
       onNoteStart: (noteId) => setPlayingElementId(noteId ?? null),
       onComplete: () => {
         setIsPlaying(false);

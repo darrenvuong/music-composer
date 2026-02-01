@@ -145,6 +145,8 @@ export interface PlayCompositionOptions {
   onNoteStart?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
+  /** Map of trackId → instrumentId for multi-track playback */
+  trackInstruments?: Record<string, string>;
 }
 
 /**
