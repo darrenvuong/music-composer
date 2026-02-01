@@ -3,7 +3,7 @@
  * Shared between web and mobile apps.
  */
 import { useCallback } from 'react';
-import { useCompositionStore } from '../store';
+import { useCompositionStore, useEditorStore } from '../store';
 import { createNote, createRest, createChord, createMeasure } from '../factories';
 import { addDurations } from '../duration';
 import { DYNAMIC_TO_VELOCITY } from '../constants';
@@ -25,6 +25,7 @@ import type {
   TempoEvent,
   HairpinEvent,
   ScheduledNote,
+  Track,
 } from 'types';
 
 /**
@@ -179,6 +180,51 @@ function buildBeatToTimeConverter(
 }
 
 /**
+ * Get the editing target for operations based on selected track and composition state.
+ * Returns track, part, and voice IDs for the current editing context.
+ */
+function getEditingTarget(
+  composition: ReturnType<typeof useCompositionStore.getState>['composition'],
+  selectedTrackId: string | null,
+  selectedStaveIndex: number,
+  selectedVoiceIndex: number
+): {
+  track: Track;
+  partId: string;
+  voiceId: string;
+} | null {
+  if (!composition) return null;
+
+  // Resolve track - use selected or default to first
+  const trackId = selectedTrackId ?? composition.tracks[0]?.id;
+  const track = composition.tracks.find((t) => t.id === trackId);
+  if (!track) return null;
+
+  // Try staves first (new structure), fallback to parts (legacy)
+  if (track.staves && track.staves.length > 0) {
+    const stave = track.staves[selectedStaveIndex] ?? track.staves[0];
+    const voice = stave.voices[selectedVoiceIndex] ?? stave.voices[0];
+    return {
+      track,
+      partId: stave.id, // Use stave ID in place of part ID for new structure
+      voiceId: voice.id,
+    };
+  }
+
+  // Legacy parts structure
+  const part = track.parts[0];
+  if (!part) return null;
+  const voice = part.voices[selectedVoiceIndex] ?? part.voices[0];
+  if (!voice) return null;
+
+  return {
+    track,
+    partId: part.id,
+    voiceId: voice.id,
+  };
+}
+
+/**
  * Hook providing composition manipulation actions.
  */
 export function useCompositionActions() {
@@ -187,46 +233,69 @@ export function useCompositionActions() {
   const updateElement = useCompositionStore((state) => state.updateElement);
   const addMeasure = useCompositionStore((state) => state.addMeasure);
 
+  // Get editing context from editor store
+  const selectedTrackId = useEditorStore((state) => state.selectedTrackId);
+  const selectedStaveIndex = useEditorStore((state) => state.selectedStaveIndex);
+  const selectedVoiceIndex = useEditorStore((state) => state.selectedVoiceIndex);
+
   /**
    * Add a note, rest, or chord to the end of the composition.
    * Automatically creates a new measure if the current one is full.
+   * Uses the selected track from editorStore, defaulting to first track if none selected.
    */
-  const appendElement = useCallback((
-    pitch: Pitch,
-    duration: Duration,
-    options: { isRest?: boolean; chordType?: ChordType } = {}
-  ) => {
-    if (!composition) return;
+  const appendElement = useCallback(
+    (
+      pitch: Pitch,
+      duration: Duration,
+      options: { isRest?: boolean; chordType?: ChordType } = {}
+    ) => {
+      if (!composition) return;
 
-    const { isRest = false, chordType = 'none' } = options;
+      const { isRest = false, chordType = 'none' } = options;
 
-    const track = composition.tracks[0];
-    const part = track?.parts[0];
-    const voice = part?.voices[0];
-    if (!track || !part || !voice) return;
+      // Get editing target based on selected track
+      const target = getEditingTarget(
+        composition,
+        selectedTrackId,
+        selectedStaveIndex,
+        selectedVoiceIndex
+      );
+      if (!target) return;
 
-    // Get or create the last measure
-    let measure = voice.measures[voice.measures.length - 1];
+      const { track, partId, voiceId } = target;
 
-    if (!measure || isMeasureFull(measure.elements, composition.timeSignature)) {
-      const newMeasure = createMeasure(voice.measures.length + 1);
-      addMeasure(track.id, part.id, voice.id, newMeasure);
-      measure = newMeasure;
-    }
+      // Find the voice to get measures
+      const part = track.parts.find((p) => p.id === partId);
+      const voice = part?.voices.find((v) => v.id === voiceId);
+      if (!voice) return;
 
-    // Create the element
-    let element;
-    if (isRest) {
-      element = createRest(duration);
-    } else if (chordType !== 'none') {
-      const chordPitches = getChordPitches(pitch, chordType);
-      element = createChord(chordPitches.map(p => ({ pitch: p })), duration);
-    } else {
-      element = createNote(pitch, duration);
-    }
+      // Get or create the last measure
+      let measure = voice.measures[voice.measures.length - 1];
 
-    addElement(track.id, part.id, voice.id, measure.id, element);
-  }, [composition, addElement, addMeasure]);
+      if (!measure || isMeasureFull(measure.elements, composition.timeSignature)) {
+        const newMeasure = createMeasure(voice.measures.length + 1);
+        addMeasure(track.id, partId, voiceId, newMeasure);
+        measure = newMeasure;
+      }
+
+      // Create the element
+      let element;
+      if (isRest) {
+        element = createRest(duration);
+      } else if (chordType !== 'none') {
+        const chordPitches = getChordPitches(pitch, chordType);
+        element = createChord(
+          chordPitches.map((p) => ({ pitch: p })),
+          duration
+        );
+      } else {
+        element = createNote(pitch, duration);
+      }
+
+      addElement(track.id, partId, voiceId, measure.id, element);
+    },
+    [composition, addElement, addMeasure, selectedTrackId, selectedStaveIndex, selectedVoiceIndex]
+  );
 
   /**
    * Build scheduled notes for playback from the composition.
@@ -472,46 +541,67 @@ export function useCompositionActions() {
 
   /**
    * Update an element by its ID.
-   * Searches through all measures to find the element and applies the updater.
+   * Searches through all measures in the selected track to find the element and applies the updater.
+   * Uses the selected track from editorStore, defaulting to first track if none selected.
    */
-  const updateElementById = useCallback((
-    elementId: string,
-    updater: (element: MeasureElement) => MeasureElement
-  ) => {
-    if (!composition) return;
+  const updateElementById = useCallback(
+    (elementId: string, updater: (element: MeasureElement) => MeasureElement) => {
+      if (!composition) return;
 
-    const track = composition.tracks[0];
-    const part = track?.parts[0];
-    const voice = part?.voices[0];
-    if (!track || !part || !voice) return;
+      // Get editing target based on selected track
+      const target = getEditingTarget(
+        composition,
+        selectedTrackId,
+        selectedStaveIndex,
+        selectedVoiceIndex
+      );
+      if (!target) return;
 
-    // Find the measure containing this element
-    for (const measure of voice.measures) {
-      const elementIndex = measure.elements.findIndex(el => el.id === elementId);
-      if (elementIndex !== -1) {
-        updateElement(track.id, part.id, voice.id, measure.id, elementId, updater);
-        return;
-      }
-      // Also check inside tuplets
-      for (const el of measure.elements) {
-        if (el.type === 'tuplet') {
-          const tuplet = el as Tuplet;
-          const tupletElementIndex = tuplet.elements.findIndex(te => te.id === elementId);
-          if (tupletElementIndex !== -1) {
-            // Update the tuplet by updating the inner element
-            updateElement(track.id, part.id, voice.id, measure.id, el.id, (tupletEl): MeasureElement => {
-              const t = tupletEl as Tuplet;
-              return {
-                ...t,
-                elements: t.elements.map(te => te.id === elementId ? updater(te) as NoteElement : te),
-              } as Tuplet;
-            });
-            return;
+      const { track, partId, voiceId } = target;
+
+      // Find the voice to get measures
+      const part = track.parts.find((p) => p.id === partId);
+      const voice = part?.voices.find((v) => v.id === voiceId);
+      if (!voice) return;
+
+      // Find the measure containing this element
+      for (const measure of voice.measures) {
+        const elementIndex = measure.elements.findIndex((el) => el.id === elementId);
+        if (elementIndex !== -1) {
+          updateElement(track.id, partId, voiceId, measure.id, elementId, updater);
+          return;
+        }
+        // Also check inside tuplets
+        for (const el of measure.elements) {
+          if (el.type === 'tuplet') {
+            const tuplet = el as Tuplet;
+            const tupletElementIndex = tuplet.elements.findIndex((te) => te.id === elementId);
+            if (tupletElementIndex !== -1) {
+              // Update the tuplet by updating the inner element
+              updateElement(
+                track.id,
+                partId,
+                voiceId,
+                measure.id,
+                el.id,
+                (tupletEl): MeasureElement => {
+                  const t = tupletEl as Tuplet;
+                  return {
+                    ...t,
+                    elements: t.elements.map((te) =>
+                      te.id === elementId ? (updater(te) as NoteElement) : te
+                    ),
+                  } as Tuplet;
+                }
+              );
+              return;
+            }
           }
         }
       }
-    }
-  }, [composition, updateElement]);
+    },
+    [composition, updateElement, selectedTrackId, selectedStaveIndex, selectedVoiceIndex]
+  );
 
   return {
     composition,
