@@ -12,4 +12,6 @@ export interface ScheduledNote {
   velocity?: number; // MIDI velocity 0-127
   /** Optional precise duration in seconds (overrides Duration-based calculation) */
   durationSeconds?: number;
+  /** Track ID this note belongs to (for multi-track playback) */
+  trackId?: string;
 }

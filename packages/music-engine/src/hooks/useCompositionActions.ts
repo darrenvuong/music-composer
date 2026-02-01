@@ -302,23 +302,33 @@ export function useCompositionActions() {
    * Handles ties (merged into single notes), dynamics, and articulations.
    * If notes have startBeat (from MIDI), use that for timing.
    * Otherwise, fall back to sequential timing based on duration.
+   * Supports multi-track: iterates all tracks and includes trackId in each note.
    */
   const getScheduledNotes = useCallback((): ScheduledNote[] => {
     if (!composition) return [];
 
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
     const tempo = composition.tempo ?? 120;
     const scheduledNotes: ScheduledNote[] = [];
-    let currentTime = 0;
-    let currentDynamic: Dynamic = 'mf'; // Default dynamic
 
     // Build beat-to-time converter that handles tempo changes
     const beatToTime = buildBeatToTimeConverter(tempo, composition.tempoEvents);
 
-    // Check if we have startBeat data (MIDI timing mode)
-    const hasStartBeatData = measures.some(m =>
-      m.elements.some(e => 'startBeat' in e && e.startBeat !== undefined)
-    );
+    // Process each track
+    for (const track of composition.tracks) {
+      // Get measures from track - supports both staves (new) and parts (legacy)
+      const measures = track.staves && track.staves.length > 0
+        ? track.staves.flatMap(stave => stave.voices.flatMap(voice => voice.measures))
+        : track.parts.flatMap(part => part.voices.flatMap(voice => voice.measures));
+
+      if (measures.length === 0) continue;
+
+      let currentTime = 0;
+      let currentDynamic: Dynamic = 'mf'; // Default dynamic
+
+      // Check if we have startBeat data (MIDI timing mode)
+      const hasStartBeatData = measures.some(m =>
+        m.elements.some(e => 'startBeat' in e && e.startBeat !== undefined)
+      );
 
     // Flatten all elements for tie lookahead (including tuplet contents)
     const allElements: Array<{ element: Note | Chord | { type: 'rest'; duration: Duration }; measureIndex: number; tupletRatio?: { actual: number; normal: number } }> = [];
@@ -405,6 +415,7 @@ export function useCompositionActions() {
               startTime: Math.max(0, graceStartTime), // Don't go negative
               id: `${note.id}-grace-${gnIndex}`,
               velocity: Math.max(40, (note.velocity ?? DYNAMIC_TO_VELOCITY[currentDynamic]) - 15), // Slightly softer
+              trackId: track.id,
             });
 
             graceTimeOffset += graceNoteDurations[gnIndex];
@@ -467,6 +478,7 @@ export function useCompositionActions() {
           id: note.id,
           velocity,
           durationSeconds,
+          trackId: track.id,
         });
       } else if (element.type === 'chord') {
         const chord = element as Chord;
@@ -505,6 +517,7 @@ export function useCompositionActions() {
             id: chord.id,
             velocity,
             durationSeconds,
+            trackId: track.id,
           });
         }
       }
@@ -514,6 +527,7 @@ export function useCompositionActions() {
         currentTime += getEffectiveDuration(element.duration);
       }
     }
+    } // End of track loop
 
     return scheduledNotes;
   }, [composition]);
