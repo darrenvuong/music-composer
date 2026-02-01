@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 8 - Web Usability & Launch Readiness
+**Current focus:** Phase 7.1 - Multi-Track Foundation
 
 ## Current Position
 
-Phase: 8 of 12 (Web Usability & Launch Readiness)
-Plan: 0 of TBD in current phase
-Status: Not started
-Last activity: 2026-01-31 — Completed Phase 7 (Creative Input Methods)
+Phase: 7.1 of 13 (Multi-Track Foundation)
+Plan: 2 of 7 in current phase
+Status: In progress
+Last activity: 2026-02-01 — Completed 07.1-02-PLAN.md (Multi-Track Store Actions)
 
-Progress: [███████░░░] 75%
+Progress: [███████░░░] 76%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 36
+- Total plans completed: 38
 - Average duration: 3.5 min
-- Total execution time: 2.08 hours
+- Total execution time: 2.16 hours
 
 **By Phase:**
 
@@ -34,10 +34,11 @@ Progress: [███████░░░] 75%
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
 | 07-creative-input-methods | 6 | 23min | 4min |
+| 07.1-multi-track-foundation | 2 | 10min | 5min |
 
 **Recent Trend:**
-- Last 5 plans: 07-06 (3min), 07-05 (3min), 07-03 (5min), 07-04 (4min), 07-01 (5min)
-- Trend: Phase 7 complete, ready for Phase 8 (Freemium)
+- Last 5 plans: 07.1-02 (5min), 07.1-01 (5min), 07-06 (3min), 07-05 (3min), 07-03 (5min)
+- Trend: Phase 7.1 in progress
 
 *Updated after each plan completion*
 
@@ -171,6 +172,15 @@ Recent decisions affecting current work:
 - Quality warning threshold: average clarity < 0.85 triggers warning message
 - Review-before-commit UI pattern: show detected results, allow editing, then accept
 
+**From Phase 07.1 execution:**
+- createTrack signature: instrumentId first required param, name optional second param
+- Track playback controls volume, pan, muted, solo now required (not optional)
+- Volume clamped 0-1, pan clamped -1 to 1 in setTrackVolume/setTrackPan actions
+- Track selection via editorStore: selectedTrackId, selectedStaveIndex, selectedVoiceIndex
+- Track-aware operations default to first track if none selected for backward compatibility
+- setEditingContext for setting all three selection values atomically
+- getEditingTarget helper supports both staves (new) and parts (legacy) structures
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -184,6 +194,10 @@ Recent decisions affecting current work:
   - New order: 8=Web Usability, 9=iOS, 10=Android, 11=Freemium, 12=Auth
   - Rationale: Get each platform to launchable state before adding monetization/accounts
   - Split cross-platform deployment into separate iOS and Android phases
+- Phase 7.1 inserted after Phase 7: Multi-Track Foundation (INSERTED)
+  - Reason: Foundation for professional multi-instrument compositions
+  - See: .planning/instrument-architecture.md and .planning/architecture.md
+  - Enables: Orchestral/ensemble compositions, proper instrument support
 
 ### Pending Todos
 
@@ -200,6 +214,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-01-31
-Stopped at: Completed Phase 7 (Creative Input Methods)
+Last session: 2026-02-01
+Stopped at: Completed 07.1-02-PLAN.md (Multi-Track Store Actions)
 Resume file: None
