@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 Phase: 7.1 of 13 (Multi-Track Foundation)
 Plan: 2 of 7 in current phase
 Status: In progress
-Last activity: 2026-02-01 — Completed 07.1-02-PLAN.md (Multi-Track Store Actions)
+Last activity: 2026-02-01 — Completed 07.1-01-PLAN.md (Types & Instrument Registry)
 
 Progress: [███████░░░] 76%
 
@@ -37,8 +37,8 @@ Progress: [███████░░░] 76%
 | 07.1-multi-track-foundation | 2 | 10min | 5min |
 
 **Recent Trend:**
-- Last 5 plans: 07.1-02 (5min), 07.1-01 (5min), 07-06 (3min), 07-05 (3min), 07-03 (5min)
-- Trend: Phase 7.1 in progress
+- Last 5 plans: 07.1-01 (7min), 07.1-02 (5min), 07-06 (3min), 07-05 (3min), 07-03 (5min)
+- Trend: Phase 7.1 in progress, plans 01 and 02 complete
 
 *Updated after each plan completion*
 
@@ -173,7 +173,15 @@ Recent decisions affecting current work:
 - Review-before-commit UI pattern: show detected results, allow editing, then accept
 
 **From Phase 07.1 execution:**
+- InstrumentDefinition type with clef, range, transposition, soundfont metadata
+- ClefType union: treble, bass, alto, tenor, percussion
+- Stave interface for multi-staff instruments (piano treble+bass)
+- 8 instruments in registry: piano, violin, viola, cello, flute, clarinet, trumpet, trombone
+- getInstrument(id), getInstrumentsByFamily(family), getAllInstruments() helpers
+- createStave(clef) factory for stave creation
 - createTrack signature: instrumentId first required param, name optional second param
+- createTrack auto-creates staves from instrument's defaultClefs
+- migrateTrackToStaveStructure for converting legacy parts-based tracks
 - Track playback controls volume, pan, muted, solo now required (not optional)
 - Volume clamped 0-1, pan clamped -1 to 1 in setTrackVolume/setTrackPan actions
 - Track selection via editorStore: selectedTrackId, selectedStaveIndex, selectedVoiceIndex
@@ -215,5 +223,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-01
-Stopped at: Completed 07.1-02-PLAN.md (Multi-Track Store Actions)
+Stopped at: Completed 07.1-01-PLAN.md (Types & Instrument Registry)
 Resume file: None
