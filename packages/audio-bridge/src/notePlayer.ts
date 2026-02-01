@@ -142,7 +142,10 @@ export interface PlayCompositionOptions {
   pedalEvents?: PedalEvent[];
   volumeEvents?: VolumeEvent[];
   onComplete?: () => void;
+  /** Called when a note starts playing */
   onNoteStart?: (noteId: string | undefined, index: number) => void;
+  /** Called when a note finishes playing */
+  onNoteEnd?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
   /** Map of trackId → instrumentId for multi-track playback */

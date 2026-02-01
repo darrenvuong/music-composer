@@ -287,6 +287,11 @@ export async function initAudio(): Promise<void> {
     pianoOutput.connect(stereoPanner);
     metronomeGain.connect(masterOutput);
 
+    // Configure instrumentLoader to use the same AudioContext and output chain
+    // This ensures multi-track playback uses synchronized timing
+    instrumentLoader.setAudioContext(audioContext);
+    instrumentLoader.setDestination(pianoOutput);
+
     // Load default instrument (piano)
     currentInstrument = await loadInstrumentByType(currentInstrumentType);
 
@@ -480,6 +485,7 @@ let pausedOptions: {
   volumeEvents?: VolumeEvent[];
   onComplete?: () => void;
   onNoteStart?: (noteId: string | undefined, index: number) => void;
+  onNoteEnd?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
 } | null = null;
@@ -665,7 +671,10 @@ export interface PlayCompositionOptions {
   pedalEvents?: PedalEvent[];
   volumeEvents?: VolumeEvent[];
   onComplete?: () => void;
+  /** Called when a note starts playing */
   onNoteStart?: (noteId: string | undefined, index: number) => void;
+  /** Called when a note finishes playing */
+  onNoteEnd?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
   /** Map of trackId → instrumentId for multi-track playback */
@@ -812,7 +821,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: PlayCompositionOptions & { _isResume?: boolean } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, _isResume } = options;
+  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, _isResume } = options;
 
   if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -827,11 +836,6 @@ export async function playComposition(
   // Build instrument lookup map for multi-track playback
   const trackInstrumentMap = new Map<string, LoadedInstrument>();
   if (trackInstruments) {
-    // Set destination for instrumentLoader to use our audio chain
-    if (pianoOutput) {
-      instrumentLoader.setDestination(pianoOutput);
-    }
-
     for (const [trackId, instrumentId] of Object.entries(trackInstruments)) {
       const loadedInstrument = instrumentLoader.getLoaded(instrumentId);
       if (loadedInstrument) {
@@ -859,7 +863,7 @@ export async function playComposition(
     stopPlayback();
     // Store notes and options for potential resume
     pausedNotes = notes;
-    pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, metronome, timeSignature };
+    pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome, timeSignature };
     // Reset debug counters for new playback
     notesPlayedCount = 0;
     notesSkippedCount = 0;
@@ -873,8 +877,10 @@ export async function playComposition(
   // Sort notes by start time
   const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
 
-  // Debug: log note distribution
+  // Debug: log note distribution and audio latency
+  const debugLatency = (audioContext.baseLatency || 0) + (audioContext.outputLatency || 0);
   console.log(`[audio-bridge] Scheduling ${sortedNotes.length} notes, trackInstrumentMap has ${trackInstrumentMap.size} instruments`);
+  console.log(`[audio-bridge] Audio latency: baseLatency=${(audioContext.baseLatency || 0).toFixed(3)}s, outputLatency=${(audioContext.outputLatency || 0).toFixed(3)}s, total=${debugLatency.toFixed(3)}s`);
   if (sortedNotes.length > 0) {
     const firstNotes = sortedNotes.slice(0, 10);
     console.log(`[audio-bridge] First 10 notes:`, firstNotes.map(n => ({
@@ -1037,15 +1043,34 @@ export async function playComposition(
         // Increment debug counter for actually scheduled notes
         notesPlayedCount++;
 
-        // Schedule UI highlight callback
+        // Calculate audio output latency for UI sync
+        // baseLatency: processing latency, outputLatency: speaker/DAC latency
+        const audioLatency = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+
+        // Schedule UI highlight callback for note start
+        // Use fresh currentTime for accurate delay calculation (time passes as we iterate)
         if (onNoteStart) {
-          const delayMs = (noteAudioTime - currentTime) * 1000;
+          const nowForStart = ctx.currentTime;
+          const delayMs = (noteAudioTime - nowForStart + audioLatency) * 1000;
           const timeoutId = setTimeout(() => {
             if (isPlaying) {
               onNoteStart(note.id, noteIndex);
             }
           }, Math.max(0, delayMs));
           highlightTimeoutIds.push(timeoutId);
+        }
+
+        // Schedule UI callback for note end
+        if (onNoteEnd) {
+          const nowForEnd = ctx.currentTime;
+          const noteEndAudioTime = noteAudioTime + durationSecs;
+          const endDelayMs = (noteEndAudioTime - nowForEnd + audioLatency) * 1000;
+          const endTimeoutId = setTimeout(() => {
+            if (isPlaying) {
+              onNoteEnd(note.id, noteIndex);
+            }
+          }, Math.max(0, endDelayMs));
+          highlightTimeoutIds.push(endTimeoutId);
         }
       } else {
         // Note was skipped because it already passed - track for debugging

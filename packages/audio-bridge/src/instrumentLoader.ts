@@ -5,9 +5,30 @@
  * Uses SplendidGrandPiano for piano (high quality).
  * Uses Soundfont for other instruments.
  * No silent fallbacks - failures are thrown as errors.
+ *
+ * Uses smplr's CacheStorage to persist samples across sessions,
+ * reducing load times and improving reliability.
  */
 
-import { Soundfont, SplendidGrandPiano } from 'smplr';
+import { Soundfont, SplendidGrandPiano, CacheStorage } from 'smplr';
+
+/** Cache name for storing soundfont samples */
+const SAMPLE_CACHE_NAME = 'smplr-samples-v1';
+
+/** Singleton cache storage instance */
+let sampleStorage: CacheStorage | null = null;
+
+/**
+ * Get the sample cache storage.
+ * Creates on first call, reuses thereafter.
+ */
+function getSampleStorage(): CacheStorage {
+  if (!sampleStorage) {
+    sampleStorage = new CacheStorage(SAMPLE_CACHE_NAME);
+    console.log('[instrumentLoader] Sample cache storage initialized');
+  }
+  return sampleStorage;
+}
 
 /**
  * Soundfont instrument name mappings.
@@ -44,13 +65,22 @@ class InstrumentLoader {
   private destination: AudioNode | null = null;
 
   /**
-   * Get or create the shared AudioContext.
+   * Get the AudioContext. Must call setAudioContext first.
+   * Throws if no context has been set.
    */
   getAudioContext(): AudioContext {
     if (!this.audioContext) {
-      this.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+      throw new Error('AudioContext not set. Call setAudioContext() before loading instruments.');
     }
     return this.audioContext;
+  }
+
+  /**
+   * Set the AudioContext for all instruments.
+   * MUST be the same context used for scheduling to ensure synchronized timing.
+   */
+  setAudioContext(context: AudioContext): void {
+    this.audioContext = context;
   }
 
   /**
@@ -97,17 +127,22 @@ class InstrumentLoader {
    * Uses SplendidGrandPiano for piano (high quality).
    * Uses Soundfont for other instruments.
    * Throws on failure - no silent fallbacks.
+   * Uses CacheStorage for persistent sample caching.
    */
   private async loadInstrument(instrumentId: string): Promise<LoadedInstrument> {
     const context = this.getAudioContext();
     const dest = this.destination ?? context.destination;
 
-    console.log(`[instrumentLoader] Loading instrument: ${instrumentId}...`);
+    // Get sample storage for persistent caching
+    const storage = getSampleStorage();
+
+    console.log(`[instrumentLoader] Loading instrument: ${instrumentId} (with cache)...`);
 
     // Use high-quality SplendidGrandPiano for piano
     if (instrumentId === 'piano') {
       const piano = new SplendidGrandPiano(context, {
         destination: dest,
+        storage,
       });
       await piano.load;
       console.log('[instrumentLoader] SplendidGrandPiano loaded');
@@ -135,6 +170,7 @@ class InstrumentLoader {
     const sf = new Soundfont(context, {
       instrument: soundfontName,
       destination: dest,
+      storage,
     });
     await sf.load;
     console.log(`[instrumentLoader] Soundfont ${soundfontName} loaded`);

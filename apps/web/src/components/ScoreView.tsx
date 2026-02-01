@@ -26,7 +26,8 @@ interface StaveInfo {
 interface ScoreViewProps {
   composition: Composition | null;
   width: number;
-  highlightedElementId?: string | null;
+  /** Set of element IDs to highlight (supports simultaneous notes) */
+  highlightedElementIds?: Set<string>;
   selectedElementId?: string | null;
   selectedTrackId?: string | null;
   onStaffClick?: (pitch: Pitch) => void;
@@ -41,7 +42,7 @@ interface ScoreViewProps {
 export function ScoreView({
   composition,
   width,
-  highlightedElementId,
+  highlightedElementIds,
   selectedElementId,
   selectedTrackId,
   onStaffClick,
@@ -130,7 +131,7 @@ export function ScoreView({
             trackInfo.name,
             timeSignature,
             keySignature,
-            highlightedElementId,
+            highlightedElementIds,
             selectedElementId,
             selectedTrackId,
             stavesRef.current,
@@ -253,7 +254,7 @@ export function ScoreView({
         (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
       }
     }
-  }, [composition, width, highlightedElementId, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
+  }, [composition, width, highlightedElementIds, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();
@@ -485,7 +486,7 @@ function renderTrackRow(
   trackName: string,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
-  highlightedElementId: string | null | undefined,
+  highlightedElementIds: Set<string> | undefined,
   selectedElementId: string | null | undefined,
   selectedTrackId: string | null | undefined,
   stavesInfo: StaveInfo[],
@@ -624,7 +625,7 @@ function renderTrackRow(
         keySignature,
         staveWidth,
         isFirstInRow,
-        highlightedElementId,
+        highlightedElementIds,
         selectedElementId
       );
 
@@ -662,7 +663,7 @@ function renderMeasureNotes(
   keySignature: { fifths: number },
   staveWidth: number,
   isFirstInRow: boolean,
-  highlightedElementId: string | null | undefined,
+  highlightedElementIds: Set<string> | undefined,
   selectedElementId: string | null | undefined
 ): { staveNotes: StaveNote[]; flatElements: NoteElement[] } {
   const voice = new Voice({
@@ -682,7 +683,7 @@ function renderMeasureNotes(
       const tupletNotes: StaveNote[] = [];
 
       for (const tupletEl of tuplet.elements) {
-        const staveNote = elementToStaveNote(tupletEl, clef, highlightedElementId, selectedElementId);
+        const staveNote = elementToStaveNote(tupletEl, clef, highlightedElementIds, selectedElementId);
         staveNotes.push(staveNote);
         tupletNotes.push(staveNote);
         flatElements.push(tupletEl);
@@ -697,7 +698,7 @@ function renderMeasureNotes(
       vfTuplets.push(vfTuplet);
     } else {
       // Regular note/rest/chord
-      const staveNote = elementToStaveNote(el, clef, highlightedElementId, selectedElementId);
+      const staveNote = elementToStaveNote(el, clef, highlightedElementIds, selectedElementId);
       staveNotes.push(staveNote);
       flatElements.push(el);
     }

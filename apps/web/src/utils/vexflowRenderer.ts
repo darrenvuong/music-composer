@@ -90,15 +90,16 @@ function createGraceNoteGroup(
 /**
  * Convert a NoteElement to a VexFlow StaveNote.
  * Now accepts all ClefType values for proper multi-track rendering.
+ * Supports multiple highlighted IDs for simultaneous note playback.
  */
 export function elementToStaveNote(
   element: NoteElement,
   clef: ClefType = 'treble',
-  highlightedId?: string | null,
+  highlightedIds?: Set<string>,
   selectedId?: string | null
 ): StaveNote {
   const duration = durationToVexFlow(element.duration);
-  const isHighlighted = element.id === highlightedId;
+  const isHighlighted = element.id ? (highlightedIds?.has(element.id) ?? false) : false;
   const isSelected = element.id === selectedId;
   const vfClef = clefToVexFlow(clef);
 

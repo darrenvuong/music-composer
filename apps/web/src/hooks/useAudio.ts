@@ -23,7 +23,8 @@ interface PlaybackOptions {
 interface UseAudioReturn {
   isPlaying: boolean;
   isPaused: boolean;
-  playingElementId: string | null;
+  /** Set of currently playing element IDs (supports simultaneous notes) */
+  playingElementIds: Set<string>;
   ensureAudioReady: () => Promise<boolean>;
   playNote: (pitch: Pitch, duration: Duration, tempo?: number) => void;
   playComposition: (notes: ScheduledNote[], options?: PlaybackOptions) => Promise<void>;
@@ -63,7 +64,7 @@ function applyTrackVolume(velocity: number, trackVolume: number): number {
 export function useAudio(): UseAudioReturn {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [playingElementId, setPlayingElementId] = useState<string | null>(null);
+  const [playingElementIds, setPlayingElementIds] = useState<Set<string>>(new Set());
 
   const ensureAudioReady = useCallback(async (): Promise<boolean> => {
     if (isAudioInitialized()) return true;
@@ -150,11 +151,24 @@ export function useAudio(): UseAudioReturn {
       metronome,
       timeSignature,
       trackInstruments,
-      onNoteStart: (noteId) => setPlayingElementId(noteId ?? null),
+      onNoteStart: (noteId) => {
+        if (noteId) {
+          setPlayingElementIds(prev => new Set(prev).add(noteId));
+        }
+      },
+      onNoteEnd: (noteId) => {
+        if (noteId) {
+          setPlayingElementIds(prev => {
+            const next = new Set(prev);
+            next.delete(noteId);
+            return next;
+          });
+        }
+      },
       onComplete: () => {
         setIsPlaying(false);
         setIsPaused(false);
-        setPlayingElementId(null);
+        setPlayingElementIds(new Set());
       },
     });
   }, [ensureAudioReady]);
@@ -177,13 +191,13 @@ export function useAudio(): UseAudioReturn {
     audioStopPlayback();
     setIsPlaying(false);
     setIsPaused(false);
-    setPlayingElementId(null);
+    setPlayingElementIds(new Set());
   }, []);
 
   return {
     isPlaying,
     isPaused,
-    playingElementId,
+    playingElementIds,
     ensureAudioReady,
     playNote,
     playComposition,

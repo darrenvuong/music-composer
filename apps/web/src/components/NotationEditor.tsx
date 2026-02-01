@@ -126,7 +126,7 @@ export function NotationEditor() {
   const svgRef = useRef<SVGElement | null>(null);
 
   // Hooks
-  const { isPlaying, isPaused, playingElementId, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
+  const { isPlaying, isPaused, playingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
 
   // Undo/redo state
@@ -687,7 +687,9 @@ export function NotationEditor() {
       measures.push(currentMeasure);
     }
 
-    newComposition.tracks[0].parts[0].voices[0].measures = measures;
+    // Populate the new staves structure (used by getScheduledNotes)
+    // createTrack always creates at least one stave with one voice
+    newComposition.tracks[0].staves![0].voices[0].measures = measures;
 
     // Add pedal events if present
     if ('pedalEvents' in song && song.pedalEvents) {
@@ -969,7 +971,7 @@ export function NotationEditor() {
         <ScoreView
           composition={composition}
           width={containerWidth}
-          highlightedElementId={playingElementId}
+          highlightedElementIds={playingElementIds}
           selectedElementId={selectedElementId}
           selectedTrackId={selectedTrackId}
           onStaffClick={handleStaffClick}
