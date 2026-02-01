@@ -3,11 +3,15 @@
   flex-direction: column;
   height: 100vh;
   background: #fff;
-  transition: margin-right 0.25s ease-out;
+  transition: margin-right 0.25s ease-out, margin-left 0.25s ease-out;
 }
 
 .notation-editor.panel-open {
   margin-right: 280px;
+}
+
+.notation-editor.track-panel-open {
+  margin-left: 280px;
 }
 
 .loading {

@@ -5,6 +5,7 @@ import { DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { HummingReview } from './creative/HummingReview';
+import { TrackPanel } from './TrackPanel';
 import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
 import { useContainerWidth } from '../hooks/useContainerWidth';
 import {
@@ -71,6 +72,9 @@ export function NotationEditor() {
   const setShowEditingPanel = useUIStore((state) => state.setShowEditingPanel);
   const showHummingReview = useUIStore((state) => state.showHummingReview);
   const setShowHummingReview = useUIStore((state) => state.setShowHummingReview);
+
+  // Track panel state (local - UI related)
+  const [showTrackPanel, setShowTrackPanel] = useState(false);
 
   // Metronome state (local - playback related)
   const [metronomeEnabled, setMetronomeEnabled] = useState(false);
@@ -713,7 +717,13 @@ export function NotationEditor() {
   }
 
   return (
-    <div className={`notation-editor ${showEditingPanel ? 'panel-open' : ''}`}>
+    <div className={`notation-editor ${showEditingPanel ? 'panel-open' : ''} ${showTrackPanel ? 'track-panel-open' : ''}`}>
+      {/* Track Panel */}
+      <TrackPanel
+        isOpen={showTrackPanel}
+        onClose={() => setShowTrackPanel(false)}
+      />
+
       {/* Header */}
       <div className="header">
         <div className="signature-buttons">
@@ -879,6 +889,22 @@ export function NotationEditor() {
           title="Open editing tools panel"
         >
           Edit
+        </button>
+
+        {/* Tracks toggle button */}
+        <button
+          className={`sig-btn ${showTrackPanel ? 'active' : ''}`}
+          onClick={() => setShowTrackPanel(!showTrackPanel)}
+          style={{
+            marginLeft: 4,
+            background: showTrackPanel ? '#673ab7' : '#e0e0e0',
+            color: showTrackPanel ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showTrackPanel ? 'bold' : 'normal',
+          }}
+          title="Open track panel"
+        >
+          Tracks
         </button>
 
         <span className="title">{composition?.title ?? 'New Composition'}</span>
