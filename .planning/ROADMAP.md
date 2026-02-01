@@ -21,6 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Audio Playback Engine** - MIDI generation, playback controls, and instrument rendering
 - [x] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
 - [x] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
+- [ ] **Phase 7.1: Multi-Track Foundation** - Multiple tracks, instruments, clefs (INSERTED)
 - [ ] **Phase 8: Web Usability & Launch Readiness** - Polish web app UX for public launch
 - [ ] **Phase 9: iOS App** - Build and deploy iOS app to App Store
 - [ ] **Phase 10: Android App** - Build and deploy Android app to Play Store
@@ -219,9 +220,34 @@ Plans:
 - [x] 07-05-PLAN.md — Humming review UI and audio quality feedback
 - [x] 07-06-PLAN.md — Integration and human verification
 
+### Phase 7.1: Multi-Track Foundation (INSERTED)
+**Goal**: Support multiple tracks with different instruments, enabling professional multi-voice compositions
+**Depends on**: Phase 7
+**Why Inserted**: Foundation for instrument architecture - enables orchestral/ensemble compositions
+**Success Criteria** (what must be TRUE):
+  1. User can add multiple tracks to a composition, each with its own instrument assignment
+  2. User can select a track and edit notes on that track only
+  3. All tracks render vertically in score view with correct clefs
+  4. All tracks play back simultaneously with their assigned instruments
+  5. Track panel UI allows track selection, mute, solo, and instrument assignment
+  6. Instrument registry provides metadata (clef, range, transposition) for each instrument
+  7. Frontend lazy-loads instrument soundfonts on-demand
+**Plans**: 7 plans
+
+Plans:
+- [ ] 07.1-01-PLAN.md — Create instrument types, update Track structure, build instrument registry (8 instruments)
+- [ ] 07.1-02-PLAN.md — Extend compositionStore and editorStore with multi-track operations and track selection
+- [ ] 07.1-03-PLAN.md — Update ScoreView for multi-track vertical rendering with clef-aware pitch positioning
+- [ ] 07.1-04-PLAN.md — Create TrackPanel and InstrumentPicker UI components
+- [ ] 07.1-05-PLAN.md — Implement multi-track playback with lazy soundfont loading
+- [ ] 07.1-06-PLAN.md — Wire track-aware editing (click to select, add notes to selected track)
+- [ ] 07.1-07-PLAN.md — Human verification of complete multi-track workflow
+
+**Reference**: See .planning/instrument-architecture.md for detailed design
+
 ### Phase 8: Web Usability & Launch Readiness
 **Goal**: Polish web app UX to a launchable state for public users
-**Depends on**: Phase 7
+**Depends on**: Phase 7.1
 **Requirements**: PLAT-01
 **Success Criteria** (what must be TRUE):
   1. Web app has intuitive onboarding flow for first-time users
@@ -300,7 +326,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10 -> 11 -> 12
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 8 -> 9 -> 10 -> 11 -> 12
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -313,6 +339,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 5. Audio Playback Engine | 1/1 | Complete | 2026-01-31 |
 | 6. Export Capabilities | 6/6 | Complete | 2026-01-31 |
 | 7. Creative Input Methods | 6/6 | Complete | 2026-01-31 |
+| 7.1 Multi-Track Foundation | 0/7 | Planned | - |
 | 8. Web Usability & Launch Readiness | 0/TBD | Not started | - |
 | 9. iOS App | 0/TBD | Not started | - |
 | 10. Android App | 0/TBD | Not started | - |
