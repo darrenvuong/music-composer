@@ -138,19 +138,44 @@ export function ScoreView({
   // This allows useTouchToNote to get pitch for ANY tapped measure
   const staveRefs = useRef<Map<number, Stave>>(new Map());
 
-  // Get measures from first track/part/voice
-  const measures = useMemo((): Measure[] => {
+  // Get staves from first track (supports grand staff for piano)
+  // Falls back to parts for legacy compositions
+  const trackStaves = useMemo(() => {
     if (!composition) return [];
-    const voice = composition.tracks[0]?.parts[0]?.voices[0];
-    return voice?.measures ?? [];
+    const track = composition.tracks[0];
+    if (track?.staves && track.staves.length > 0) {
+      return track.staves;
+    }
+    // Legacy fallback: convert parts to stave-like structure
+    if (track?.parts && track.parts.length > 0) {
+      return track.parts.map(part => ({
+        clef: 'treble' as const,
+        voices: part.voices,
+      }));
+    }
+    return [];
   }, [composition]);
 
+  // Get measures from first stave (used for layout calculation)
+  // For grand staff, treble and bass staves have the same number of measures
+  const measures = useMemo((): Measure[] => {
+    if (trackStaves.length === 0) return [];
+    return trackStaves[0]?.voices[0]?.measures ?? [];
+  }, [trackStaves]);
+
   // Calculate layout for all measures
+  // For grand staff (2 staves), we need more vertical space per system
+  const staveCount = trackStaves.length;
+  // Extra vertical space between systems (lines) when we have grand staff
+  const systemSpacingForGrandStaff = staveCount > 1 ? 120 : 0;
+
   const config = useMemo(() => ({
     ...DEFAULT_LAYOUT_CONFIG,
     viewportWidth: width,
+    // Increase line spacing when we have multiple staves (grand staff)
+    lineSpacing: DEFAULT_LAYOUT_CONFIG.lineSpacing + systemSpacingForGrandStaff,
     ...layoutConfig,
-  }), [width, layoutConfig]);
+  }), [width, layoutConfig, systemSpacingForGrandStaff]);
 
   const measureLayouts = useMemo(
     () => calculateStaffLayout(measures, config),
@@ -190,9 +215,13 @@ export function ScoreView({
     if (!composition) return 'empty';
     const ts = composition.timeSignature;
     const ks = composition.keySignature;
-    const elementCount = measures.reduce((sum, m) => sum + m.elements.length, 0);
-    return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${elementCount}-${highlightedElementId ?? 'none'}`;
-  }, [composition, measures, highlightedElementId]);
+    // Count elements from all staves
+    const elementCount = trackStaves.reduce((total, stave) => {
+      const staveMeasures = stave.voices[0]?.measures ?? [];
+      return total + staveMeasures.reduce((sum, m) => sum + m.elements.length, 0);
+    }, 0);
+    return `${ts.numerator}/${ts.denominator}-${ks.fifths}-${measures.length}-${trackStaves.length}-${elementCount}-${highlightedElementId ?? 'none'}`;
+  }, [composition, measures, trackStaves, highlightedElementId]);
 
   // Helper to find tempo event for a measure
   const findTempoEventForMeasure = useCallback((measureIndex: number, tempoEvents: TempoEvent[] | undefined) => {
@@ -277,6 +306,11 @@ export function ScoreView({
     }
   }, [beatToXPosition]);
 
+  // Spacing between staves in a grand staff (treble to bass)
+  // This is the y-offset from treble stave y position to bass stave y position
+  // VexFlow staves are ~40px tall, so 80 gives ~40px visible gap between them
+  const GRAND_STAFF_STAVE_SPACING = 80;
+
   // Draw callback for VexFlow
   const handleDraw = useCallback((context: RenderContext) => {
     if (!composition || measures.length === 0) return;
@@ -285,7 +319,6 @@ export function ScoreView({
     staveRefs.current.clear();
 
     measureLayouts.forEach((layout, index) => {
-      const measure = measures[layout.measureIndex];
       const isFirstOnLine = index === 0 || measureLayouts[index - 1].lineIndex !== layout.lineIndex;
       const isFirstMeasure = index === 0;
 
@@ -311,31 +344,47 @@ export function ScoreView({
         }
       }
 
-      const stave = renderMeasure(context, measure, {
-        x: layout.x,
-        y: layout.y,
-        width: layout.width,
-        clef,
-        timeSignature: composition.timeSignature,
-        keySignature: composition.keySignature,
-        showClef: isFirstOnLine,
-        showTimeSignature: isFirstMeasure,
-        showKeySignature: isFirstMeasure,
-        highlightedElementId,
-        // Add tempo for first measure only (rounded to integer for display)
-        tempo: isFirstMeasure && composition.tempo ? Math.round(composition.tempo) : undefined,
-        beatValue: composition.timeSignature.denominator,
-        tempoChangeText,
-        tempoChangeValue: tempoChangeValue ? Math.round(tempoChangeValue) : undefined,
-      });
+      // Render each stave in the track (supports grand staff for piano)
+      trackStaves.forEach((staveData, staveIndex) => {
+        const staveMeasures = staveData.voices[0]?.measures ?? [];
+        const measure = staveMeasures[layout.measureIndex];
+        if (!measure) return;
 
-      // Store stave reference for this measure (for pitch calculation)
-      staveRefs.current.set(layout.measureIndex, stave);
+        // Calculate y offset for this stave (bass stave goes below treble)
+        const staveY = layout.y + (staveIndex * GRAND_STAFF_STAVE_SPACING);
+
+        // Determine clef for this stave (only treble/bass supported for rendering)
+        const rawClef = staveData.clef ?? (staveIndex === 0 ? 'treble' : 'bass');
+        const staveClef: 'treble' | 'bass' = rawClef === 'treble' || rawClef === 'bass' ? rawClef : 'treble';
+
+        const renderedStave = renderMeasure(context, measure, {
+          x: layout.x,
+          y: staveY,
+          width: layout.width,
+          clef: staveClef,
+          timeSignature: composition.timeSignature,
+          keySignature: composition.keySignature,
+          showClef: isFirstOnLine,
+          showTimeSignature: isFirstMeasure && staveIndex === 0, // Only show on first stave
+          showKeySignature: isFirstMeasure,
+          highlightedElementId,
+          // Add tempo for first measure only (rounded to integer for display)
+          tempo: isFirstMeasure && staveIndex === 0 && composition.tempo ? Math.round(composition.tempo) : undefined,
+          beatValue: composition.timeSignature.denominator,
+          tempoChangeText: staveIndex === 0 ? tempoChangeText : undefined, // Only on treble
+          tempoChangeValue: staveIndex === 0 ? (tempoChangeValue ? Math.round(tempoChangeValue) : undefined) : undefined,
+        });
+
+        // Store the first (treble) stave reference for touch-to-note (for pitch calculation)
+        if (staveIndex === 0) {
+          staveRefs.current.set(layout.measureIndex, renderedStave);
+        }
+      });
     });
 
     // Draw pedal markings after all measures are rendered
     drawPedalMarkings(context, composition.pedalEvents, measureLayouts);
-  }, [composition, measures, measureLayouts, clef, renderMeasure, highlightedElementId, findTempoEventForMeasure, drawPedalMarkings]);
+  }, [composition, measures, measureLayouts, trackStaves, renderMeasure, highlightedElementId, findTempoEventForMeasure, drawPedalMarkings]);
 
   // Handle element press (native version receives more args)
   const handleElementPress = useCallback((elementId: string | undefined, _className?: string) => {

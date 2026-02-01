@@ -239,6 +239,17 @@ None.
 
 None yet.
 
+### Known Bugs (Deferred Investigation)
+
+1. **Grand Staff Barline Connectors Only Work on First Row (Web)**
+   - File: `apps/web/src/components/ScoreView.tsx`
+   - Issue: When rendering piano grand staff from MIDI import, the vertical barline connectors between treble and bass staves only appear on the first row/system. Subsequent rows show individual stave barlines but no connecting lines.
+   - Attempted: Manual canvas drawing, StaveConnector.SINGLE_RIGHT, drawing at end vs during loop
+   - Console shows connectors ARE being collected with correct X/Y positions for all rows
+   - The brace (StaveConnector.BRACE) works for all rows, but SINGLE_RIGHT only works for row 0
+   - Manual entry (non-MIDI) shows barlines correctly - issue specific to MIDI import rendering
+   - Needs: Deep dive into VexFlow StaveConnector behavior, possible VexFlow bug or context state issue
+
 ## Session Continuity
 
 Last session: 2026-02-01

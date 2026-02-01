@@ -109,12 +109,15 @@ export function ScoreView({
         // Store staves for this track to draw connectors
         const trackStaves: Stave[] = [];
 
+        // Collect all staves per measure index for barline connectors
+        const stavesByMeasure: Map<number, Stave[]> = new Map();
+
         trackInfo.clefs.forEach((clef, staveIndex) => {
           // Get measures for this specific stave (for multi-stave instruments)
           const staveMeasures = getStaveMeasures(track, staveIndex) ?? getTrackMeasures(track);
 
-          // Render and get the first stave reference for connectors
-          const firstStave = renderTrackRow(
+          // Render and get ALL staves for connectors
+          const rowStaves = renderTrackRow(
             context,
             staveMeasures,
             rowInfo.measureIndices,
@@ -137,8 +140,18 @@ export function ScoreView({
             composition.tempoEvents
           );
 
-          if (firstStave) {
-            trackStaves.push(firstStave);
+          // Group staves by measure index for connector drawing
+          rowStaves.forEach((stave, idx) => {
+            const measureIdx = rowInfo.measureIndices[idx];
+            if (!stavesByMeasure.has(measureIdx)) {
+              stavesByMeasure.set(measureIdx, []);
+            }
+            stavesByMeasure.get(measureIdx)!.push(stave);
+          });
+
+          // Keep first stave for brace drawing
+          if (rowStaves.length > 0) {
+            trackStaves.push(rowStaves[0]);
           }
 
           // Use GRAND_STAFF_SPACING between staves of same track, STAVE_HEIGHT for first
@@ -163,12 +176,21 @@ export function ScoreView({
           const singleLeft = new StaveConnector(topStave, bottomStave);
           singleLeft.setType(StaveConnector.type.SINGLE_LEFT);
           singleLeft.setContext(context).draw();
-
-          // Draw single line on right (end bar)
-          const singleRight = new StaveConnector(topStave, bottomStave);
-          singleRight.setType(StaveConnector.type.SINGLE_RIGHT);
-          singleRight.setContext(context).draw();
         }
+
+        // Draw barline connectors for each measure (connecting treble and bass)
+        // Use StaveConnector which works reliably (like the brace)
+        stavesByMeasure.forEach((measureStaves) => {
+          if (measureStaves.length > 1) {
+            const topStave = measureStaves[0];
+            const bottomStave = measureStaves[measureStaves.length - 1];
+
+            // Draw vertical barline connecting the staves
+            const connector = new StaveConnector(topStave, bottomStave);
+            connector.setType(StaveConnector.type.SINGLE_RIGHT);
+            connector.setContext(context).draw();
+          }
+        });
 
         // Add gap between tracks
         if (trackIndex < trackStaveInfo.length - 1) {
@@ -448,7 +470,7 @@ function justifyRow(
 /**
  * Render a single track's row within a system.
  * This handles clef-aware rendering and track name labels.
- * Returns the first stave for use with StaveConnector (brace drawing).
+ * Returns all staves for use with StaveConnector (brace and barline drawing).
  */
 function renderTrackRow(
   context: ReturnType<Renderer['getContext']>,
@@ -471,10 +493,10 @@ function renderTrackRow(
   collectedNotes: CollectedNote[],
   tempo?: number,
   tempoEvents?: TempoEvent[]
-): Stave | null {
+): Stave[] {
   let x = LAYOUT.MARGIN;
   const beatsPerMeasure = timeSignature.numerator;
-  let firstStave: Stave | null = null;
+  const allStaves: Stave[] = [];
 
   // Show track name on first measure of first row, first stave only
   const showTrackName = rowIndex === 0 && staveIndex === 0;
@@ -487,10 +509,8 @@ function renderTrackRow(
 
     const stave = new Stave(x, rowY, staveWidth);
 
-    // Capture first stave for connector drawing
-    if (indexInRow === 0) {
-      firstStave = stave;
-    }
+    // Collect all staves for connector drawing
+    allStaves.push(stave);
 
     if (isFirstInRow) {
       // Use the track's clef instead of hardcoded 'treble'
@@ -631,7 +651,7 @@ function renderTrackRow(
     x += staveWidth;
   });
 
-  return firstStave;
+  return allStaves;
 }
 
 function renderMeasureNotes(

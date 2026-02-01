@@ -199,8 +199,8 @@ export function elementToStaveNote(
  * Layout constants for score rendering.
  */
 export const LAYOUT = {
-  STAVE_HEIGHT: 180,       // Was 160 - more vertical room for dynamics/articulations
-  GRAND_STAFF_SPACING: 80, // Spacing between staves of same track (grand staff)
+  STAVE_HEIGHT: 130,       // Was 180 - reduced for tighter systems
+  GRAND_STAFF_SPACING: 130, // Spacing between staves of same track (grand staff) - was 80
   CLEF_WIDTH: 100,
   MIN_NOTE_WIDTH: 45,      // Was 40 - slightly more horizontal space
   MIN_MEASURE_WIDTH: 130,  // Was 120 - better baseline width

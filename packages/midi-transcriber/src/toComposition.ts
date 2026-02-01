@@ -411,7 +411,114 @@ function fillMeasureWithRests(
 }
 
 /**
+ * Build measures from a set of notes.
+ * Helper function used for each track in multi-track MIDI files.
+ *
+ * IMPORTANT: Creates measures for ALL measure boundaries (not just those with notes)
+ * to ensure treble and bass staves stay synchronized for grand staff rendering.
+ */
+function buildMeasuresFromNotes(
+  notes: MIDINote[],
+  allNotes: MIDINote[],
+  ppq: number,
+  timeSignature: { numerator: number; denominator: number },
+  tieStarts: Set<string>,
+  tieEnds: Set<string>,
+  dynamicsMap: Map<string, Dynamic>,
+  tupletMap: Map<string, TupletInfo>,
+  measureBoundaries: number[]
+): Measure[] {
+  // Group notes into chords
+  const noteGroups = groupIntoChords(notes);
+
+  // Calculate total number of measures needed (based on boundaries, not just notes)
+  // measureBoundaries has N+1 entries for N measures (start tick of each measure + end)
+  const totalMeasures = Math.max(1, measureBoundaries.length - 1);
+
+  // Create array of empty measures first
+  const measures: Measure[] = [];
+  for (let i = 0; i < totalMeasures; i++) {
+    measures.push(createMeasure(i + 1));
+  }
+
+  // Track which tuplets have been processed
+  const processedTuplets = new Set<TupletInfo>();
+
+  // Place note groups into their corresponding measures
+  for (const group of noteGroups) {
+    const startTick = group[0].ticks;
+
+    // Find which measure this group belongs to
+    let measureIdx = 0;
+    while (
+      measureIdx < measureBoundaries.length - 1 &&
+      startTick >= measureBoundaries[measureIdx + 1]
+    ) {
+      measureIdx++;
+    }
+
+    // Ensure measure index is valid
+    if (measureIdx >= measures.length) {
+      measureIdx = measures.length - 1;
+    }
+
+    const currentMeasure = measures[measureIdx];
+
+    // Check if this group is part of a tuplet
+    const tupletInfo = tupletMap.get(group[0].id);
+    if (tupletInfo && !processedTuplets.has(tupletInfo)) {
+      // Process entire tuplet
+      processedTuplets.add(tupletInfo);
+
+      // Find all note groups that belong to this tuplet
+      const tupletNotes = tupletInfo.noteIds
+        .map(id => allNotes.find(n => n.id === id))
+        .filter((n): n is MIDINote => n !== undefined);
+
+      // Group tuplet notes into chords
+      const tupletGroups = groupIntoChords(tupletNotes);
+
+      // Create elements for each group in the tuplet
+      const tupletElements: NoteElement[] = tupletGroups.map(tGroup => {
+        return createNoteOrChord(
+          tGroup,
+          ppq,
+          tieStarts,
+          tieEnds,
+          dynamicsMap
+        );
+      });
+
+      const tupletElement = createTuplet(tupletElements, tupletInfo.ratio);
+      currentMeasure.elements.push(tupletElement);
+    } else if (!tupletInfo) {
+      // Regular note or chord (not part of tuplet)
+      const element = createNoteOrChord(
+        group,
+        ppq,
+        tieStarts,
+        tieEnds,
+        dynamicsMap
+      );
+      currentMeasure.elements.push(element);
+    }
+    // If tupletInfo exists but was already processed, skip (note is part of processed tuplet)
+  }
+
+  // Fill gaps in ALL measures with rests (including empty measures)
+  for (let i = 0; i < measures.length; i++) {
+    const measureNum = measures[i].number;
+    const measureStartTick = measureBoundaries[measureNum - 1] ?? 0;
+    const measureEndTick = measureBoundaries[measureNum] ?? measureStartTick + (ppq * 4);
+    fillMeasureWithRests(measures[i], measureStartTick, measureEndTick, ppq);
+  }
+
+  return measures;
+}
+
+/**
  * Convert TranscriptionResult to Composition.
+ * Supports multi-track MIDI files - creates separate tracks for each MIDI track.
  *
  * @param result - The transcription result from transcribeMidi()
  * @param title - Optional title for the composition
@@ -419,7 +526,7 @@ function fillMeasureWithRests(
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
   const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
-  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents } = parsed;
+  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount, trackNames } = parsed;
 
   // Convert MIDI tempo events to core TempoEvent format
   // Skip the first tempo (used as base tempo) and include all changes
@@ -457,114 +564,124 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
   const dynamicsMap = buildDynamicsMap(dynamics);
   const tupletMap = buildTupletMap(tuplets);
 
-  // Group notes into chords
-  const noteGroups = groupIntoChords(notes);
-
-  // Calculate measure boundaries
+  // Calculate measure boundaries based on all notes
   const maxTick = Math.max(...notes.map(n => n.ticks + n.durationTicks));
   const measureBoundaries = getMeasureBoundaries(ppq, timeSignature, maxTick);
 
-  // Process note groups into measures
-  const measures: Measure[] = [];
-  let currentMeasureIdx = 0;
-  let currentMeasure = createMeasure(1);
+  // Group notes by MIDI track
+  const notesByTrack = new Map<number, MIDINote[]>();
+  for (const note of notes) {
+    const trackIdx = note.trackIndex;
+    if (!notesByTrack.has(trackIdx)) {
+      notesByTrack.set(trackIdx, []);
+    }
+    notesByTrack.get(trackIdx)!.push(note);
+  }
 
-  // Track which tuplets have been processed
-  const processedTuplets = new Set<TupletInfo>();
+  // Create app tracks
+  const tracks: ReturnType<typeof createTrack>[] = [];
+  const sortedTrackIndices = Array.from(notesByTrack.keys()).sort((a, b) => a - b);
 
-  for (const group of noteGroups) {
-    const startTick = group[0].ticks;
+  // Single-track MIDI: split by pitch into treble/bass staves of one grand staff
+  // Multi-track MIDI: each MIDI track becomes a separate app track
+  const isSingleTrack = sortedTrackIndices.length === 1;
 
-    // Find which measure this group belongs to
-    while (
-      currentMeasureIdx < measureBoundaries.length - 1 &&
-      startTick >= measureBoundaries[currentMeasureIdx + 1]
-    ) {
-      // Save current measure if it has elements
-      if (currentMeasure.elements.length > 0) {
-        measures.push(currentMeasure);
-      }
-      currentMeasureIdx++;
-      currentMeasure = createMeasure(currentMeasureIdx + 1);
+  if (isSingleTrack) {
+    // Single-track piano: split notes by pitch into treble and bass staves
+    const allTrackNotes = notesByTrack.get(sortedTrackIndices[0])!;
+    const trackName = trackNames[sortedTrackIndices[0]] || 'Piano';
+
+    // Split notes by pitch: middle C (MIDI 60) is the dividing line
+    const MIDDLE_C = 60;
+    const trebleNotes = allTrackNotes.filter(n => n.midi >= MIDDLE_C);
+    const bassNotes = allTrackNotes.filter(n => n.midi < MIDDLE_C);
+
+    // Build measures for each stave
+    const trebleMeasures = buildMeasuresFromNotes(
+      trebleNotes,
+      notes,
+      ppq,
+      timeSignature,
+      tieStarts,
+      tieEnds,
+      dynamicsMap,
+      tupletMap,
+      measureBoundaries
+    );
+
+    const bassMeasures = buildMeasuresFromNotes(
+      bassNotes,
+      notes,
+      ppq,
+      timeSignature,
+      tieStarts,
+      tieEnds,
+      dynamicsMap,
+      tupletMap,
+      measureBoundaries
+    );
+
+    // Create piano track with grand staff
+    const track = createTrack('piano', trackName);
+
+    if (track.staves && track.staves.length >= 2) {
+      track.staves[0].voices[0].measures = trebleMeasures; // Treble clef
+      track.staves[1].voices[0].measures = bassMeasures;   // Bass clef
     }
 
-    // Check if this group is part of a tuplet
-    const tupletInfo = tupletMap.get(group[0].id);
-    if (tupletInfo && !processedTuplets.has(tupletInfo)) {
-      // Process entire tuplet
-      processedTuplets.add(tupletInfo);
+    tracks.push(track);
+  } else {
+    // Multi-track MIDI: each track becomes a separate app track
+    for (const trackIdx of sortedTrackIndices) {
+      const trackNotes = notesByTrack.get(trackIdx)!;
+      const trackName = trackNames[trackIdx] || `Track ${trackIdx + 1}`;
 
-      // Find all note groups that belong to this tuplet
-      const tupletNotes = tupletInfo.noteIds
-        .map(id => notes.find(n => n.id === id))
-        .filter((n): n is MIDINote => n !== undefined);
-
-      // Group tuplet notes into chords
-      const tupletGroups = groupIntoChords(tupletNotes);
-
-      // Create elements for each group in the tuplet
-      const tupletElements: NoteElement[] = tupletGroups.map(tGroup => {
-        return createNoteOrChord(
-          tGroup,
-          ppq,
-          tieStarts,
-          tieEnds,
-          dynamicsMap
-        );
-      });
-
-      const tupletElement = createTuplet(tupletElements, tupletInfo.ratio);
-      currentMeasure.elements.push(tupletElement);
-    } else if (!tupletInfo) {
-      // Regular note or chord (not part of tuplet)
-      const element = createNoteOrChord(
-        group,
+      // Build measures for this track
+      const measures = buildMeasuresFromNotes(
+        trackNotes,
+        notes,
         ppq,
+        timeSignature,
         tieStarts,
         tieEnds,
-        dynamicsMap
+        dynamicsMap,
+        tupletMap,
+        measureBoundaries
       );
-      currentMeasure.elements.push(element);
+
+      // Create track - for multi-track, use single stave per track
+      // Determine clef based on pitch range
+      const pitches = trackNotes.map(n => n.midi);
+      const avgPitch = pitches.reduce((a, b) => a + b, 0) / pitches.length;
+      const clef = avgPitch >= 60 ? 'treble' : 'bass';
+
+      const track = createTrack('piano', trackName);
+
+      // For multi-track, only use the first stave with appropriate clef
+      if (track.staves && track.staves.length > 0) {
+        track.staves[0].clef = clef;
+        track.staves[0].voices[0].measures = measures;
+        // Remove the second stave for multi-track (each track is one hand)
+        track.staves = [track.staves[0]];
+      }
+
+      tracks.push(track);
     }
-    // If tupletInfo exists but was already processed, skip (note is part of processed tuplet)
   }
 
-  // Push final measure
-  if (currentMeasure.elements.length > 0) {
-    measures.push(currentMeasure);
+  // If no tracks were created (shouldn't happen), create an empty one
+  if (tracks.length === 0) {
+    const track = createTrack('piano', 'Piano');
+    if (track.staves && track.staves.length > 0) {
+      track.staves[0].voices[0].measures = [createMeasure(1)];
+      if (track.staves.length > 1) {
+        track.staves[1].voices[0].measures = [createMeasure(1)];
+      }
+    }
+    tracks.push(track);
   }
 
-  // Ensure at least one measure exists
-  if (measures.length === 0) {
-    measures.push(createMeasure(1));
-  }
-
-  // Fill gaps in measures with rests
-  for (let i = 0; i < measures.length; i++) {
-    const measureNum = measures[i].number;
-    const measureStartTick = measureBoundaries[measureNum - 1] ?? 0;
-    const measureEndTick = measureBoundaries[measureNum] ?? measureStartTick + (ppq * 4);
-    fillMeasureWithRests(measures[i], measureStartTick, measureEndTick, ppq);
-  }
-
-  // Build composition
   const now = new Date().toISOString();
-
-  // Create track using factory (creates proper staves structure for piano)
-  const track = createTrack('piano', 'Piano');
-
-  // Assign measures to the first stave's first voice (treble clef)
-  // TODO: Future enhancement - split notes by pitch range into treble/bass staves
-  if (track.staves && track.staves.length > 0) {
-    track.staves[0].voices[0].measures = measures;
-    // Initialize bass stave with empty measures matching treble
-    if (track.staves.length > 1) {
-      track.staves[1].voices[0].measures = measures.map((_, i) => createMeasure(i + 1));
-    }
-  } else {
-    // Fallback for legacy structure
-    track.parts[0].voices[0].measures = measures;
-  }
 
   return {
     schemaVersion: 1,
@@ -573,7 +690,7 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     timeSignature,
     keySignature: keySignature ?? { fifths: 0, mode: 'major' },
     tempo: meta.tempo,
-    tracks: [track],
+    tracks,
     pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
     tempoEvents: tempoEvents.length > 0 ? tempoEvents : undefined,
     timeSignatureEvents: timeSignatureEvents.length > 0 ? timeSignatureEvents : undefined,
