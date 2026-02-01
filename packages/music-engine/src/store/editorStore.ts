@@ -16,6 +16,11 @@ export interface EditorState {
   // Selection
   selectedElementId: string | null;
 
+  // Track selection (for multi-track editing)
+  selectedTrackId: string | null;
+  selectedStaveIndex: number;
+  selectedVoiceIndex: number;
+
   // Actions
   setSelectedDuration: (duration: Duration) => void;
   setIsRestMode: (isRest: boolean) => void;
@@ -24,6 +29,12 @@ export interface EditorState {
   toggleDotted: () => void;
   setChordType: (chordType: ChordType) => void;
   setSelectedElementId: (id: string | null) => void;
+
+  // Track selection actions
+  setSelectedTrack: (trackId: string | null) => void;
+  setSelectedStave: (staveIndex: number) => void;
+  setSelectedVoice: (voiceIndex: number) => void;
+  setEditingContext: (trackId: string, staveIndex: number, voiceIndex: number) => void;
 
   // Reset to defaults
   reset: () => void;
@@ -34,7 +45,10 @@ const initialState = {
   isRestMode: false,
   isDotted: false,
   chordType: 'none' as ChordType,
-  selectedElementId: null,
+  selectedElementId: null as string | null,
+  selectedTrackId: null as string | null,
+  selectedStaveIndex: 0,
+  selectedVoiceIndex: 0,
 };
 
 /**
@@ -58,6 +72,20 @@ export const useEditorStore = create<EditorState>((set) => ({
 
   setSelectedElementId: (id) => set({ selectedElementId: id }),
 
+  // Track selection actions
+  setSelectedTrack: (trackId) => set({ selectedTrackId: trackId }),
+
+  setSelectedStave: (staveIndex) => set({ selectedStaveIndex: staveIndex }),
+
+  setSelectedVoice: (voiceIndex) => set({ selectedVoiceIndex: voiceIndex }),
+
+  setEditingContext: (trackId, staveIndex, voiceIndex) =>
+    set({
+      selectedTrackId: trackId,
+      selectedStaveIndex: staveIndex,
+      selectedVoiceIndex: voiceIndex,
+    }),
+
   reset: () => set(initialState),
 }));
 
@@ -67,3 +95,8 @@ export const useIsRestMode = () => useEditorStore((state) => state.isRestMode);
 export const useIsDotted = () => useEditorStore((state) => state.isDotted);
 export const useChordType = () => useEditorStore((state) => state.chordType);
 export const useSelectedElementId = () => useEditorStore((state) => state.selectedElementId);
+
+// Track selection selectors
+export const useSelectedTrackId = () => useEditorStore((state) => state.selectedTrackId);
+export const useSelectedStaveIndex = () => useEditorStore((state) => state.selectedStaveIndex);
+export const useSelectedVoiceIndex = () => useEditorStore((state) => state.selectedVoiceIndex);
