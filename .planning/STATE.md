@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.1 of 13 (Multi-Track Foundation)
-Plan: 4 of 7 in current phase
+Plan: 3 of 7 in current phase
 Status: In progress
-Last activity: 2026-02-01 — Completed 07.1-04-PLAN.md (Track Panel UI)
+Last activity: 2026-02-01 - Completed 07.1-03-PLAN.md (Score Rendering & Clef Handling)
 
 Progress: [███████░░░] 78%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 40
-- Average duration: 3.4 min
-- Total execution time: 2.21 hours
+- Total plans completed: 41
+- Average duration: 3.5 min
+- Total execution time: 2.35 hours
 
 **By Phase:**
 
@@ -34,11 +34,11 @@ Progress: [███████░░░] 78%
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
 | 07-creative-input-methods | 6 | 23min | 4min |
-| 07.1-multi-track-foundation | 4 | 13min | 3min |
+| 07.1-multi-track-foundation | 3 | 20min | 7min |
 
 **Recent Trend:**
-- Last 5 plans: 07.1-04 (3min), 07.1-02 (5min), 07.1-01 (7min), 07-06 (3min), 07-05 (3min)
-- Trend: Phase 7.1 in progress, plans 01, 02, and 04 complete
+- Last 5 plans: 07.1-03 (8min), 07.1-02 (5min), 07.1-01 (7min), 07-06 (3min), 07-05 (3min)
+- Trend: Phase 7.1 in progress, plans 01-03 complete
 
 *Updated after each plan completion*
 
@@ -188,10 +188,13 @@ Recent decisions affecting current work:
 - Track-aware operations default to first track if none selected for backward compatibility
 - setEditingContext for setting all three selection values atomically
 - getEditingTarget helper supports both staves (new) and parts (legacy) structures
-- TrackPanel as left sidebar (280px) matching EditingPanel width on right
-- Handle undefined instrumentId for backward compatibility with legacy tracks
-- Panel open state adjusts main editor margin for smooth transitions
-- Instrument picker modal with family filtering and search
+- CLEF_CONFIG with reference pitch and line for each clef type
+- Clef pitch lookup tables: BASS_CLEF_PITCHES, ALTO_CLEF_PITCHES, TENOR_CLEF_PITCHES
+- linePositionToPitch accepts clef parameter for clef-aware pitch conversion
+- REST_POSITIONS per clef type for correct rest placement in all clefs
+- ScoreView multi-track rendering with getTrackStaveInfo helper
+- Track names displayed at start of first system on first stave
+- Support both legacy parts and new staves structure in getTrackMeasures
 
 ### Roadmap Evolution
 
@@ -227,5 +230,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-01
-Stopped at: Completed 07.1-04-PLAN.md (Track Panel UI)
+Stopped at: Completed 07.1-03-PLAN.md (Score Rendering & Clef Handling)
 Resume file: None
