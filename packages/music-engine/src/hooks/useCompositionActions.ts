@@ -264,9 +264,17 @@ export function useCompositionActions() {
 
       const { track, partId, voiceId } = target;
 
-      // Find the voice to get measures
-      const part = track.parts.find((p) => p.id === partId);
-      const voice = part?.voices.find((v) => v.id === voiceId);
+      // Find the voice to get measures - handle both staves (new) and parts (legacy) structures
+      let voice;
+      if (track.staves && track.staves.length > 0) {
+        // New staves structure: partId is actually stave ID
+        const stave = track.staves.find((s) => s.id === partId);
+        voice = stave?.voices.find((v) => v.id === voiceId);
+      } else {
+        // Legacy parts structure
+        const part = track.parts.find((p) => p.id === partId);
+        voice = part?.voices.find((v) => v.id === voiceId);
+      }
       if (!voice) return;
 
       // Get or create the last measure
@@ -573,9 +581,17 @@ export function useCompositionActions() {
 
       const { track, partId, voiceId } = target;
 
-      // Find the voice to get measures
-      const part = track.parts.find((p) => p.id === partId);
-      const voice = part?.voices.find((v) => v.id === voiceId);
+      // Find the voice to get measures - handle both staves (new) and parts (legacy) structures
+      let voice;
+      if (track.staves && track.staves.length > 0) {
+        // New staves structure: partId is actually stave ID
+        const stave = track.staves.find((s) => s.id === partId);
+        voice = stave?.voices.find((v) => v.id === voiceId);
+      } else {
+        // Legacy parts structure
+        const part = track.parts.find((p) => p.id === partId);
+        voice = part?.voices.find((v) => v.id === voiceId);
+      }
       if (!voice) return;
 
       // Find the measure containing this element

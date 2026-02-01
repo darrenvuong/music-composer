@@ -193,28 +193,52 @@ export const useCompositionStore = create<CompositionState>()(
             return {
               composition: {
                 ...state.composition,
-                tracks: state.composition.tracks.map((track) =>
-                  track.id === trackId
-                    ? {
-                        ...track,
-                        parts: track.parts.map((part) =>
-                          part.id === partId
-                            ? {
-                                ...part,
-                                voices: part.voices.map((voice) =>
-                                  voice.id === voiceId
-                                    ? {
-                                        ...voice,
-                                        measures: [...voice.measures, measure],
-                                      }
-                                    : voice
-                                ),
-                              }
-                            : part
-                        ),
-                      }
-                    : track
-                ),
+                tracks: state.composition.tracks.map((track) => {
+                  if (track.id !== trackId) return track;
+
+                  // Check if using staves structure (new multi-track format)
+                  // partId is actually stave ID in this case
+                  if (track.staves && track.staves.length > 0) {
+                    return {
+                      ...track,
+                      staves: track.staves.map((stave) =>
+                        stave.id === partId
+                          ? {
+                              ...stave,
+                              voices: stave.voices.map((voice) =>
+                                voice.id === voiceId
+                                  ? {
+                                      ...voice,
+                                      measures: [...voice.measures, measure],
+                                    }
+                                  : voice
+                              ),
+                            }
+                          : stave
+                      ),
+                    };
+                  }
+
+                  // Legacy parts structure
+                  return {
+                    ...track,
+                    parts: track.parts.map((part) =>
+                      part.id === partId
+                        ? {
+                            ...part,
+                            voices: part.voices.map((voice) =>
+                              voice.id === voiceId
+                                ? {
+                                    ...voice,
+                                    measures: [...voice.measures, measure],
+                                  }
+                                : voice
+                            ),
+                          }
+                        : part
+                    ),
+                  };
+                }),
                 updatedAt: new Date().toISOString(),
               },
             };
@@ -226,28 +250,52 @@ export const useCompositionStore = create<CompositionState>()(
             return {
               composition: {
                 ...state.composition,
-                tracks: state.composition.tracks.map((track) =>
-                  track.id === trackId
-                    ? {
-                        ...track,
-                        parts: track.parts.map((part) =>
-                          part.id === partId
-                            ? {
-                                ...part,
-                                voices: part.voices.map((voice) =>
-                                  voice.id === voiceId
-                                    ? {
-                                        ...voice,
-                                        measures: voice.measures.filter((m) => m.id !== measureId),
-                                      }
-                                    : voice
-                                ),
-                              }
-                            : part
-                        ),
-                      }
-                    : track
-                ),
+                tracks: state.composition.tracks.map((track) => {
+                  if (track.id !== trackId) return track;
+
+                  // Check if using staves structure (new multi-track format)
+                  // partId is actually stave ID in this case
+                  if (track.staves && track.staves.length > 0) {
+                    return {
+                      ...track,
+                      staves: track.staves.map((stave) =>
+                        stave.id === partId
+                          ? {
+                              ...stave,
+                              voices: stave.voices.map((voice) =>
+                                voice.id === voiceId
+                                  ? {
+                                      ...voice,
+                                      measures: voice.measures.filter((m) => m.id !== measureId),
+                                    }
+                                  : voice
+                              ),
+                            }
+                          : stave
+                      ),
+                    };
+                  }
+
+                  // Legacy parts structure
+                  return {
+                    ...track,
+                    parts: track.parts.map((part) =>
+                      part.id === partId
+                        ? {
+                            ...part,
+                            voices: part.voices.map((voice) =>
+                              voice.id === voiceId
+                                ? {
+                                    ...voice,
+                                    measures: voice.measures.filter((m) => m.id !== measureId),
+                                  }
+                                : voice
+                            ),
+                          }
+                        : part
+                    ),
+                  };
+                }),
                 updatedAt: new Date().toISOString(),
               },
             };

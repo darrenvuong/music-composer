@@ -201,7 +201,16 @@ export function NotationEditor() {
       timeSignature: { numerator: 4, denominator: 4 },
       keySignature: { fifths: 0, mode: 'major' },
     });
-    newComposition.tracks[0].parts[0].voices[0].measures = [createMeasure(1)];
+    // Initialize with staves structure (new multi-track format)
+    // Piano has 2 staves (treble + bass), initialize ALL staves with empty measure
+    if (newComposition.tracks[0].staves && newComposition.tracks[0].staves.length > 0) {
+      newComposition.tracks[0].staves.forEach((stave) => {
+        stave.voices[0].measures = [createMeasure(1)];
+      });
+    } else {
+      // Fallback to legacy parts structure
+      newComposition.tracks[0].parts[0].voices[0].measures = [createMeasure(1)];
+    }
     setComposition(newComposition);
     setIsInitialized(true);
   }, [setComposition]);
