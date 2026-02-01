@@ -185,3 +185,21 @@
   color: #673ab7;
   background: rgba(103, 58, 183, 0.05);
 }
+
+.add-track-btn:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* Loading indicator for instrument loading */
+.loading-indicator {
+  font-size: 10px;
+  color: #666;
+  margin-left: 6px;
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}

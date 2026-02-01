@@ -4,6 +4,10 @@ import {
   useEditorStore,
   getInstrument,
 } from 'music-engine';
+import {
+  loadInstrument,
+  isInstrumentLoading,
+} from 'audio-bridge';
 import { InstrumentPicker } from './InstrumentPicker';
 import './TrackPanel.css';
 
@@ -14,6 +18,7 @@ interface TrackPanelProps {
 
 export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
   const [showInstrumentPicker, setShowInstrumentPicker] = useState(false);
+  const [loadingInstruments, setLoadingInstruments] = useState<Set<string>>(new Set());
 
   // Composition state
   const composition = useCompositionStore(state => state.composition);
@@ -27,7 +32,26 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
   const selectedTrackId = useEditorStore(state => state.selectedTrackId);
   const setSelectedTrack = useEditorStore(state => state.setSelectedTrack);
 
-  const handleAddTrack = useCallback((instrumentId: string) => {
+  const handleAddTrack = useCallback(async (instrumentId: string) => {
+    // Mark instrument as loading
+    setLoadingInstruments(prev => new Set(prev).add(instrumentId));
+
+    try {
+      // Preload the instrument soundfont before adding track
+      await loadInstrument(instrumentId);
+    } catch (error) {
+      console.error('Failed to load instrument:', error);
+      // Continue anyway - will fallback to piano during playback
+    }
+
+    // Remove from loading set
+    setLoadingInstruments(prev => {
+      const next = new Set(prev);
+      next.delete(instrumentId);
+      return next;
+    });
+
+    // Add the track
     const trackId = addTrackWithInstrument(instrumentId);
     setSelectedTrack(trackId);
     setShowInstrumentPicker(false);
@@ -48,6 +72,14 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
     }
   }, [composition, selectedTrackId, removeTrack, setSelectedTrack]);
 
+  /**
+   * Check if a track's instrument is loading.
+   */
+  const isTrackLoading = useCallback((instrumentId: string | undefined): boolean => {
+    if (!instrumentId) return false;
+    return loadingInstruments.has(instrumentId) || isInstrumentLoading(instrumentId);
+  }, [loadingInstruments]);
+
   if (!isOpen || !composition) return null;
 
   return (
@@ -61,6 +93,7 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
         {composition.tracks.map((track, index) => {
           const instrument = track.instrumentId ? getInstrument(track.instrumentId) : undefined;
           const isSelected = track.id === selectedTrackId;
+          const isLoading = isTrackLoading(track.instrumentId);
 
           return (
             <div
@@ -73,6 +106,7 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
                 <span className="track-name">{track.name}</span>
                 <span className="track-instrument">
                   {instrument?.nameShort ?? track.instrumentId}
+                  {isLoading && <span className="loading-indicator">Loading...</span>}
                 </span>
               </div>
 
@@ -133,8 +167,9 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
       <button
         className="add-track-btn"
         onClick={() => setShowInstrumentPicker(true)}
+        disabled={loadingInstruments.size > 0}
       >
-        + Add Track
+        {loadingInstruments.size > 0 ? 'Loading...' : '+ Add Track'}
       </button>
 
       <InstrumentPicker
