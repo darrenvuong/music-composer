@@ -104,7 +104,6 @@ export function ScoreView({
       // Render each track's staves within this system
       trackStaveInfo.forEach((trackInfo, trackIndex) => {
         const track = composition.tracks[trackIndex];
-        const trackStartY = currentY;
 
         // Store staves for this track to draw connectors
         const trackStaves: Stave[] = [];
