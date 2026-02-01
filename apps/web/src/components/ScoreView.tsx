@@ -117,6 +117,7 @@ export function ScoreView({
             keySignature,
             highlightedElementId,
             selectedElementId,
+            selectedTrackId,
             stavesRef.current,
             collectedNotes,
             composition.tempo,
@@ -183,7 +184,7 @@ export function ScoreView({
         (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
       }
     }
-  }, [composition, width, highlightedElementId, selectedElementId, onRenderComplete, svgRef]);
+  }, [composition, width, highlightedElementId, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();
@@ -416,6 +417,7 @@ function renderTrackRow(
   keySignature: { fifths: number },
   highlightedElementId: string | null | undefined,
   selectedElementId: string | null | undefined,
+  selectedTrackId: string | null | undefined,
   stavesInfo: StaveInfo[],
   collectedNotes: CollectedNote[],
   tempo?: number,
@@ -484,6 +486,19 @@ function renderTrackRow(
       }
     }
 
+    // Draw selection highlight for selected track (before drawing stave)
+    const isSelectedTrack = trackId === selectedTrackId;
+    if (isSelectedTrack) {
+      context.save();
+      context.setFillStyle('rgba(25, 118, 210, 0.08)'); // Light blue
+      const highlightPadding = 5;
+      // Calculate highlight rectangle based on stave position
+      const highlightY = rowY + highlightPadding;
+      const highlightHeight = LAYOUT.STAVE_HEIGHT - highlightPadding * 4;
+      context.fillRect(x, highlightY, staveWidth, highlightHeight);
+      context.restore();
+    }
+
     stave.setContext(context).draw();
 
     // Store stave info for click detection (with clef for pitch conversion)
@@ -495,7 +510,17 @@ function renderTrackRow(
     // Draw track name at start of first system
     if (showTrackName && isFirstInRow) {
       context.save();
+      // Draw selection indicator dot for selected track
+      if (isSelectedTrack) {
+        context.setFillStyle('#1976d2');
+        context.beginPath();
+        // @ts-expect-error VexFlow context has arc method
+        context.arc(x - 10, rowY + 25, 4, 0, Math.PI * 2);
+        context.fill();
+      }
+      // Draw track name
       context.setFont('Arial', 12, 'normal');
+      context.setFillStyle('#000');
       // Position to the left of the clef
       const textX = x - 5;
       const textY = rowY + 25; // Center vertically on stave
