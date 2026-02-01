@@ -33,6 +33,7 @@ import { useAudio } from '../hooks/useAudio';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
 import type { InstrumentType } from 'audio-bridge';
 import { DEMO_SONGS } from '../utils/demoSongs';
+import { getMultiTrackDemo } from '../utils/multiTrackDemo';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { Duration, Pitch, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
@@ -888,6 +889,29 @@ export function NotationEditor() {
             <option key={key} value={key}>{song.title}</option>
           ))}
         </select>
+
+        {/* Multi-Track Demo Button */}
+        <button
+          onClick={() => {
+            const demo = getMultiTrackDemo();
+            setComposition(demo);
+            setShowTrackPanel(true); // Open track panel to see both tracks
+          }}
+          style={{
+            marginLeft: 8,
+            padding: '6px 12px',
+            border: '1px solid #4caf50',
+            borderRadius: 4,
+            fontSize: 13,
+            cursor: 'pointer',
+            background: '#4caf50',
+            color: '#fff',
+            fontWeight: 'bold',
+          }}
+          title="Load multi-track demo (Piano + Cello)"
+        >
+          Multi-Track Demo
+        </button>
 
         {/* Creative Input toggle button */}
         <button
