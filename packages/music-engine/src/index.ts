@@ -19,6 +19,9 @@ export * from './musicTheory';
 // Pitch manipulation utilities
 export * from './pitchUtils';
 
+// Instrument registry
+export * from './instruments';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
