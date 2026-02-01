@@ -5,6 +5,7 @@ import {
   getInstrument,
 } from 'music-engine';
 import {
+  initAudio,
   loadInstrument,
   isInstrumentLoading,
 } from 'audio-bridge';
@@ -37,6 +38,8 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
     setLoadingInstruments(prev => new Set(prev).add(instrumentId));
 
     try {
+      // Ensure audio is initialized (sets up AudioContext for instrumentLoader)
+      await initAudio();
       // Preload the instrument soundfont before adding track
       await loadInstrument(instrumentId);
     } catch (error) {

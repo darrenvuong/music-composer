@@ -255,9 +255,12 @@ export function NotationEditor() {
 
     // Play audio feedback after the update (not inside the callback)
     if (newPitchToPlay) {
-      playNote(newPitchToPlay, selectedDuration, composition.tempo ?? 120);
+      // Get selected track's instrument for audio preview
+      const selectedTrack = composition.tracks.find(t => t.id === selectedTrackId);
+      const instrumentId = selectedTrack?.instrumentId;
+      playNote(newPitchToPlay, selectedDuration, { tempo: composition.tempo ?? 120, instrumentId });
     }
-  }, [selectedElementId, composition, updateElementById, playNote, selectedDuration]);
+  }, [selectedElementId, composition, updateElementById, playNote, selectedDuration, selectedTrackId]);
 
   // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
@@ -299,7 +302,10 @@ export function NotationEditor() {
 
     // Play sound (unless rest)
     if (!isRestMode) {
-      playNote(pitch, duration, composition?.tempo ?? 120);
+      // Get selected track's instrument for audio preview
+      const selectedTrack = composition?.tracks.find(t => t.id === selectedTrackId);
+      const instrumentId = selectedTrack?.instrumentId;
+      playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId });
     }
 
     // Add to composition
@@ -307,7 +313,7 @@ export function NotationEditor() {
 
     // Clear selection when adding new notes
     setSelectedElementId(null);
-  }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition?.tempo]);
+  }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition, selectedTrackId]);
 
   // Handle piano keyboard input - similar to staff click but piano plays its own sound
   const handlePianoInput = useCallback((pitch: Pitch) => {

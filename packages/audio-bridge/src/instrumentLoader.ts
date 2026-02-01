@@ -209,8 +209,10 @@ class InstrumentLoader {
   async preloadForComposition(instrumentIds: string[]): Promise<void> {
     const uniqueIds = [...new Set(instrumentIds)];
     console.log(`[instrumentLoader] Preloading instruments: ${uniqueIds.join(', ')}`);
+    console.log(`[instrumentLoader] Already loaded: ${[...this.loaded.keys()].join(', ') || 'none'}`);
     await Promise.all(uniqueIds.map(id => this.load(id)));
-    console.log('[instrumentLoader] All instruments preloaded');
+    console.log(`[instrumentLoader] All instruments preloaded. Total loaded: ${this.loaded.size}`);
+    console.log(`[instrumentLoader] Loaded instrument IDs: ${[...this.loaded.keys()].join(', ')}`);
   }
 
   /**

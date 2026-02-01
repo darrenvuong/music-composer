@@ -73,7 +73,12 @@ export const useEditorStore = create<EditorState>((set) => ({
   setSelectedElementId: (id) => set({ selectedElementId: id }),
 
   // Track selection actions
-  setSelectedTrack: (trackId) => set({ selectedTrackId: trackId }),
+  // Reset staveIndex to 0 when changing tracks (different tracks may have different stave counts)
+  setSelectedTrack: (trackId) => set((state) => ({
+    selectedTrackId: trackId,
+    // Reset stave index when switching to a different track
+    selectedStaveIndex: trackId !== state.selectedTrackId ? 0 : state.selectedStaveIndex,
+  })),
 
   setSelectedStave: (staveIndex) => set({ selectedStaveIndex: staveIndex }),
 

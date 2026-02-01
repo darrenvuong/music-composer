@@ -1,5 +1,5 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin, StaveConnector } from 'vexflow';
+import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin, StaveConnector, Beam } from 'vexflow';
 import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent, Track, ClefType } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
@@ -66,8 +66,9 @@ export function ScoreView({
     // Calculate total stave count across all tracks
     const trackStaveInfo = getTrackStaveInfo(composition.tracks);
 
-    // Get measures from first track for row grouping (all tracks share same measure count)
-    const measures = getTrackMeasures(composition.tracks[0]);
+    // Get maximum measure count across all tracks for row grouping
+    // Different tracks may have different measure counts during editing
+    const measures = getMaxMeasuresAcrossTracks(composition.tracks);
 
     // Group measures into rows based on available width
     const rows = groupMeasuresIntoRows(measures, width);
@@ -356,6 +357,24 @@ function getTrackMeasures(track: Track): { elements: MeasureElement[] }[] {
 }
 
 /**
+ * Get the track with the maximum measure count for row grouping.
+ * During multi-track editing, different tracks may have different measure counts.
+ * We need to use the maximum to ensure all notes are rendered.
+ */
+function getMaxMeasuresAcrossTracks(tracks: Track[]): { elements: MeasureElement[] }[] {
+  let maxMeasures: { elements: MeasureElement[] }[] = [];
+
+  for (const track of tracks) {
+    const trackMeasures = getTrackMeasures(track);
+    if (trackMeasures.length > maxMeasures.length) {
+      maxMeasures = trackMeasures;
+    }
+  }
+
+  return maxMeasures;
+}
+
+/**
  * Get measures for a specific stave index (for multi-stave instruments like piano).
  */
 function getStaveMeasures(track: Track, staveIndex: number): { elements: MeasureElement[] }[] | undefined {
@@ -367,29 +386,6 @@ function getStaveMeasures(track: Track, staveIndex: number): { elements: Measure
 }
 
 // --- General Helper Functions ---
-
-/**
- * Count the actual number of notes in a measure, including notes inside tuplets.
- * This is used for proper width calculation.
- */
-function countActualNotes(elements: MeasureElement[]): number {
-  let count = 0;
-  for (const el of elements) {
-    if (el.type === 'tuplet') {
-      // Tuplets contain multiple notes
-      const tuplet = el as Tuplet;
-      count += tuplet.elements.length;
-    } else {
-      // Regular note, rest, or chord
-      count += 1;
-      // Add extra width for notes with grace notes
-      if (el.type === 'note' && 'graceNotes' in el && el.graceNotes && el.graceNotes.length > 0) {
-        count += el.graceNotes.length * 0.5; // Grace notes need some extra width
-      }
-    }
-  }
-  return Math.ceil(count);
-}
 
 /** Row info with measure indices and stretched widths */
 interface RowInfo {
@@ -409,17 +405,17 @@ function groupMeasuresIntoRows(
   const numMeasures = Math.max(1, measures.length);
   const usableWidth = availableWidth - LAYOUT.MARGIN * 2;
 
-  // First pass: pack measures greedily
+  // Fixed 4-measures-per-row layout (professional engraving style)
   for (let i = 0; i < numMeasures; i++) {
     const isFirstInRow = currentRow.length === 0;
-    const noteCount = measures[i] ? countActualNotes(measures[i].elements) : 0;
-    const measureWidth = calculateMeasureWidth(noteCount, isFirstInRow);
+    const elements = measures[i]?.elements ?? [];
+    const measureWidth = calculateMeasureWidth(elements, isFirstInRow, availableWidth);
 
     if (currentRowWidth + measureWidth > availableWidth - LAYOUT.MARGIN && currentRow.length > 0) {
       // Finalize current row with justified widths
       rows.push(justifyRow(currentRow, currentRowWidths, usableWidth));
       currentRow = [i];
-      const firstWidth = calculateMeasureWidth(noteCount, true);
+      const firstWidth = calculateMeasureWidth(elements, true, availableWidth);
       currentRowWidths = [firstWidth];
       currentRowWidth = LAYOUT.MARGIN + firstWidth;
     } else {
@@ -708,9 +704,36 @@ function renderMeasureNotes(
 
   Accidental.applyAccidentals([voice], keySignatureToVexFlow(keySignature.fifths));
 
-  const formattingWidth = staveWidth - (isFirstInRow ? LAYOUT.CLEF_WIDTH : 30);
+  // Reserve space for: clef/gap on left, barline padding on right
+  // The right padding (20px) prevents notes from overflowing past the barline
+  const leftPadding = isFirstInRow ? LAYOUT.CLEF_WIDTH : 30;
+  const rightPadding = 20;
+  const formattingWidth = staveWidth - leftPadding - rightPadding;
   new Formatter().joinVoices([voice]).format([voice], formattingWidth);
   voice.draw(context, stave);
+
+  // Generate and draw beams for eighth notes and shorter
+  // Filter to only beamable notes (not rests, not whole/half/quarter notes)
+  const beamableNotes = staveNotes.filter(note => {
+    const duration = note.getDuration();
+    // Beamable durations: 8, 16, 32, 64 (and their dotted variants like 8d, 16d)
+    // Not beamable: w (whole), h (half), q (quarter), and rests (wr, hr, qr, 8r, etc.)
+    return /^(8|16|32|64)d?$/.test(duration);
+  });
+
+  if (beamableNotes.length > 1) {
+    try {
+      const beams = Beam.generateBeams(beamableNotes, {
+        beamRests: false,
+        maintainStemDirections: true,
+      });
+      for (const beam of beams) {
+        beam.setContext(context).draw();
+      }
+    } catch {
+      // Beaming can fail for edge cases (e.g., single note) - silently continue
+    }
+  }
 
   // Draw tuplet brackets after voice is drawn
   for (const vfTuplet of vfTuplets) {

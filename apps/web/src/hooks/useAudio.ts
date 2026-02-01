@@ -20,13 +20,18 @@ interface PlaybackOptions {
   timeSignature?: { numerator: number; denominator: number };
 }
 
+interface PlayNoteOptions {
+  tempo?: number;
+  instrumentId?: string;
+}
+
 interface UseAudioReturn {
   isPlaying: boolean;
   isPaused: boolean;
   /** Set of currently playing element IDs (supports simultaneous notes) */
   playingElementIds: Set<string>;
   ensureAudioReady: () => Promise<boolean>;
-  playNote: (pitch: Pitch, duration: Duration, tempo?: number) => void;
+  playNote: (pitch: Pitch, duration: Duration, options?: PlayNoteOptions | number) => void;
   playComposition: (notes: ScheduledNote[], options?: PlaybackOptions) => Promise<void>;
   pausePlayback: () => void;
   resumePlayback: () => Promise<void>;
@@ -78,11 +83,45 @@ export function useAudio(): UseAudioReturn {
     }
   }, []);
 
-  const playNote = useCallback((pitch: Pitch, duration: Duration, tempo: number = 120) => {
+  const playNote = useCallback((pitch: Pitch, duration: Duration, options?: PlayNoteOptions | number) => {
+    // Support legacy signature: playNote(pitch, duration, tempo)
+    const opts: PlayNoteOptions = typeof options === 'number'
+      ? { tempo: options }
+      : options ?? {};
+    const { tempo = 120, instrumentId } = opts;
+
     ensureAudioReady().then(ready => {
-      if (ready) {
-        audioPlayNote(pitch, duration, { tempo });
+      if (!ready) return;
+
+      // If instrumentId is specified and the instrument is loaded, use it
+      if (instrumentId) {
+        const loadedInstrument = instrumentLoader.getLoaded(instrumentId);
+        if (loadedInstrument) {
+          // Convert pitch to MIDI note number
+          const noteOffsets: Record<string, number> = {
+            'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11
+          };
+          const offset = noteOffsets[pitch.step] ?? 0;
+          const alter = pitch.alter ?? 0;
+          const midi = 12 * (pitch.octave + 1) + offset + alter;
+
+          // Calculate duration in seconds
+          const quarterNoteSecs = 60 / tempo;
+          const wholeNoteSecs = quarterNoteSecs * 4;
+          const durationSecs = (duration.numerator / duration.denominator) * wholeNoteSecs;
+
+          loadedInstrument.play({
+            note: midi,
+            velocity: 80,
+            duration: durationSecs,
+          });
+          return;
+        }
+        // If instrument not loaded, fall back to default
       }
+
+      // Default: use the piano instrument
+      audioPlayNote(pitch, duration, { tempo });
     });
   }, [ensureAudioReady]);
 
@@ -111,6 +150,9 @@ export function useAudio(): UseAudioReturn {
       if (!note.trackId) return true;
       return activeTrackIds.has(note.trackId);
     });
+
+    // Debug: Log track volumes
+    console.log('[useAudio] Track volumes:', Object.fromEntries(trackVolumes));
 
     // Apply track volume to each note's velocity
     const adjustedNotes = filteredNotes.map(note => {
@@ -141,6 +183,15 @@ export function useAudio(): UseAudioReturn {
     for (const track of activeTracks) {
       trackInstruments[track.id] = track.instrumentId ?? 'piano';
     }
+
+    // Debug: Log multi-track playback info
+    console.log('[useAudio] Multi-track playback:', {
+      activeTracks: activeTracks.map(t => ({ id: t.id.slice(-8), name: t.name, instrumentId: t.instrumentId })),
+      trackInstruments,
+      notesWithTrackIds: adjustedNotes.filter(n => n.trackId).length,
+      notesWithoutTrackIds: adjustedNotes.filter(n => !n.trackId).length,
+      uniqueTrackIds: [...new Set(adjustedNotes.map(n => n.trackId).filter(Boolean))],
+    });
 
     setIsPlaying(true);
     setIsPaused(false);
