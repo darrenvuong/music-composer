@@ -18,8 +18,11 @@ import type {
   Dynamic,
   ArticulationType,
   GraceNote,
+  Stave,
+  ClefType,
 } from 'types';
 import { QUARTER_NOTE } from './duration';
+import { getInstrument } from './instruments';
 
 // Simple ID generator (UUID would be better in production, but this is fine for now)
 let idCounter = 0;
@@ -141,11 +144,32 @@ export function createPart(voices: Voice[] = [], name?: string): Part {
   };
 }
 
+/**
+ * Create a stave with the specified clef and an empty voice.
+ * Staves are used in the new multi-track structure for instruments
+ * that may have multiple staves (e.g., piano with treble + bass).
+ */
+export function createStave(clef: ClefType): Stave {
+  return {
+    id: generateId('stave'),
+    clef,
+    voices: [createVoice()],
+  };
+}
+
+/**
+ * Create a track for an instrument.
+ *
+ * Uses the instrument registry to determine default clefs and create
+ * appropriate staves. Falls back to a single treble clef stave if
+ * the instrument is not found.
+ */
 export function createTrack(
   instrumentId: string,
   name?: string,
   options?: {
     parts?: Part[];
+    staves?: Stave[];
     transposition?: number;
     volume?: number;
     pan?: number;
@@ -153,11 +177,17 @@ export function createTrack(
     solo?: boolean;
   }
 ): Track {
+  const instrument = getInstrument(instrumentId);
+  const clefs = instrument?.defaultClefs ?? ['treble'];
+
   return {
     id: generateId('track'),
-    name: name ?? instrumentId,
+    name: name ?? instrument?.name ?? instrumentId,
     instrumentId,
     transposition: options?.transposition,
+    // Create staves from instrument's default clefs unless explicitly provided
+    staves: options?.staves ?? clefs.map((clef) => createStave(clef)),
+    // Legacy parts structure, kept for backward compatibility
     parts: options?.parts ?? [createPart()],
     volume: options?.volume ?? 1,
     pan: options?.pan ?? 0,
@@ -188,6 +218,39 @@ export function createComposition(
     tracks: options?.tracks ?? [createTrack('piano', 'Piano')],
     createdAt: now,
     updatedAt: now,
+  };
+}
+
+/**
+ * Migrate a legacy track (parts-based) to the new stave structure.
+ *
+ * If the track already has staves, returns it unchanged.
+ * Otherwise, converts each part to a stave with default treble clef.
+ *
+ * Use this to upgrade compositions created before the staves structure
+ * was introduced.
+ */
+export function migrateTrackToStaveStructure(track: Track): Track {
+  // If already has staves, return as-is
+  if (track.staves && track.staves.length > 0) {
+    return track;
+  }
+
+  // Convert parts -> staves
+  const staves: Stave[] = track.parts.map((part) => ({
+    id: generateId('stave'),
+    clef: 'treble' as ClefType, // Default, can be updated based on instrument
+    voices: part.voices,
+  }));
+
+  return {
+    ...track,
+    instrumentId: track.instrumentId || 'piano',
+    staves: staves.length > 0 ? staves : [createStave('treble')],
+    volume: track.volume ?? 1,
+    pan: track.pan ?? 0,
+    muted: track.muted ?? false,
+    solo: track.solo ?? false,
   };
 }
 

@@ -247,9 +247,12 @@ describe('Factory Functions', () => {
       const track = createTrack('piano');
 
       expect(track.id).toMatch(/^track-/);
-      expect(track.name).toBe('piano'); // Name defaults to instrumentId
+      expect(track.name).toBe('Piano'); // Name defaults to instrument display name
       expect(track.instrumentId).toBe('piano');
       expect(track.parts).toHaveLength(1);
+      expect(track.staves).toHaveLength(2); // Piano has treble + bass staves
+      expect(track.staves?.[0].clef).toBe('treble');
+      expect(track.staves?.[1].clef).toBe('bass');
       expect(track.volume).toBe(1);
       expect(track.pan).toBe(0);
       expect(track.muted).toBe(false);
