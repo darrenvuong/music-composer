@@ -83,11 +83,12 @@ describe('toComposition chord grouping', () => {
     const parsed: ParsedMIDI = {
       ppq: 480,
       notes,
-      tracks: [],
-      tempos: [{ bpm: 120, ticks: 0 }],
+      tempos: [{ bpm: 120, ticks: 0, microsecondsPerBeat: 500000 }],
       timeSignatures: [{ numerator: 4, denominator: 4, ticks: 0 }],
       pedalEvents: [],
       volumeEvents: [],
+      trackCount: 1,
+      trackNames: ['Track 1'],
     };
 
     return {
@@ -126,6 +127,7 @@ describe('toComposition chord grouping', () => {
       ticks,
       duration: durationTicks / 480,
       durationTicks,
+      trackIndex: 0,
     };
   }
 
@@ -139,7 +141,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // First element should be the chord (rest may follow to fill measure)
     expect(measure.elements[0].type).toBe('chord');
 
@@ -158,7 +160,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // First element should be the chord (rest may follow to fill measure)
     expect(measure.elements[0].type).toBe('chord');
   });
@@ -176,7 +178,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should be 3 separate elements: chord(n1,n2), note(n3), note(n4)
     expect(measure.elements.length).toBeGreaterThanOrEqual(2);
 
@@ -197,7 +199,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should have at least 2 notes (plus potentially a rest to fill the measure)
     expect(measure.elements.filter(e => e.type === 'note')).toHaveLength(2);
     expect(measure.elements[0].type).toBe('note');
@@ -208,7 +210,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult([]);
     const composition = toComposition(result);
 
-    expect(composition.tracks[0].parts[0].voices[0].measures).toHaveLength(1);
+    expect(composition.tracks[0].staves![0].voices[0].measures).toHaveLength(1);
   });
 
   it('uses longest duration from chord notes', () => {
@@ -220,7 +222,7 @@ describe('toComposition chord grouping', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     const chord = measure.elements[0] as { duration: { numerator: number; denominator: number } };
     // Should use half note duration
     expect(chord.duration).toEqual({ numerator: 1, denominator: 2 });
@@ -235,11 +237,12 @@ describe('toComposition rest generation', () => {
     const parsed: ParsedMIDI = {
       ppq: 480,
       notes,
-      tracks: [],
-      tempos: [{ bpm: 120, ticks: 0 }],
+      tempos: [{ bpm: 120, ticks: 0, microsecondsPerBeat: 500000 }],
       timeSignatures: [{ numerator: 4, denominator: 4, ticks: 0 }],
       pedalEvents: [],
       volumeEvents: [],
+      trackCount: 1,
+      trackNames: ['Track 1'],
     };
 
     return {
@@ -278,6 +281,7 @@ describe('toComposition rest generation', () => {
       ticks,
       duration: durationTicks / 480,
       durationTicks,
+      trackIndex: 0,
     };
   }
 
@@ -290,7 +294,7 @@ describe('toComposition rest generation', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should have: rest (beat 1) + note (beat 2)
     expect(measure.elements.length).toBeGreaterThanOrEqual(2);
     expect(measure.elements[0].type).toBe('rest');
@@ -307,7 +311,7 @@ describe('toComposition rest generation', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should have: note + rest + note + rest (rest at end to fill measure)
     expect(measure.elements[0].type).toBe('note');
     expect(measure.elements[1].type).toBe('rest');
@@ -325,7 +329,7 @@ describe('toComposition rest generation', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should have: note + rest (for remaining 3 beats)
     expect(measure.elements.length).toBe(2);
     expect(measure.elements[0].type).toBe('note');
@@ -341,7 +345,7 @@ describe('toComposition rest generation', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measures = composition.tracks[0].parts[0].voices[0].measures;
+    const measures = composition.tracks[0].staves![0].voices[0].measures;
     // Should have at least 2 measures
     expect(measures.length).toBeGreaterThanOrEqual(1);
 
@@ -361,7 +365,7 @@ describe('toComposition rest generation', () => {
     const result = createResult(notes);
     const composition = toComposition(result);
 
-    const measure = composition.tracks[0].parts[0].voices[0].measures[0];
+    const measure = composition.tracks[0].staves![0].voices[0].measures[0];
     // Should have exactly 4 notes, no rests
     expect(measure.elements).toHaveLength(4);
     measure.elements.forEach(el => {

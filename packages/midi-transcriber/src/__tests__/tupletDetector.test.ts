@@ -23,6 +23,7 @@ function createNote(
     ticks: startTicks,
     duration: durationTicks / PPQ,
     durationTicks,
+    trackIndex: 0,
   };
 }
 

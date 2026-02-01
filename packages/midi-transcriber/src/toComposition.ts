@@ -421,7 +421,7 @@ function buildMeasuresFromNotes(
   notes: MIDINote[],
   allNotes: MIDINote[],
   ppq: number,
-  timeSignature: { numerator: number; denominator: number },
+  _timeSignature: { numerator: number; denominator: number },
   tieStarts: Set<string>,
   tieEnds: Set<string>,
   dynamicsMap: Map<string, Dynamic>,
@@ -526,7 +526,7 @@ function buildMeasuresFromNotes(
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
   const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
-  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount, trackNames } = parsed;
+  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount: _trackCount, trackNames } = parsed;
 
   // Convert MIDI tempo events to core TempoEvent format
   // Skip the first tempo (used as base tempo) and include all changes

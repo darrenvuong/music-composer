@@ -15,6 +15,7 @@ function createScaleNotes(midiNumbers: number[], durationTicks = 480): MIDINote[
     duration: durationTicks / 480 * 0.5,
     durationTicks,
     velocity: 0.8,
+    trackIndex: 0,
   }));
 }
 
@@ -72,13 +73,13 @@ describe('detectKeyFromNotes', () => {
       // A natural minor with emphasis on tonic A (longer duration)
       // In real music, the tonic is typically held longer or repeated more
       const notes: MIDINote[] = [
-        { id: 'n1', midi: 69, name: 'A4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8 }, // Long A (tonic)
-        { id: 'n2', midi: 71, name: 'B4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8 }, // B
-        { id: 'n3', midi: 72, name: 'C5', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8 }, // C (minor 3rd)
-        { id: 'n4', midi: 74, name: 'D5', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8 }, // D
-        { id: 'n5', midi: 76, name: 'E5', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8 }, // E (5th, also emphasized)
-        { id: 'n6', midi: 77, name: 'F5', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8 }, // F
-        { id: 'n7', midi: 79, name: 'G5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8 }, // G
+        { id: 'n1', midi: 69, name: 'A4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8, trackIndex: 0 }, // Long A (tonic)
+        { id: 'n2', midi: 71, name: 'B4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // B
+        { id: 'n3', midi: 72, name: 'C5', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // C (minor 3rd)
+        { id: 'n4', midi: 74, name: 'D5', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // D
+        { id: 'n5', midi: 76, name: 'E5', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8, trackIndex: 0 }, // E (5th, also emphasized)
+        { id: 'n6', midi: 77, name: 'F5', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // F
+        { id: 'n7', midi: 79, name: 'G5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // G
       ];
       const result = detectKeyFromNotes(notes);
 
@@ -89,13 +90,13 @@ describe('detectKeyFromNotes', () => {
     it('detects E minor from E minor scale with tonic emphasis', () => {
       // E natural minor with emphasis on tonic E
       const notes: MIDINote[] = [
-        { id: 'n1', midi: 64, name: 'E4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8 }, // Long E (tonic)
-        { id: 'n2', midi: 66, name: 'F#4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8 },
-        { id: 'n3', midi: 67, name: 'G4', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8 }, // minor 3rd
-        { id: 'n4', midi: 69, name: 'A4', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8 },
-        { id: 'n5', midi: 71, name: 'B4', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8 }, // 5th emphasized
-        { id: 'n6', midi: 72, name: 'C5', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8 },
-        { id: 'n7', midi: 74, name: 'D5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8 },
+        { id: 'n1', midi: 64, name: 'E4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8, trackIndex: 0 }, // Long E (tonic)
+        { id: 'n2', midi: 66, name: 'F#4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n3', midi: 67, name: 'G4', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // minor 3rd
+        { id: 'n4', midi: 69, name: 'A4', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n5', midi: 71, name: 'B4', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8, trackIndex: 0 }, // 5th emphasized
+        { id: 'n6', midi: 72, name: 'C5', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n7', midi: 74, name: 'D5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
       ];
       const result = detectKeyFromNotes(notes);
 
@@ -106,13 +107,13 @@ describe('detectKeyFromNotes', () => {
     it('detects D minor from D minor scale with tonic emphasis', () => {
       // D natural minor with emphasis on tonic D
       const notes: MIDINote[] = [
-        { id: 'n1', midi: 62, name: 'D4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8 }, // Long D (tonic)
-        { id: 'n2', midi: 64, name: 'E4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8 },
-        { id: 'n3', midi: 65, name: 'F4', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8 }, // minor 3rd
-        { id: 'n4', midi: 67, name: 'G4', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8 },
-        { id: 'n5', midi: 69, name: 'A4', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8 }, // 5th emphasized
-        { id: 'n6', midi: 70, name: 'Bb4', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8 },
-        { id: 'n7', midi: 72, name: 'C5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8 },
+        { id: 'n1', midi: 62, name: 'D4', time: 0, duration: 1, ticks: 0, durationTicks: 960, velocity: 0.8, trackIndex: 0 }, // Long D (tonic)
+        { id: 'n2', midi: 64, name: 'E4', time: 1, duration: 0.25, ticks: 960, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n3', midi: 65, name: 'F4', time: 1.25, duration: 0.25, ticks: 1200, durationTicks: 240, velocity: 0.8, trackIndex: 0 }, // minor 3rd
+        { id: 'n4', midi: 67, name: 'G4', time: 1.5, duration: 0.25, ticks: 1440, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n5', midi: 69, name: 'A4', time: 1.75, duration: 0.5, ticks: 1680, durationTicks: 480, velocity: 0.8, trackIndex: 0 }, // 5th emphasized
+        { id: 'n6', midi: 70, name: 'Bb4', time: 2.25, duration: 0.25, ticks: 2160, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
+        { id: 'n7', midi: 72, name: 'C5', time: 2.5, duration: 0.25, ticks: 2400, durationTicks: 240, velocity: 0.8, trackIndex: 0 },
       ];
       const result = detectKeyFromNotes(notes);
 
@@ -166,7 +167,7 @@ describe('detectKeyFromNotes', () => {
     it('favors key of longer held tonic', () => {
       // F major scale with a very long held F
       const notes: MIDINote[] = [
-        { id: 'n0', midi: 65, name: 'F4', time: 0, duration: 2, ticks: 0, durationTicks: 1920, velocity: 0.8 }, // Long F
+        { id: 'n0', midi: 65, name: 'F4', time: 0, duration: 2, ticks: 0, durationTicks: 1920, velocity: 0.8, trackIndex: 0 }, // Long F
         ...createScaleNotes([67, 69, 70, 72, 74, 76], 240), // Rest of F major scale
       ];
       const result = detectKeyFromNotes(notes);

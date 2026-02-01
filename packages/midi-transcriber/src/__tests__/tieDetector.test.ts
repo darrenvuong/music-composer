@@ -21,6 +21,7 @@ function createNote(
     ticks: startTicks,
     duration: durationTicks / 480,
     durationTicks,
+    trackIndex: 0,
   };
 }
 

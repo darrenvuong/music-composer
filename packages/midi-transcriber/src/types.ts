@@ -22,6 +22,10 @@ export interface MIDINote {
   durationTicks: number;
   /** Velocity (0.0-1.0 normalized) */
   velocity: number;
+  /** Index of the MIDI track this note came from */
+  trackIndex: number;
+  /** Name of the MIDI track (if available) */
+  trackName?: string;
 }
 
 /**
@@ -104,12 +108,16 @@ export interface ParsedMIDI {
   timeSignatures: TimeSignatureEvent[];
   /** Key signature (if present in meta events) */
   keySignature?: KeySignature;
-  /** All notes from all tracks */
+  /** All notes from all tracks (with trackIndex preserved) */
   notes: MIDINote[];
   /** Pedal events (CC64 sustain, CC66 sostenuto, CC67 soft) */
   pedalEvents: MIDIPedalEvent[];
   /** Volume and expression events (CC7, CC11) */
   volumeEvents: MIDIVolumeEvent[];
+  /** Number of tracks in the MIDI file that contain notes */
+  trackCount: number;
+  /** Track names from MIDI file (if available) */
+  trackNames: string[];
 }
 
 /**

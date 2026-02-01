@@ -12,6 +12,10 @@ describe('extractMeta', () => {
       tempos: [],
       timeSignatures: [],
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -30,6 +34,10 @@ describe('extractMeta', () => {
       ],
       timeSignatures: [],
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -45,6 +53,10 @@ describe('extractMeta', () => {
         { ticks: 0, numerator: 3, denominator: 4 },
       ],
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -65,6 +77,10 @@ describe('extractMeta', () => {
         confidence: 1.0,
       },
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -85,6 +101,10 @@ describe('extractMeta', () => {
       ],
       timeSignatures: [],
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -101,6 +121,10 @@ describe('extractMeta', () => {
         { ticks: 1920, numerator: 3, denominator: 4 },
       ],
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);
@@ -125,6 +149,10 @@ describe('extractMeta', () => {
         confidence: 1.0,
       },
       notes: [],
+      pedalEvents: [],
+      volumeEvents: [],
+      trackCount: 0,
+      trackNames: [],
     };
 
     const result = extractMeta(parsedMidi);

@@ -19,6 +19,7 @@ function createNotes(velocities: number[], times?: number[]): MIDINote[] {
     ticks: (times?.[i] ?? i * 0.5) * 480,
     duration: 0.5,
     durationTicks: 240,
+    trackIndex: 0,
   }));
 }
 

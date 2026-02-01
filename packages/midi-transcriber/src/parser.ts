@@ -45,11 +45,19 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     };
   }
 
-  // Extract all notes from all tracks
+  // Extract all notes from all tracks, preserving track information
   const notes: MIDINote[] = [];
+  const trackNames: string[] = [];
+  const tracksWithNotes = new Set<number>();
   let noteIndex = 0;
-  for (const track of midi.tracks) {
+
+  for (let trackIndex = 0; trackIndex < midi.tracks.length; trackIndex++) {
+    const track = midi.tracks[trackIndex];
+    const trackName = track.name || `Track ${trackIndex + 1}`;
+    trackNames.push(trackName);
+
     for (const note of track.notes) {
+      tracksWithNotes.add(trackIndex);
       notes.push({
         id: `note_${noteIndex++}`,
         midi: note.midi,
@@ -59,6 +67,8 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
         duration: note.duration,
         durationTicks: note.durationTicks,
         velocity: note.velocity, // Keep normalized velocity (0-1)
+        trackIndex,
+        trackName,
       });
     }
   }
@@ -128,6 +138,8 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     notes,
     pedalEvents,
     volumeEvents,
+    trackCount: tracksWithNotes.size,
+    trackNames,
   };
 }
 
