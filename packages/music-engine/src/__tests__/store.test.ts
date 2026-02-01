@@ -108,7 +108,7 @@ describe('Composition Store', () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
       const part = createPart([voice]);
-      const track = createTrack('Piano', [part]);
+      const track = createTrack('piano', 'Piano', { parts: [part] });
 
       comp = createComposition('Test', { tracks: [track] });
       trackId = track.id;
@@ -186,7 +186,7 @@ describe('Composition Store', () => {
 
       const tracksBefore = getState().composition?.tracks;
 
-      getState().addTrack(createTrack('Violin'));
+      getState().addTrack(createTrack('violin', 'Violin'));
 
       const tracksAfter = getState().composition?.tracks;
 
@@ -199,8 +199,8 @@ describe('Composition Store', () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
       const part = createPart([voice]);
-      const track1 = createTrack('Piano', [part]);
-      const track2 = createTrack('Violin');
+      const track1 = createTrack('piano', 'Piano', { parts: [part] });
+      const track2 = createTrack('violin', 'Violin');
 
       const comp = createComposition('Test', { tracks: [track1, track2] });
 
@@ -318,15 +318,15 @@ describe('Composition Store', () => {
 
       expect(getState().composition?.tracks).toHaveLength(1);
 
-      getState().addTrack(createTrack('Violin'));
+      getState().addTrack(createTrack('violin', 'Violin'));
 
       expect(getState().composition?.tracks).toHaveLength(2);
       expect(getState().composition?.tracks[1].name).toBe('Violin');
     });
 
     it('removes track from composition', () => {
-      const track1 = createTrack('Piano');
-      const track2 = createTrack('Violin');
+      const track1 = createTrack('piano', 'Piano');
+      const track2 = createTrack('violin', 'Violin');
       const comp = createComposition('Test', { tracks: [track1, track2] });
 
       getState().setComposition(comp);
@@ -340,7 +340,7 @@ describe('Composition Store', () => {
       const measure1 = createMeasure(1, [createNote(pitch('C', 4))]);
       const voice = createVoice([measure1]);
       const part = createPart([voice]);
-      const track = createTrack('Piano', [part]);
+      const track = createTrack('piano', 'Piano', { parts: [part] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);
@@ -359,7 +359,7 @@ describe('Composition Store', () => {
       const measure2 = createMeasure(2);
       const voice = createVoice([measure1, measure2]);
       const part = createPart([voice]);
-      const track = createTrack('Piano', [part]);
+      const track = createTrack('piano', 'Piano', { parts: [part] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);
@@ -402,7 +402,7 @@ describe('Composition Store', () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
       const part = createPart([voice]);
-      const track = createTrack('Piano', [part]);
+      const track = createTrack('piano', 'Piano', { parts: [part] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);

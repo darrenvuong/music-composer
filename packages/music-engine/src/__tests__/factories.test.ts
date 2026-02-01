@@ -243,34 +243,52 @@ describe('Factory Functions', () => {
   });
 
   describe('createTrack', () => {
-    it('creates track with name and default part', () => {
-      const track = createTrack('Piano');
+    it('creates track with instrument ID and default part', () => {
+      const track = createTrack('piano');
 
       expect(track.id).toMatch(/^track-/);
-      expect(track.name).toBe('Piano');
+      expect(track.name).toBe('piano'); // Name defaults to instrumentId
+      expect(track.instrumentId).toBe('piano');
       expect(track.parts).toHaveLength(1);
-      expect(track.instrumentId).toBeUndefined();
+      expect(track.volume).toBe(1);
+      expect(track.pan).toBe(0);
+      expect(track.muted).toBe(false);
+      expect(track.solo).toBe(false);
     });
 
-    it('creates track with instrument ID', () => {
-      const track = createTrack('Violin', undefined, { instrumentId: 'violin-1' });
+    it('creates track with custom name', () => {
+      const track = createTrack('violin', 'First Violin');
 
-      expect(track.instrumentId).toBe('violin-1');
+      expect(track.instrumentId).toBe('violin');
+      expect(track.name).toBe('First Violin');
     });
 
     it('creates track with transposition', () => {
-      const track = createTrack('Bb Clarinet', undefined, { transposition: -2 });
+      const track = createTrack('clarinet-bb', 'Bb Clarinet', { transposition: -2 });
 
       expect(track.transposition).toBe(-2);
     });
 
     it('creates track with custom parts', () => {
-      const track = createTrack('Piano', [
-        createPart([], 'Right Hand'),
-        createPart([], 'Left Hand'),
-      ]);
+      const track = createTrack('piano', 'Piano', {
+        parts: [createPart([], 'Right Hand'), createPart([], 'Left Hand')],
+      });
 
       expect(track.parts).toHaveLength(2);
+    });
+
+    it('creates track with playback controls', () => {
+      const track = createTrack('guitar', 'Guitar', {
+        volume: 0.8,
+        pan: -0.5,
+        muted: true,
+        solo: false,
+      });
+
+      expect(track.volume).toBe(0.8);
+      expect(track.pan).toBe(-0.5);
+      expect(track.muted).toBe(true);
+      expect(track.solo).toBe(false);
     });
   });
 
@@ -308,10 +326,10 @@ describe('Factory Functions', () => {
     it('creates composition with custom tracks', () => {
       const comp = createComposition('Orchestra', {
         tracks: [
-          createTrack('Violin I'),
-          createTrack('Violin II'),
-          createTrack('Viola'),
-          createTrack('Cello'),
+          createTrack('violin', 'Violin I'),
+          createTrack('violin', 'Violin II'),
+          createTrack('viola', 'Viola'),
+          createTrack('cello', 'Cello'),
         ],
       });
 

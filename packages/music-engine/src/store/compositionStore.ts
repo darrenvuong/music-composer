@@ -12,6 +12,7 @@ import type {
 } from 'types';
 import { storage } from './storage';
 import { addElementToMeasure, removeElementFromMeasure, updateElementInMeasure } from './updateHelpers';
+import { createTrack } from '../factories';
 
 export interface CompositionState {
   // State
@@ -56,6 +57,20 @@ export interface CompositionState {
   // Track actions
   addTrack: (track: Track) => void;
   removeTrack: (trackId: string) => void;
+
+  // Multi-track actions
+  addTrackWithInstrument: (instrumentId: string, name?: string) => string;
+  reorderTracks: (trackIds: string[]) => void;
+  updateTrack: (
+    trackId: string,
+    updates: Partial<Pick<Track, 'name' | 'volume' | 'pan' | 'muted' | 'solo'>>
+  ) => void;
+
+  // Convenience playback control actions
+  setTrackVolume: (trackId: string, volume: number) => void;
+  setTrackPan: (trackId: string, pan: number) => void;
+  setTrackMuted: (trackId: string, muted: boolean) => void;
+  setTrackSolo: (trackId: string, solo: boolean) => void;
 
   // Hairpin actions
   addHairpinEvent: (hairpin: HairpinEvent) => void;
@@ -257,6 +272,111 @@ export const useCompositionStore = create<CompositionState>()(
               composition: {
                 ...state.composition,
                 tracks: state.composition.tracks.filter((t) => t.id !== trackId),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        addTrackWithInstrument: (instrumentId, name) => {
+          const track = createTrack(instrumentId, name);
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: [...state.composition.tracks, track],
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          });
+          return track.id;
+        },
+
+        reorderTracks: (trackIds) =>
+          set((state) => {
+            if (!state.composition) return state;
+            const trackMap = new Map(state.composition.tracks.map((t) => [t.id, t]));
+            const reordered = trackIds
+              .map((id) => trackMap.get(id))
+              .filter((t): t is Track => t !== undefined);
+            return {
+              composition: {
+                ...state.composition,
+                tracks: reordered,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        updateTrack: (trackId, updates) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId ? { ...track, ...updates } : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setTrackVolume: (trackId, volume) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId
+                    ? { ...track, volume: Math.max(0, Math.min(1, volume)) }
+                    : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setTrackPan: (trackId, pan) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId
+                    ? { ...track, pan: Math.max(-1, Math.min(1, pan)) }
+                    : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setTrackMuted: (trackId, muted) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId ? { ...track, muted } : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setTrackSolo: (trackId, solo) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId ? { ...track, solo } : track
+                ),
                 updatedAt: new Date().toISOString(),
               },
             };

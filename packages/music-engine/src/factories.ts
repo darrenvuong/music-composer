@@ -142,16 +142,27 @@ export function createPart(voices: Voice[] = [], name?: string): Part {
 }
 
 export function createTrack(
-  name: string,
-  parts?: Part[],
-  options?: { instrumentId?: string; transposition?: number }
+  instrumentId: string,
+  name?: string,
+  options?: {
+    parts?: Part[];
+    transposition?: number;
+    volume?: number;
+    pan?: number;
+    muted?: boolean;
+    solo?: boolean;
+  }
 ): Track {
   return {
     id: generateId('track'),
-    name,
-    instrumentId: options?.instrumentId,
+    name: name ?? instrumentId,
+    instrumentId,
     transposition: options?.transposition,
-    parts: parts ?? [createPart()],
+    parts: options?.parts ?? [createPart()],
+    volume: options?.volume ?? 1,
+    pan: options?.pan ?? 0,
+    muted: options?.muted ?? false,
+    solo: options?.solo ?? false,
   };
 }
 
@@ -174,7 +185,7 @@ export function createComposition(
     timeSignature: options?.timeSignature ?? { numerator: 4, denominator: 4 },
     keySignature: options?.keySignature ?? { fifths: 0, mode: 'major' },
     tempo: options?.tempo ?? 120,
-    tracks: options?.tracks ?? [createTrack('Piano')],
+    tracks: options?.tracks ?? [createTrack('piano', 'Piano')],
     createdAt: now,
     updatedAt: now,
   };

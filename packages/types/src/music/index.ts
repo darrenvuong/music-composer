@@ -20,6 +20,14 @@ export type {
   ExpressionEvent,
 } from './expression';
 
+// Instrument types
+export type {
+  ClefType,
+  InstrumentFamily,
+  InstrumentDefinition,
+  Stave,
+} from './instrument';
+
 // Hierarchy types
 export type { Measure, MeasureElement } from './measure';
 export type { Voice } from './voice';
