@@ -1,8 +1,9 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin } from 'vexflow';
-import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent } from 'types';
+import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent, Track, ClefType } from 'types';
 import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, calculateMeasureWidth, LAYOUT } from '../utils/vexflowRenderer';
+import { getInstrument } from 'music-engine';
 
 /** Collected note info for pedal and tie rendering */
 interface CollectedNote {
@@ -16,6 +17,8 @@ interface StaveInfo {
   topLineY: number;
   bottomLineY: number;
   lineSpacing: number;
+  clef: ClefType;      // Track's clef for pitch conversion
+  trackIndex: number;  // Which track this stave belongs to
 }
 
 interface ScoreViewProps {
@@ -51,12 +54,20 @@ export function ScoreView({
     containerRef.current.innerHTML = '';
     stavesRef.current = [];
 
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
     const { timeSignature, keySignature } = composition;
+
+    // Calculate total stave count across all tracks
+    const trackStaveInfo = getTrackStaveInfo(composition.tracks);
+    const totalStaveCount = trackStaveInfo.reduce((sum, t) => sum + t.clefs.length, 0);
+
+    // Get measures from first track for row grouping (all tracks share same measure count)
+    const measures = getTrackMeasures(composition.tracks[0]);
 
     // Group measures into rows based on available width
     const rows = groupMeasuresIntoRows(measures, width);
-    const height = rows.length * LAYOUT.STAVE_HEIGHT + 80;
+
+    // Height = rows * staves per system * stave height + padding
+    const height = rows.length * totalStaveCount * LAYOUT.STAVE_HEIGHT + 80;
 
     const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
     renderer.resize(width, height);
@@ -70,23 +81,44 @@ export function ScoreView({
     // Collect notes for pedal rendering
     const collectedNotes: CollectedNote[] = [];
 
-    // Render each row
+    // Render each row (system)
     rows.forEach((rowInfo, rowIndex) => {
-      renderRow(
-        context,
-        measures,
-        rowInfo.measureIndices,
-        rowInfo.measureWidths,
-        rowIndex,
-        timeSignature,
-        keySignature,
-        highlightedElementId,
-        selectedElementId,
-        stavesRef.current,
-        collectedNotes,
-        composition.tempo,
-        composition.tempoEvents
-      );
+      // Calculate base Y for this system
+      const systemY = rowIndex * totalStaveCount * LAYOUT.STAVE_HEIGHT + 50;
+      let currentY = systemY;
+
+      // Render each track's staves within this system
+      trackStaveInfo.forEach((trackInfo, trackIndex) => {
+        const track = composition.tracks[trackIndex];
+
+        trackInfo.clefs.forEach((clef, staveIndex) => {
+          // Get measures for this specific stave (for multi-stave instruments)
+          const staveMeasures = getStaveMeasures(track, staveIndex) ?? getTrackMeasures(track);
+
+          renderTrackRow(
+            context,
+            staveMeasures,
+            rowInfo.measureIndices,
+            rowInfo.measureWidths,
+            rowIndex,
+            currentY,
+            clef,
+            trackIndex,
+            staveIndex,
+            trackInfo.name,
+            timeSignature,
+            keySignature,
+            highlightedElementId,
+            selectedElementId,
+            stavesRef.current,
+            collectedNotes,
+            composition.tempo,
+            composition.tempoEvents
+          );
+
+          currentY += LAYOUT.STAVE_HEIGHT;
+        });
+      });
     });
 
     // Render pedal markings after all notes are drawn
@@ -107,9 +139,10 @@ export function ScoreView({
     // Store collected notes for click detection
     collectedNotesRef.current = collectedNotes;
 
-    // Empty composition - draw empty stave
+    // Empty composition - draw empty stave (using first track's clef)
+    const firstClef = trackStaveInfo[0]?.clefs[0] ?? 'treble';
     if (measures.length === 0) {
-      renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current);
+      renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current, firstClef);
     }
 
     // Report rendered note count (excluding rests and tieEnd notes, counting chord notes individually)
@@ -187,7 +220,65 @@ export function ScoreView({
   );
 }
 
-// --- Helper Functions ---
+// --- Multi-Track Helper Functions ---
+
+interface TrackStaveInfo {
+  name: string;
+  clefs: ClefType[];
+}
+
+/**
+ * Get stave information for each track (name and clefs).
+ */
+function getTrackStaveInfo(tracks: Track[]): TrackStaveInfo[] {
+  return tracks.map(track => {
+    // Get instrument to determine clefs
+    const instrument = track.instrumentId ? getInstrument(track.instrumentId) : undefined;
+
+    // Determine clefs from: staves > instrument defaults > fallback treble
+    let clefs: ClefType[];
+    if (track.staves && track.staves.length > 0) {
+      clefs = track.staves.map(s => s.clef);
+    } else if (instrument?.defaultClefs && instrument.defaultClefs.length > 0) {
+      clefs = instrument.defaultClefs;
+    } else {
+      clefs = ['treble'];
+    }
+
+    return {
+      name: track.name,
+      clefs,
+    };
+  });
+}
+
+/**
+ * Get measures from a track, supporting both legacy parts and new staves structure.
+ */
+function getTrackMeasures(track: Track): { elements: MeasureElement[] }[] {
+  // Try new staves structure first
+  if (track.staves && track.staves.length > 0) {
+    return track.staves[0]?.voices?.[0]?.measures ?? [];
+  }
+  // Fall back to legacy parts structure
+  if (track.parts && track.parts.length > 0) {
+    return track.parts[0]?.voices?.[0]?.measures ?? [];
+  }
+  return [];
+}
+
+/**
+ * Get measures for a specific stave index (for multi-stave instruments like piano).
+ */
+function getStaveMeasures(track: Track, staveIndex: number): { elements: MeasureElement[] }[] | undefined {
+  if (track.staves && track.staves[staveIndex]) {
+    return track.staves[staveIndex].voices?.[0]?.measures ?? [];
+  }
+  // For legacy structure, all staves share the same measures
+  return undefined;
+}
+
+// --- General Helper Functions ---
 
 /**
  * Count the actual number of notes in a measure, including notes inside tuplets.
@@ -288,12 +379,21 @@ function justifyRow(
   return { measureIndices, measureWidths: stretchedWidths };
 }
 
-function renderRow(
+/**
+ * Render a single track's row within a system.
+ * This handles clef-aware rendering and track name labels.
+ */
+function renderTrackRow(
   context: ReturnType<Renderer['getContext']>,
   measures: { elements: MeasureElement[] }[],
   measureIndices: number[],
   measureWidths: number[],
   rowIndex: number,
+  rowY: number,
+  clef: ClefType,
+  trackIndex: number,
+  staveIndex: number,
+  trackName: string,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
   highlightedElementId: string | null | undefined,
@@ -303,20 +403,25 @@ function renderRow(
   tempo?: number,
   tempoEvents?: TempoEvent[]
 ): void {
-  const rowY = rowIndex * LAYOUT.STAVE_HEIGHT + 50;
   let x = LAYOUT.MARGIN;
   const beatsPerMeasure = timeSignature.numerator;
 
+  // Show track name on first measure of first row, first stave only
+  const showTrackName = rowIndex === 0 && staveIndex === 0;
+
   measureIndices.forEach((measureIndex, indexInRow) => {
     const isFirstInRow = indexInRow === 0;
+    const isFirstMeasure = rowIndex === 0 && indexInRow === 0;
     const measure = measures[measureIndex];
     const staveWidth = measureWidths[indexInRow];
 
     const stave = new Stave(x, rowY, staveWidth);
 
     if (isFirstInRow) {
-      stave.addClef('treble');
-      if (rowIndex === 0) {
+      // Use the track's clef instead of hardcoded 'treble'
+      stave.addClef(clef);
+      if (isFirstMeasure && trackIndex === 0 && staveIndex === 0) {
+        // Only first track's first stave shows time/key signature
         stave.addTimeSignature(`${timeSignature.numerator}/${timeSignature.denominator}`);
         stave.addKeySignature(keySignatureToVexFlow(keySignature.fifths));
         // Add tempo marking on first measure
@@ -327,12 +432,16 @@ function renderRow(
           const duration = durationMap[timeSignature.denominator] ?? 'q';
           stave.setTempo({ duration, bpm: tempo, dots: 0 }, -30);
         }
+      } else if (isFirstMeasure) {
+        // Other tracks just show time/key signature (no tempo)
+        stave.addTimeSignature(`${timeSignature.numerator}/${timeSignature.denominator}`);
+        stave.addKeySignature(keySignatureToVexFlow(keySignature.fifths));
       }
     }
 
-    // Check for tempo change events in this measure
+    // Check for tempo change events in this measure (only on first track)
     let tempoChangeText: string | null = null;
-    if (tempoEvents && tempoEvents.length > 0) {
+    if (trackIndex === 0 && staveIndex === 0 && tempoEvents && tempoEvents.length > 0) {
       const measureStartBeat = measureIndex * beatsPerMeasure;
       const measureEndBeat = measureStartBeat + beatsPerMeasure;
 
@@ -347,7 +456,7 @@ function renderRow(
         const duration = durationMap[timeSignature.denominator] ?? 'q';
 
         if (tempoEvent.changeType === 'immediate' && tempoEvent.tempo) {
-          // New tempo value (e.g., ♩ = 120)
+          // New tempo value (e.g., q = 120)
           stave.setTempo({ duration, bpm: tempoEvent.tempo, dots: 0 }, 0);
         } else if (tempoEvent.changeType === 'ritardando') {
           tempoChangeText = 'rit.';
@@ -359,11 +468,22 @@ function renderRow(
 
     stave.setContext(context).draw();
 
-    // Store stave info for click detection
+    // Store stave info for click detection (with clef for pitch conversion)
     const topLineY = stave.getYForLine(0);
     const bottomLineY = stave.getYForLine(4);
     const lineSpacing = (bottomLineY - topLineY) / 4;
-    stavesInfo.push({ topLineY, bottomLineY, lineSpacing });
+    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackIndex });
+
+    // Draw track name at start of first system
+    if (showTrackName && isFirstInRow) {
+      context.save();
+      context.setFont('Arial', 12, 'normal');
+      // Position to the left of the clef
+      const textX = x - 5;
+      const textY = rowY + 25; // Center vertically on stave
+      context.fillText(trackName, textX, textY);
+      context.restore();
+    }
 
     // Draw tempo change text (rit., accel.) above the actual staff lines
     if (tempoChangeText) {
@@ -382,6 +502,7 @@ function renderRow(
         context,
         stave,
         measure.elements,
+        clef,  // Pass clef for note rendering
         timeSignature,
         keySignature,
         staveWidth,
@@ -417,6 +538,7 @@ function renderMeasureNotes(
   context: ReturnType<Renderer['getContext']>,
   stave: Stave,
   elements: MeasureElement[],
+  clef: ClefType,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
   staveWidth: number,
@@ -441,7 +563,7 @@ function renderMeasureNotes(
       const tupletNotes: StaveNote[] = [];
 
       for (const tupletEl of tuplet.elements) {
-        const staveNote = elementToStaveNote(tupletEl, 'treble', highlightedElementId, selectedElementId);
+        const staveNote = elementToStaveNote(tupletEl, clef, highlightedElementId, selectedElementId);
         staveNotes.push(staveNote);
         tupletNotes.push(staveNote);
         flatElements.push(tupletEl);
@@ -456,7 +578,7 @@ function renderMeasureNotes(
       vfTuplets.push(vfTuplet);
     } else {
       // Regular note/rest/chord
-      const staveNote = elementToStaveNote(el, 'treble', highlightedElementId, selectedElementId);
+      const staveNote = elementToStaveNote(el, clef, highlightedElementId, selectedElementId);
       staveNotes.push(staveNote);
       flatElements.push(el);
     }
@@ -483,10 +605,11 @@ function renderEmptyStave(
   width: number,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
-  stavesInfo: StaveInfo[]
+  stavesInfo: StaveInfo[],
+  clef: ClefType = 'treble'
 ): void {
   const stave = new Stave(LAYOUT.MARGIN, 50, width - LAYOUT.MARGIN * 2);
-  stave.addClef('treble');
+  stave.addClef(clef);
   stave.addTimeSignature(`${timeSignature.numerator}/${timeSignature.denominator}`);
   stave.addKeySignature(keySignatureToVexFlow(keySignature.fifths));
   stave.setContext(context).draw();
@@ -497,6 +620,8 @@ function renderEmptyStave(
     topLineY,
     bottomLineY,
     lineSpacing: (bottomLineY - topLineY) / 4,
+    clef,
+    trackIndex: 0,
   });
 }
 
@@ -714,5 +839,6 @@ function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | null {
   // Convert click Y to line position
   const linePosition = (clickY - stave.topLineY) / stave.lineSpacing;
 
-  return linePositionToPitch(linePosition);
+  // Use the stave's clef for pitch conversion
+  return linePositionToPitch(linePosition, stave.clef);
 }
