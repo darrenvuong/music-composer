@@ -26,6 +26,7 @@ import type {
   TimeSignatureEvent,
   VolumeEvent,
 } from 'types';
+import { createTrack } from 'music-engine';
 
 // Generate unique IDs
 let idCounter = 0;
@@ -548,6 +549,23 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
 
   // Build composition
   const now = new Date().toISOString();
+
+  // Create track using factory (creates proper staves structure for piano)
+  const track = createTrack('piano', 'Piano');
+
+  // Assign measures to the first stave's first voice (treble clef)
+  // TODO: Future enhancement - split notes by pitch range into treble/bass staves
+  if (track.staves && track.staves.length > 0) {
+    track.staves[0].voices[0].measures = measures;
+    // Initialize bass stave with empty measures matching treble
+    if (track.staves.length > 1) {
+      track.staves[1].voices[0].measures = measures.map((_, i) => createMeasure(i + 1));
+    }
+  } else {
+    // Fallback for legacy structure
+    track.parts[0].voices[0].measures = measures;
+  }
+
   return {
     schemaVersion: 1,
     id: generateId('composition'),
@@ -555,23 +573,7 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     timeSignature,
     keySignature: keySignature ?? { fifths: 0, mode: 'major' },
     tempo: meta.tempo,
-    tracks: [
-      {
-        id: generateId('track'),
-        name: 'Piano',
-        parts: [
-          {
-            id: generateId('part'),
-            voices: [
-              {
-                id: generateId('voice'),
-                measures,
-              },
-            ],
-          },
-        ],
-      },
-    ],
+    tracks: [track],
     pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
     tempoEvents: tempoEvents.length > 0 ? tempoEvents : undefined,
     timeSignatureEvents: timeSignatureEvents.length > 0 ? timeSignatureEvents : undefined,
@@ -644,6 +646,19 @@ function createEmptyComposition(
   tempo: number
 ): Composition {
   const now = new Date().toISOString();
+
+  // Create track using factory (creates proper staves structure for piano)
+  const track = createTrack('piano', 'Piano');
+
+  // Initialize staves with empty measures
+  if (track.staves && track.staves.length > 0) {
+    track.staves.forEach((stave) => {
+      stave.voices[0].measures = [createMeasure(1)];
+    });
+  } else {
+    track.parts[0].voices[0].measures = [createMeasure(1)];
+  }
+
   return {
     schemaVersion: 1,
     id: generateId('composition'),
@@ -651,23 +666,7 @@ function createEmptyComposition(
     timeSignature,
     keySignature: keySignature ?? { fifths: 0, mode: 'major' },
     tempo,
-    tracks: [
-      {
-        id: generateId('track'),
-        name: 'Piano',
-        parts: [
-          {
-            id: generateId('part'),
-            voices: [
-              {
-                id: generateId('voice'),
-                measures: [createMeasure(1)],
-              },
-            ],
-          },
-        ],
-      },
-    ],
+    tracks: [track],
     createdAt: now,
     updatedAt: now,
   };

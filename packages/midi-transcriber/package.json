@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tonejs/midi": "^2.0.28",
+    "music-engine": "workspace:*",
     "types": "workspace:*"
   },
   "devDependencies": {
