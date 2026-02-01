@@ -4,6 +4,9 @@ import type { Composition, Measure, MeasureElement } from 'types';
  * Helper to update a specific measure in the composition.
  * Encapsulates the deeply nested immutable update pattern.
  * Supports both staves (new multi-track format) and parts (legacy format).
+ *
+ * Lookup strategy: Try to find partId in staves first, then fall back to parts.
+ * This allows both new code (passing stave IDs) and legacy code (passing part IDs) to work.
  */
 export function updateMeasureInComposition(
   composition: Composition,
@@ -18,12 +21,12 @@ export function updateMeasureInComposition(
     tracks: composition.tracks.map((track) => {
       if (track.id !== trackId) return track;
 
-      // Check if using staves structure (new multi-track format)
-      // partId is actually stave ID in this case
-      if (track.staves && track.staves.length > 0) {
+      // Try staves first - check if partId matches a stave ID
+      const staveMatch = track.staves?.find((s) => s.id === partId);
+      if (staveMatch) {
         return {
           ...track,
-          staves: track.staves.map((stave) =>
+          staves: track.staves!.map((stave) =>
             stave.id === partId
               ? {
                   ...stave,
@@ -43,7 +46,7 @@ export function updateMeasureInComposition(
         };
       }
 
-      // Legacy parts structure
+      // Fall back to parts structure (legacy or explicit part ID)
       return {
         ...track,
         parts: track.parts.map((part) =>

@@ -264,14 +264,14 @@ export function useCompositionActions() {
 
       const { track, partId, voiceId } = target;
 
-      // Find the voice to get measures - handle both staves (new) and parts (legacy) structures
+      // Find the voice to get measures - try staves first, then fall back to parts
+      // This allows both new code (stave IDs) and legacy code (part IDs) to work
       let voice;
-      if (track.staves && track.staves.length > 0) {
-        // New staves structure: partId is actually stave ID
-        const stave = track.staves.find((s) => s.id === partId);
-        voice = stave?.voices.find((v) => v.id === voiceId);
+      const stave = track.staves?.find((s) => s.id === partId);
+      if (stave) {
+        voice = stave.voices.find((v) => v.id === voiceId);
       } else {
-        // Legacy parts structure
+        // Fall back to parts structure
         const part = track.parts.find((p) => p.id === partId);
         voice = part?.voices.find((v) => v.id === voiceId);
       }
@@ -581,14 +581,14 @@ export function useCompositionActions() {
 
       const { track, partId, voiceId } = target;
 
-      // Find the voice to get measures - handle both staves (new) and parts (legacy) structures
+      // Find the voice to get measures - try staves first, then fall back to parts
+      // This allows both new code (stave IDs) and legacy code (part IDs) to work
       let voice;
-      if (track.staves && track.staves.length > 0) {
-        // New staves structure: partId is actually stave ID
-        const stave = track.staves.find((s) => s.id === partId);
-        voice = stave?.voices.find((v) => v.id === voiceId);
+      const stave = track.staves?.find((s) => s.id === partId);
+      if (stave) {
+        voice = stave.voices.find((v) => v.id === voiceId);
       } else {
-        // Legacy parts structure
+        // Fall back to parts structure
         const part = track.parts.find((p) => p.id === partId);
         voice = part?.voices.find((v) => v.id === voiceId);
       }
