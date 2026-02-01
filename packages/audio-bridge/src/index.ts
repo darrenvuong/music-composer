@@ -59,6 +59,17 @@ export {
 } from './notePlayer';
 export type { ScheduledNote, PlayCompositionOptions, InstrumentType } from './notePlayer';
 
+// Instrument loader for multi-track playback
+export {
+  instrumentLoader,
+  loadInstrument,
+  getLoadedInstrument,
+  isInstrumentReady,
+  isInstrumentLoading,
+  InstrumentLoader,
+} from './instrumentLoader';
+export type { LoadedInstrument } from './instrumentLoader';
+
 // Legacy interface (will be expanded in Phase 5)
 export interface AudioPlayer {
   play(): Promise<void>;
