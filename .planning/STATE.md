@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.1 of 13 (Multi-Track Foundation)
-Plan: 2 of 7 in current phase
+Plan: 4 of 7 in current phase
 Status: In progress
-Last activity: 2026-02-01 — Completed 07.1-01-PLAN.md (Types & Instrument Registry)
+Last activity: 2026-02-01 — Completed 07.1-04-PLAN.md (Track Panel UI)
 
-Progress: [███████░░░] 76%
+Progress: [███████░░░] 78%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 38
-- Average duration: 3.5 min
-- Total execution time: 2.16 hours
+- Total plans completed: 40
+- Average duration: 3.4 min
+- Total execution time: 2.21 hours
 
 **By Phase:**
 
@@ -34,11 +34,11 @@ Progress: [███████░░░] 76%
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
 | 07-creative-input-methods | 6 | 23min | 4min |
-| 07.1-multi-track-foundation | 2 | 10min | 5min |
+| 07.1-multi-track-foundation | 4 | 13min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 07.1-01 (7min), 07.1-02 (5min), 07-06 (3min), 07-05 (3min), 07-03 (5min)
-- Trend: Phase 7.1 in progress, plans 01 and 02 complete
+- Last 5 plans: 07.1-04 (3min), 07.1-02 (5min), 07.1-01 (7min), 07-06 (3min), 07-05 (3min)
+- Trend: Phase 7.1 in progress, plans 01, 02, and 04 complete
 
 *Updated after each plan completion*
 
@@ -188,6 +188,10 @@ Recent decisions affecting current work:
 - Track-aware operations default to first track if none selected for backward compatibility
 - setEditingContext for setting all three selection values atomically
 - getEditingTarget helper supports both staves (new) and parts (legacy) structures
+- TrackPanel as left sidebar (280px) matching EditingPanel width on right
+- Handle undefined instrumentId for backward compatibility with legacy tracks
+- Panel open state adjusts main editor margin for smooth transitions
+- Instrument picker modal with family filtering and search
 
 ### Roadmap Evolution
 
@@ -223,5 +227,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-01
-Stopped at: Completed 07.1-01-PLAN.md (Types & Instrument Registry)
+Stopped at: Completed 07.1-04-PLAN.md (Track Panel UI)
 Resume file: None
