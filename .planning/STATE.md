@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.1 of 13 (Multi-Track Foundation)
-Plan: 6 of 7 in current phase
-Status: In progress
-Last activity: 2026-02-01 - Completed 07.1-06-PLAN.md (Track-Aware Editing)
+Plan: 7 of 7 in current phase
+Status: Complete
+Last activity: 2026-02-02 - Completed 07.1-07-PLAN.md (Human Verification)
 
-Progress: [████████░░] 85%
+Progress: [██████████] 100% (Phase 7.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 44
+- Total plans completed: 45
 - Average duration: 3.4 min
 - Total execution time: 2.48 hours
 
@@ -34,11 +34,11 @@ Progress: [████████░░] 85%
 | 03.2-transcription-pipeline | 6 | 36min | 6min |
 | 06-export-capabilities | 6 | 17min | 3min |
 | 07-creative-input-methods | 6 | 23min | 4min |
-| 07.1-multi-track-foundation | 6 | 28min | 5min |
+| 07.1-multi-track-foundation | 7 | 28min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 07.1-06 (4min), 07.1-05 (3min), 07.1-04 (3min), 07.1-03 (8min), 07.1-02 (5min)
-- Trend: Phase 7.1 near completion, plans 01-06 complete
+- Last 5 plans: 07.1-07 (verification), 07.1-06 (4min), 07.1-05 (3min), 07.1-04 (3min), 07.1-03 (8min)
+- Trend: Phase 7.1 complete, ready for Phase 8
 
 *Updated after each plan completion*
 
@@ -228,7 +228,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-None.
+- **Decide audio sample hosting strategy before launch** - SplendidGrandPiano CDN (danigb.github.io) is unreliable (503 errors, CORS issues). Currently using Soundfont fallback which works but is lower quality. Options: (1) Host samples locally (~50MB bundle increase, guaranteed availability), (2) Use different CDN with custom URLs, (3) Use Tone.js Sampler with self-hosted samples. Decision needed before production launch to ensure reliable high-quality piano sound.
 
 ### Completed Todos
 
@@ -241,14 +241,7 @@ None yet.
 
 ### Known Bugs (Deferred Investigation)
 
-1. **Grand Staff Barline Connectors Only Work on First Row (Web)**
-   - File: `apps/web/src/components/ScoreView.tsx`
-   - Issue: When rendering piano grand staff from MIDI import, the vertical barline connectors between treble and bass staves only appear on the first row/system. Subsequent rows show individual stave barlines but no connecting lines.
-   - Attempted: Manual canvas drawing, StaveConnector.SINGLE_RIGHT, drawing at end vs during loop
-   - Console shows connectors ARE being collected with correct X/Y positions for all rows
-   - The brace (StaveConnector.BRACE) works for all rows, but SINGLE_RIGHT only works for row 0
-   - Manual entry (non-MIDI) shows barlines correctly - issue specific to MIDI import rendering
-   - Needs: Deep dive into VexFlow StaveConnector behavior, possible VexFlow bug or context state issue
+None currently.
 
 ## Session Continuity
 
