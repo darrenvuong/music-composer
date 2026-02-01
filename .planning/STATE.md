@@ -200,6 +200,13 @@ Recent decisions affecting current work:
 - Selection indicator dot drawn next to track name in first system
 - Auto-select first track on composition load to ensure editing always has target
 - onTrackSelect callback pattern for parent notification of track change
+- Singleton InstrumentLoader pattern for global instrument cache
+- SplendidGrandPiano for piano (high quality), Soundfont for others
+- Fallback to piano if instrument fails to load
+- Track volume applied as velocity multiplier (0-1 scaled to MIDI range)
+- Solo tracks override non-soloed when any track is soloed
+- ScheduledNote.trackId for track association in multi-track playback
+- getActiveTracks(tracks) for mute/solo filtering
 
 ### Roadmap Evolution
 
