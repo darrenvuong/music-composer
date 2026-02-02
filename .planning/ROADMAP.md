@@ -289,6 +289,12 @@ Work partially completed outside GSD:
   7. Loading states and feedback are clear during async operations
   8. Core user flows (create, edit, play, export) are smooth and discoverable
   9. Web app deployed and accessible at production URL
+
+**Research Required:**
+- Competitor app UX analysis (Flat.io, MuseScore, Noteflight, Soundtrap, etc.)
+- Capture snapshots of: onboarding flows, notation input UX, toolbar layouts, mobile patterns
+- Identify best practices to adopt for launch readiness
+
 **Plans**: TBD
 
 Plans:
