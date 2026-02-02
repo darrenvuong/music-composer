@@ -3,3 +3,4 @@
  */
 export * from './LayoutEngine';
 export * from './ClickDetector';
+export * from './VexFlowRenderer';
