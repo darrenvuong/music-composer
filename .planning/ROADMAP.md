@@ -22,7 +22,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Export Capabilities** - Backend HQ audio rendering, MP3/WAV download, MIDI/PDF export
 - [x] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
 - [x] **Phase 7.1: Multi-Track Foundation** - Multiple tracks, instruments, clefs (INSERTED)
-- [ ] **Phase 7.2: Frontend Refactoring** - Modular renderer, extracted hooks, comprehensive tests (INSERTED)
+- [x] **Phase 7.2: Frontend Refactoring** - Modular renderer, extracted hooks, comprehensive tests (INSERTED)
 - [ ] **Phase 8: Web Usability & Launch Readiness** - Polish web app UX for public launch
 - [ ] **Phase 9: iOS App** - Build and deploy iOS app to App Store
 - [ ] **Phase 10: Android App** - Build and deploy Android app to Play Store
@@ -259,10 +259,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 07.2-01-PLAN.md — Add VexFlowRenderer and ClickDetector unit tests
-- [ ] 07.2-02-PLAN.md — Add usePlaybackState hook tests
-- [ ] 07.2-03-PLAN.md — Migrate vexflowRenderer.ts to rendering module, delete legacy files
-- [ ] 07.2-04-PLAN.md — Integrate usePlaybackState into NotationEditor
+- [x] 07.2-01-PLAN.md — Add VexFlowRenderer and ClickDetector unit tests
+- [x] 07.2-02-PLAN.md — Add usePlaybackState hook tests
+- [x] 07.2-03-PLAN.md — Migrate vexflowRenderer.ts to rendering module, delete legacy files
+- [x] 07.2-04-PLAN.md — Integrate usePlaybackState into NotationEditor
 
 **Details:**
 Work partially completed outside GSD:
@@ -366,7 +366,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 6. Export Capabilities | 6/6 | Complete | 2026-01-31 |
 | 7. Creative Input Methods | 6/6 | Complete | 2026-01-31 |
 | 7.1 Multi-Track Foundation | 7/7 | Complete | 2026-02-02 |
-| 7.2 Frontend Refactoring | 0/4 | Not started | - |
+| 7.2 Frontend Refactoring | 4/4 | Complete | 2026-02-02 |
 | 8. Web Usability & Launch Readiness | 0/TBD | Not started | - |
 | 9. iOS App | 0/TBD | Not started | - |
 | 10. Android App | 0/TBD | Not started | - |
