@@ -5,7 +5,7 @@ import {
   pitchToMidi,
   linePositionToPitch,
   keySignatureToVexFlow,
-} from './pitchUtils';
+} from 'music-engine';
 
 describe('pitchToVexFlowKey', () => {
   it('converts natural pitch', () => {
