@@ -30,7 +30,7 @@ import type {
   Chord,
 } from 'types';
 import { keySignatureToVexFlow } from '../utils/pitchUtils';
-import { elementToStaveNote, LAYOUT } from '../utils/vexflowRenderer';
+import { elementToStaveNote, LAYOUT } from './vexflowHelpers';
 import type { CollectedNote } from './ClickDetector';
 import type { StaveInfo } from '../types/renderer';
 

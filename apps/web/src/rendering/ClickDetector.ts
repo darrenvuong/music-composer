@@ -7,7 +7,7 @@
 import type { Pitch, NoteElement } from 'types';
 import type { ClickDetector, ClickTarget, StaveInfo } from '../types/renderer';
 import { linePositionToPitch } from '../utils/pitchUtils';
-import { LAYOUT } from '../utils/vexflowRenderer';
+import { LAYOUT } from './vexflowHelpers';
 
 /**
  * Collected note info for hit testing.

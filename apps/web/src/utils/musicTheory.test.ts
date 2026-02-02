@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTotalDuration, isMeasureFull, durationToSeconds, applyDot } from './musicTheory';
+import { getTotalDuration, isMeasureFull, durationToSeconds, applyDot } from 'music-engine';
 import type { MeasureElement, Note, Rest, Tuplet, NoteElement } from 'types';
 
 // Helper to create a note element

@@ -7,7 +7,7 @@
 import type { Composition, MeasureElement, Track, ClefType } from 'types';
 import type { LayoutEngine, LayoutConfig, ScoreLayout, RowLayout } from '../types/renderer';
 import { getInstrument } from 'music-engine';
-import { LAYOUT, calculateMeasureWidth as calculateWidth } from '../utils/vexflowRenderer';
+import { LAYOUT, calculateMeasureWidth as calculateWidth } from './vexflowHelpers';
 
 /**
  * Default layout configuration matching existing ScoreView behavior.

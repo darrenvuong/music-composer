@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, StaveConnector } from 'vexflow';
 import type { Composition, Pitch, MeasureElement, TempoEvent, Track, ClefType } from 'types';
 import { keySignatureToVexFlow } from '../utils/pitchUtils';
-import { LAYOUT } from '../utils/vexflowRenderer';
+import { LAYOUT } from '../rendering/vexflowHelpers';
 import {
   getTrackStaveInfo,
   getTrackMeasures,
