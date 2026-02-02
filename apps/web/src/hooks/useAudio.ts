@@ -14,7 +14,7 @@ import type { ScheduledNote } from 'audio-bridge';
 import type { Pitch, Duration, PedalEvent } from 'types';
 
 // Duration of the bright "attack" highlight before fading to sustain
-const ATTACK_DURATION_MS = 150;
+const ATTACK_DURATION_MS = 350;
 
 interface PlaybackOptions {
   tempo?: number;
