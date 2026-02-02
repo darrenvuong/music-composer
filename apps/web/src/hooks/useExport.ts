@@ -2,7 +2,7 @@
  * Hook for exporting compositions to various formats (MIDI, PDF, Audio).
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Composition } from 'types';
 import { compositionToMidiBlob } from 'midi-exporter';
 import { exportSheetMusicToPdf } from 'pdf-exporter';
@@ -37,6 +37,19 @@ export function useExport(): UseExportReturn {
     error: null,
     audioPreviewUrl: null,
   });
+
+  // Track URL object for proper cleanup (Pattern 4 from BUGS.md)
+  const previewUrlRef = useRef<string | null>(null);
+
+  // Cleanup URL object on unmount
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const exportMidi = useCallback(async (composition: Composition) => {
     setState(s => ({ ...s, isExporting: true, progress: 0, error: null }));
@@ -79,6 +92,12 @@ export function useExport(): UseExportReturn {
     format: 'mp3' | 'wav',
     quality: AudioQuality
   ) => {
+    // Revoke old URL before creating new preview
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
     setState(s => ({ ...s, isExporting: true, progress: 0, error: null, audioPreviewUrl: null }));
     try {
       const blob = await fetchWithProgress(
@@ -95,6 +114,7 @@ export function useExport(): UseExportReturn {
       );
 
       const previewUrl = URL.createObjectURL(blob);
+      previewUrlRef.current = previewUrl;
       setState(s => ({
         ...s,
         isExporting: false,
@@ -120,11 +140,13 @@ export function useExport(): UseExportReturn {
   }, [state.audioPreviewUrl]);
 
   const clearPreview = useCallback(() => {
-    if (state.audioPreviewUrl) {
-      URL.revokeObjectURL(state.audioPreviewUrl);
+    // Use ref for reliable URL revocation (fixes Bug #19 - stale URL reference)
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
     }
     setState(s => ({ ...s, audioPreviewUrl: null, progress: 0 }));
-  }, [state.audioPreviewUrl]);
+  }, []);
 
   return {
     ...state,
