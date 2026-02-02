@@ -23,11 +23,19 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Creative Input Methods** - Virtual keyboard, humming transcription, rhythm tapping
 - [x] **Phase 7.1: Multi-Track Foundation** - Multiple tracks, instruments, clefs (INSERTED)
 - [x] **Phase 7.2: Frontend Refactoring** - Modular renderer, extracted hooks, comprehensive tests (INSERTED)
-- [ ] **Phase 8: Web Usability & Launch Readiness** - Polish web app UX for public launch
-- [ ] **Phase 9: iOS App** - Build and deploy iOS app to App Store
-- [ ] **Phase 10: Android App** - Build and deploy Android app to Play Store
-- [ ] **Phase 11: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
-- [ ] **Phase 12: Authentication & Cloud Sync** - User accounts and cross-device synchronization
+- [x] **Phase 7.3: Code Quality Foundation** - API error handling, pitch consolidation, logging standardization (INSERTED)
+- [ ] **Phase 7.4: Bug Fixes & Stability** - Race conditions, memory leaks, async cleanup (INSERTED)
+- [ ] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
+- [ ] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
+- [ ] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
+- [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, DAW integration, track layering
+- [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
+- [ ] **Phase 12: AI Features** - AI-powered composition assistance (scope TBD)
+- [ ] **Phase 13: Web Usability & Launch Readiness** - Polish web app UX for public launch
+- [ ] **Phase 14: iOS App** - Build and deploy iOS app to App Store
+- [ ] **Phase 15: Android App** - Build and deploy Android app to Play Store
+- [ ] **Phase 16: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [ ] **Phase 17: Authentication & Cloud Sync** - User accounts and cross-device synchronization
 
 ## Phase Details
 
@@ -271,41 +279,172 @@ Work partially completed outside GSD:
 - VexFlowRenderer, LayoutEngine, ClickDetector extracted
 - Remaining: comprehensive tests, NotationEditor integration, legacy file cleanup
 
-### Phase 8: Web Usability & Launch Readiness
-**Goal**: Polish web app UX to a launchable state for public users
+### Phase 7.3: Code Quality Foundation (INSERTED)
+**Goal**: Establish code quality patterns that enable confident iteration on core features
 **Depends on**: Phase 7.2
-**Requirements**: PLAT-01
+**Why Inserted**: Before adding UX features, need solid error handling, logging, and code consolidation to support rapid iteration
 **Success Criteria** (what must be TRUE):
-
-  *Technical Foundation (Prerequisites):*
   1. API client has proper error handling (no silent failures, errors surfaced to UI)
   2. Pitch utilities consolidated in music-engine (no duplication across packages)
   3. Error logging follows consistent pattern across all packages
-
-  *User Experience:*
-  4. Web app has intuitive onboarding flow for first-time users
-  5. UI is responsive and works well on desktop and tablet browsers
-  6. Error states are handled gracefully with user-friendly messages
-  7. Loading states and feedback are clear during async operations
-  8. Core user flows (create, edit, play, export) are smooth and discoverable
-  9. Web app deployed and accessible at production URL
-
-**Research**: 08-RESEARCH.md (competitor UX analysis, standard stack, architecture patterns)
-**Plans**: 8 plans
+**Plans**: 3 plans
 
 Plans:
-- [ ] 08-01-PLAN.md — API client error handling with user-friendly messages
-- [ ] 08-02-PLAN.md — Consolidate pitch utilities into music-engine package
-- [ ] 08-03-PLAN.md — Standardize error logging across packages
-- [ ] 08-04-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
-- [ ] 08-05-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
-- [ ] 08-06-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
-- [ ] 08-07-PLAN.md — Toast notifications for export and loading states
-- [ ] 08-08-PLAN.md — Vercel deployment configuration and production deploy
+- [x] 07.3-01-PLAN.md — API client error handling with user-friendly messages
+- [x] 07.3-02-PLAN.md — Consolidate pitch utilities into music-engine package
+- [x] 07.3-03-PLAN.md — Standardize error logging across packages
 
-### Phase 9: iOS App
-**Goal**: Build and deploy iOS app to App Store
+### Phase 7.4: Bug Fixes & Stability (INSERTED)
+**Goal**: Fix critical bugs and race conditions to ensure stable foundation before UX work
+**Depends on**: Phase 7.3
+**Why Inserted**: Analysis revealed 29 UX bugs (14 high severity) that could cause crashes, memory leaks, or poor UX
+**Success Criteria** (what must be TRUE):
+  1. No race conditions in play/pause/stop - operations are properly serialized
+  2. All async operations have abort signals - no setState on unmounted components
+  3. Memory leaks fixed - keyboard listeners cleaned up, URL objects revoked
+  4. Loading states have timeouts - no infinite "loading" screens
+  5. Rapid button clicks are debounced or disabled during operations
+  6. Error boundaries catch and display component crashes gracefully
+**Plans**: 8 plans
+
+**Reference**: See .planning/phases/07.4-bug-fixes-stability/BUGS.md for detailed bug analysis
+
+Plans:
+- [ ] 07.4-01-PLAN.md — Fix race conditions and async cleanup in useAudio hook
+- [ ] 07.4-02-PLAN.md — Fix URL leaks and unmount cleanup in useExport hook
+- [ ] 07.4-03-PLAN.md — Fix animation frame buildup and add mic retry in usePitchDetection
+- [ ] 07.4-04-PLAN.md — Fix instrument loading race condition in usePlaybackState and TrackPanel
+- [ ] 07.4-05-PLAN.md — Fix keyboard listeners and playback buttons in NotationEditor
+- [ ] 07.4-06-PLAN.md — Fix keyboard handling and cleanup in PianoKeyboard
+- [ ] 07.4-07-PLAN.md — Fix outside click leak and double export in ExportDropdown
+- [ ] 07.4-08-PLAN.md — Add error boundaries with react-error-boundary
+
+### Phase 7.5: Business Logic Extraction (INSERTED)
+**Goal**: Extract music theory logic from components to enable swappable UX layer
+**Depends on**: Phase 7.4
+**Why Inserted**: Analysis showed tight coupling - 45+ lines of beat calculation in NotationEditor, pitch math duplicated in components
+**Success Criteria** (what must be TRUE):
+  1. Beat position calculation moved to music-engine (getElementBeatPosition utility)
+  2. Duration quantization moved to music-engine (msToDuration, durationToMs utilities)
+  3. Measure construction utilities created (createMeasuresFromElements)
+  4. HummingReview uses pitchUtils from music-engine (no local pitch math)
+  5. NotationEditor business logic reduced - component is thin orchestrator
+  6. Store facade created to reduce prop drilling (30+ selectors → single interface)
+**Plans**: TBD (run /gsd:plan-phase 7.5)
+
+**Reference**: See .planning/phases/07.5-business-logic-extraction/COUPLING-ANALYSIS.md for detailed analysis
+
+Plans:
+- [ ] 07.5-01: TBD during phase planning
+
+### Phase 8: Instruments & Sound Library
+**Goal**: Expand instrument selection with high-quality sounds for both frontend playback and backend rendering
+**Depends on**: Phase 7.5
+**Success Criteria** (what must be TRUE):
+  1. Frontend instrument library expanded with additional orchestral instruments (woodwinds, brass, percussion)
+  2. Backend audio rendering uses high-quality soundfonts/samples for professional output
+  3. Sound effects library available (helicopter, nature sounds, urban sounds, etc.)
+  4. Instrument browser UI allows previewing sounds before selection
+  5. Custom sound upload supported for user-provided samples
+  6. All new instruments integrate with existing multi-track playback
+**Plans**: TBD (run /gsd:plan-phase 8)
+
+Plans:
+- [ ] 08-01: TBD during phase planning
+
+### Phase 9: Quality Improvements
+**Goal**: Polish existing features for professional-grade quality and reliability
 **Depends on**: Phase 8
+**Success Criteria** (what must be TRUE):
+  1. Audio playback latency reduced to <20ms for real-time input feedback
+  2. Major bugs and broken features identified and fixed (systematic QA pass)
+  3. MIDI transcription handles complex multi-instrument files accurately
+  4. Creative inputs (humming, tapping) have improved accuracy and responsiveness
+  5. Audio exports produce studio-quality output (proper normalization, no artifacts)
+  6. Download/export flows are reliable with proper progress indication
+  7. Complex MIDI files with multiple instruments tested and working
+**Plans**: TBD (run /gsd:plan-phase 9)
+
+Plans:
+- [ ] 09-01: TBD during phase planning
+
+### Phase 10: Core Features Expansion
+**Goal**: Add professional music production features for serious composers
+**Depends on**: Phase 9
+**Success Criteria** (what must be TRUE):
+  1. Drum beat editor with pattern sequencer and preset library
+  2. Piano roll view for precise MIDI-style note editing
+  3. DAW integration - import/export project files (Ableton, Logic, FL Studio formats)
+  4. Advanced track layering with volume automation and effects
+  5. Repeatable sections (loops, verses, choruses) with arrangement view
+  6. Copy/paste patterns across tracks and compositions
+  7. Real-time collaboration groundwork (conflict-free editing)
+**Plans**: TBD (run /gsd:plan-phase 10)
+
+Plans:
+- [ ] 10-01: TBD during phase planning
+
+### Phase 11: Testing & Benchmarks
+**Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
+**Depends on**: Phase 10
+**Success Criteria** (what must be TRUE):
+  1. MIDI accuracy benchmark suite - measures transcription fidelity against reference files
+  2. DAW compatibility tests - verified import/export with major DAW software
+  3. Musical notation accuracy tests - validates rendering against engraving standards
+  4. Performance benchmarks - playback latency, render time, memory usage
+  5. Regression test suite prevents quality degradation
+  6. Automated CI pipeline runs all benchmarks on each release
+  7. Public accuracy scores published for transparency
+**Plans**: TBD (run /gsd:plan-phase 11)
+
+Plans:
+- [ ] 11-01: TBD during phase planning
+
+### Phase 12: AI Features
+**Goal**: Leverage AI to assist composers with intelligent suggestions and automation
+**Depends on**: Phase 11
+**Success Criteria** (what must be TRUE):
+  1. TBD - scope to be brainstormed
+
+**Potential Features (to be refined):**
+  - AI chord progression suggestions based on melody
+  - Auto-harmonization of single-voice melodies
+  - Style transfer (transform piece to different genre)
+  - Intelligent accompaniment generation
+  - AI-powered arrangement suggestions
+  - Voice leading assistance
+  - Melody completion/continuation
+  - Lyrics-to-melody generation
+**Plans**: TBD (run /gsd:plan-phase 12)
+
+Plans:
+- [ ] 12-01: TBD during phase planning
+
+### Phase 13: Web Usability & Launch Readiness
+**Goal**: Polish web app UX to a launchable state for public users
+**Depends on**: Phase 12
+**Requirements**: PLAT-01
+**Success Criteria** (what must be TRUE):
+  1. Web app has intuitive onboarding flow for first-time users
+  2. UI is responsive and works well on desktop and tablet browsers
+  3. Error states are handled gracefully with user-friendly messages
+  4. Loading states and feedback are clear during async operations
+  5. Core user flows (create, edit, play, export) are smooth and discoverable
+  6. Web app deployed and accessible at production URL
+
+**Research**: 08-RESEARCH.md (competitor UX analysis, standard stack, architecture patterns)
+**Plans**: 5 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
+- [ ] 13-02-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
+- [ ] 13-03-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
+- [ ] 13-04-PLAN.md — Toast notifications for export and loading states
+- [ ] 13-05-PLAN.md — Vercel deployment configuration and production deploy
+
+### Phase 14: iOS App
+**Goal**: Build and deploy iOS app to App Store
+**Depends on**: Phase 13
 **Requirements**: PLAT-02
 **Success Criteria** (what must be TRUE):
   1. iOS app builds and runs on iPhone and iPad devices without crashes
@@ -317,11 +456,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 09-01: TBD during phase planning
+- [ ] 14-01: TBD during phase planning
 
-### Phase 10: Android App
+### Phase 15: Android App
 **Goal**: Build and deploy Android app to Play Store
-**Depends on**: Phase 9
+**Depends on**: Phase 14
 **Requirements**: PLAT-03
 **Success Criteria** (what must be TRUE):
   1. Android app builds and runs on Android phones and tablets without crashes
@@ -333,11 +472,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 10-01: TBD during phase planning
+- [ ] 15-01: TBD during phase planning
 
-### Phase 11: Freemium & Tier Management
+### Phase 16: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
-**Depends on**: Phase 10
+**Depends on**: Phase 15
 **Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
 **Success Criteria** (what must be TRUE):
   1. Free tier user can create up to 3 compositions and is blocked from creating fourth
@@ -348,11 +487,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 11-01: TBD during phase planning
+- [ ] 16-01: TBD during phase planning
 
-### Phase 12: Authentication & Cloud Sync
+### Phase 17: Authentication & Cloud Sync
 **Goal**: User accounts and cross-device synchronization for compositions
-**Depends on**: Phase 11
+**Depends on**: Phase 16
 **Requirements**: ACCT-01, ACCT-02, ACCT-03
 **Success Criteria** (what must be TRUE):
   1. User can create an account with email/password or OAuth (Google, Apple)
@@ -363,12 +502,12 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 12-01: TBD during phase planning
+- [ ] 17-01: TBD during phase planning
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 8 -> 9 -> 10 -> 11 -> 12
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -383,11 +522,19 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7. Creative Input Methods | 6/6 | Complete | 2026-01-31 |
 | 7.1 Multi-Track Foundation | 7/7 | Complete | 2026-02-02 |
 | 7.2 Frontend Refactoring | 4/4 | Complete | 2026-02-02 |
-| 8. Web Usability & Launch Readiness | 0/8 | Not started | - |
-| 9. iOS App | 0/TBD | Not started | - |
-| 10. Android App | 0/TBD | Not started | - |
-| 11. Freemium & Tier Management | 0/TBD | Not started | - |
-| 12. Authentication & Cloud Sync | 0/TBD | Not started | - |
+| 7.3 Code Quality Foundation | 3/3 | Complete | 2026-02-02 |
+| 7.4 Bug Fixes & Stability | 0/8 | Not started | - |
+| 7.5 Business Logic Extraction | 0/TBD | Not started | - |
+| 8. Instruments & Sound Library | 0/TBD | Not started | - |
+| 9. Quality Improvements | 0/TBD | Not started | - |
+| 10. Core Features Expansion | 0/TBD | Not started | - |
+| 11. Testing & Benchmarks | 0/TBD | Not started | - |
+| 12. AI Features | 0/TBD | Not started | - |
+| 13. Web Usability & Launch Readiness | 0/5 | Not started | - |
+| 14. iOS App | 0/TBD | Not started | - |
+| 15. Android App | 0/TBD | Not started | - |
+| 16. Freemium & Tier Management | 0/TBD | Not started | - |
+| 17. Authentication & Cloud Sync | 0/TBD | Not started | - |
 
 ## Future Work (Backlog)
 
