@@ -113,7 +113,7 @@ export function NotationEditor() {
   const svgRef = useRef<SVGElement | null>(null);
 
   // Hooks
-  const { isPlaying, isPaused, playingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
+  const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
 
   // Undo/redo state
@@ -967,7 +967,8 @@ export function NotationEditor() {
         <ScoreView
           composition={composition}
           width={containerWidth}
-          highlightedElementIds={playingElementIds}
+          attackingElementIds={attackingElementIds}
+          sustainingElementIds={sustainingElementIds}
           selectedElementId={selectedElementId}
           selectedTrackId={selectedTrackId}
           onStaffClick={handleStaffClick}

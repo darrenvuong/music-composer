@@ -67,7 +67,8 @@ export function renderMeasureNotes(
   keySignature: { fifths: number },
   staveWidth: number,
   isFirstInRow: boolean,
-  highlightedElementIds: Set<string> | undefined,
+  attackingElementIds: Set<string> | undefined,
+  sustainingElementIds: Set<string> | undefined,
   selectedElementId: string | null | undefined
 ): { staveNotes: StaveNote[]; flatElements: NoteElement[] } {
   const voice = new Voice({
@@ -86,7 +87,7 @@ export function renderMeasureNotes(
       const tupletNotes: StaveNote[] = [];
 
       for (const tupletEl of tuplet.elements) {
-        const staveNote = elementToStaveNote(tupletEl, clef, highlightedElementIds, selectedElementId);
+        const staveNote = elementToStaveNote(tupletEl, clef, attackingElementIds, sustainingElementIds, selectedElementId);
         staveNotes.push(staveNote);
         tupletNotes.push(staveNote);
         flatElements.push(tupletEl);
@@ -99,7 +100,7 @@ export function renderMeasureNotes(
       });
       vfTuplets.push(vfTuplet);
     } else {
-      const staveNote = elementToStaveNote(el, clef, highlightedElementIds, selectedElementId);
+      const staveNote = elementToStaveNote(el, clef, attackingElementIds, sustainingElementIds, selectedElementId);
       staveNotes.push(staveNote);
       flatElements.push(el);
     }

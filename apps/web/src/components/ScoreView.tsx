@@ -37,8 +37,10 @@ interface StaveInfo {
 interface ScoreViewProps {
   composition: Composition | null;
   width: number;
-  /** Set of element IDs to highlight (supports simultaneous notes) */
-  highlightedElementIds?: Set<string>;
+  /** Set of element IDs in attack phase (bright highlight) */
+  attackingElementIds?: Set<string>;
+  /** Set of element IDs in sustain phase (faded highlight) */
+  sustainingElementIds?: Set<string>;
   selectedElementId?: string | null;
   selectedTrackId?: string | null;
   onStaffClick?: (pitch: Pitch) => void;
@@ -53,7 +55,8 @@ interface ScoreViewProps {
 export function ScoreView({
   composition,
   width,
-  highlightedElementIds,
+  attackingElementIds,
+  sustainingElementIds,
   selectedElementId,
   selectedTrackId,
   onStaffClick,
@@ -137,7 +140,8 @@ export function ScoreView({
             trackInfo.name,
             timeSignature,
             keySignature,
-            highlightedElementIds,
+            attackingElementIds,
+            sustainingElementIds,
             selectedElementId,
             selectedTrackId,
             stavesRef.current,
@@ -260,7 +264,7 @@ export function ScoreView({
         (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
       }
     }
-  }, [composition, width, highlightedElementIds, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
+  }, [composition, width, attackingElementIds, sustainingElementIds, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();
@@ -348,7 +352,8 @@ function renderTrackRow(
   trackName: string,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
-  highlightedElementIds: Set<string> | undefined,
+  attackingElementIds: Set<string> | undefined,
+  sustainingElementIds: Set<string> | undefined,
   selectedElementId: string | null | undefined,
   selectedTrackId: string | null | undefined,
   stavesInfo: StaveInfo[],
@@ -487,7 +492,8 @@ function renderTrackRow(
         keySignature,
         staveWidth,
         isFirstInRow,
-        highlightedElementIds,
+        attackingElementIds,
+        sustainingElementIds,
         selectedElementId
       );
 

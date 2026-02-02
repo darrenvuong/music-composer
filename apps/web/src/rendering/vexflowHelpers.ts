@@ -44,7 +44,8 @@ function isDottedDuration(duration: Duration): boolean {
   return duration.numerator === 3;
 }
 
-const HIGHLIGHT_COLOR = '#2196F3';  // Blue for playback highlight
+const ATTACK_COLOR = '#2196F3';     // Bright blue for note attack
+const SUSTAIN_COLOR = '#90CAF9';    // Faded blue for sustained notes
 const SELECTED_COLOR = '#ff5722';   // Orange for selection
 
 /**
@@ -97,16 +98,18 @@ function createGraceNoteGroup(
 /**
  * Convert a NoteElement to a VexFlow StaveNote.
  * Now accepts all ClefType values for proper multi-track rendering.
- * Supports multiple highlighted IDs for simultaneous note playback.
+ * Supports two-phase highlighting: bright during attack, faded during sustain.
  */
 export function elementToStaveNote(
   element: NoteElement,
   clef: ClefType = 'treble',
-  highlightedIds?: Set<string>,
+  attackingIds?: Set<string>,
+  sustainingIds?: Set<string>,
   selectedId?: string | null
 ): StaveNote {
   const duration = durationToVexFlow(element.duration);
-  const isHighlighted = element.id ? (highlightedIds?.has(element.id) ?? false) : false;
+  const isAttacking = element.id ? (attackingIds?.has(element.id) ?? false) : false;
+  const isSustaining = element.id ? (sustainingIds?.has(element.id) ?? false) : false;
   const isSelected = element.id != null && element.id === selectedId;
   const vfClef = clefToVexFlow(clef);
 
@@ -161,16 +164,23 @@ export function elementToStaveNote(
     });
   }
 
-  // Apply visual styles: selection takes precedence, then highlight
+  // Apply visual styles: selection > attack > sustain
   if (isSelected) {
     staveNote.setStyle({
       fillStyle: SELECTED_COLOR,
       strokeStyle: SELECTED_COLOR,
     });
-  } else if (isHighlighted) {
+  } else if (isAttacking) {
+    // Bright blue during initial attack phase
     staveNote.setStyle({
-      fillStyle: HIGHLIGHT_COLOR,
-      strokeStyle: HIGHLIGHT_COLOR,
+      fillStyle: ATTACK_COLOR,
+      strokeStyle: ATTACK_COLOR,
+    });
+  } else if (isSustaining) {
+    // Faded blue during sustain phase (pedal-extended notes)
+    staveNote.setStyle({
+      fillStyle: SUSTAIN_COLOR,
+      strokeStyle: SUSTAIN_COLOR,
     });
   }
 

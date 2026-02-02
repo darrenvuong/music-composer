@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import {
   initAudio,
   playNote as audioPlayNote,
@@ -12,6 +12,9 @@ import {
 import { useCompositionStore, getActiveTracks, applyTrackVolume, logger } from 'music-engine';
 import type { ScheduledNote } from 'audio-bridge';
 import type { Pitch, Duration, PedalEvent } from 'types';
+
+// Duration of the bright "attack" highlight before fading to sustain
+const ATTACK_DURATION_MS = 150;
 
 interface PlaybackOptions {
   tempo?: number;
@@ -28,8 +31,10 @@ interface PlayNoteOptions {
 interface UseAudioReturn {
   isPlaying: boolean;
   isPaused: boolean;
-  /** Set of currently playing element IDs (supports simultaneous notes) */
-  playingElementIds: Set<string>;
+  /** Set of element IDs in attack phase (bright highlight) */
+  attackingElementIds: Set<string>;
+  /** Set of element IDs in sustain phase (faded highlight) */
+  sustainingElementIds: Set<string>;
   ensureAudioReady: () => Promise<boolean>;
   playNote: (pitch: Pitch, duration: Duration, options?: PlayNoteOptions | number) => void;
   playComposition: (notes: ScheduledNote[], options?: PlaybackOptions) => Promise<void>;
@@ -47,7 +52,19 @@ interface UseAudioReturn {
 export function useAudio(): UseAudioReturn {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [playingElementIds, setPlayingElementIds] = useState<Set<string>>(new Set());
+  const [attackingElementIds, setAttackingElementIds] = useState<Set<string>>(new Set());
+  const [sustainingElementIds, setSustainingElementIds] = useState<Set<string>>(new Set());
+
+  // Track attack→sustain transition timeouts for cleanup
+  const attackTimeoutIds = useRef<Map<string, NodeJS.Timeout>>(new Map());
+
+  // Clear all attack timeouts
+  const clearAttackTimeouts = useCallback(() => {
+    for (const timeoutId of attackTimeoutIds.current.values()) {
+      clearTimeout(timeoutId);
+    }
+    attackTimeoutIds.current.clear();
+  }, []);
 
   const ensureAudioReady = useCallback(async (): Promise<boolean> => {
     if (isAudioInitialized()) return true;
@@ -187,22 +204,49 @@ export function useAudio(): UseAudioReturn {
       trackInstruments,
       onNoteStart: (noteId) => {
         if (noteId) {
-          setPlayingElementIds(prev => new Set(prev).add(noteId));
+          // Add to both attacking (bright) and sustaining (will show after attack ends)
+          setAttackingElementIds(prev => new Set(prev).add(noteId));
+          setSustainingElementIds(prev => new Set(prev).add(noteId));
+
+          // Schedule transition from attack to sustain-only after ATTACK_DURATION_MS
+          const timeoutId = setTimeout(() => {
+            setAttackingElementIds(prev => {
+              const next = new Set(prev);
+              next.delete(noteId);
+              return next;
+            });
+            attackTimeoutIds.current.delete(noteId);
+          }, ATTACK_DURATION_MS);
+          attackTimeoutIds.current.set(noteId, timeoutId);
         }
       },
       onNoteEnd: (noteId) => {
         if (noteId) {
-          setPlayingElementIds(prev => {
+          // Remove from both sets
+          setAttackingElementIds(prev => {
             const next = new Set(prev);
             next.delete(noteId);
             return next;
           });
+          setSustainingElementIds(prev => {
+            const next = new Set(prev);
+            next.delete(noteId);
+            return next;
+          });
+          // Clear any pending attack timeout
+          const timeoutId = attackTimeoutIds.current.get(noteId);
+          if (timeoutId) {
+            clearTimeout(timeoutId);
+            attackTimeoutIds.current.delete(noteId);
+          }
         }
       },
       onComplete: () => {
         setIsPlaying(false);
         setIsPaused(false);
-        setPlayingElementIds(new Set());
+        setAttackingElementIds(new Set());
+        setSustainingElementIds(new Set());
+        clearAttackTimeouts();
       },
     });
   }, [ensureAudioReady]);
@@ -225,13 +269,16 @@ export function useAudio(): UseAudioReturn {
     audioStopPlayback();
     setIsPlaying(false);
     setIsPaused(false);
-    setPlayingElementIds(new Set());
-  }, []);
+    setAttackingElementIds(new Set());
+    setSustainingElementIds(new Set());
+    clearAttackTimeouts();
+  }, [clearAttackTimeouts]);
 
   return {
     isPlaying,
     isPaused,
-    playingElementIds,
+    attackingElementIds,
+    sustainingElementIds,
     ensureAudioReady,
     playNote,
     playComposition,
