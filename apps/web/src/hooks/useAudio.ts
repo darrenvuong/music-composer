@@ -9,7 +9,7 @@ import {
   resumePlayback as audioResumePlayback,
   instrumentLoader,
 } from 'audio-bridge';
-import { useCompositionStore, getActiveTracks, applyTrackVolume } from 'music-engine';
+import { useCompositionStore, getActiveTracks, applyTrackVolume, logger } from 'music-engine';
 import type { ScheduledNote } from 'audio-bridge';
 import type { Pitch, Duration, PedalEvent } from 'types';
 
@@ -56,7 +56,8 @@ export function useAudio(): UseAudioReturn {
       await initAudio();
       return true;
     } catch (error) {
-      console.warn('Failed to initialize audio:', error);
+      logger.warn('Failed to initialize audio', { component: 'useAudio', action: 'initAudio' });
+      logger.debug('Audio init error details', { error: String(error) });
       return false;
     }
   }, []);
@@ -152,7 +153,11 @@ export function useAudio(): UseAudioReturn {
     try {
       await instrumentLoader.preloadForComposition(instrumentIds);
     } catch (error) {
-      console.warn('[useAudio] Failed to preload some instruments:', error);
+      logger.warn('Failed to preload some instruments, falling back to piano', {
+        component: 'useAudio',
+        action: 'preloadInstruments',
+        instrumentIds,
+      });
       // Continue anyway - fallback to piano will happen
     }
 

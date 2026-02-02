@@ -8,6 +8,7 @@ import { compositionToMidiBlob } from 'midi-exporter';
 import { exportSheetMusicToPdf } from 'pdf-exporter';
 import { downloadBlob, fetchWithProgress } from '../utils/download';
 import { ApiError } from '../utils/apiClient';
+import { logger } from '../utils/logger';
 
 export type ExportFormat = 'midi' | 'pdf' | 'mp3' | 'wav';
 export type AudioQuality = 'standard' | 'high' | 'studio';
@@ -45,6 +46,7 @@ export function useExport(): UseExportReturn {
       downloadBlob(blob, filename);
       setState(s => ({ ...s, isExporting: false, progress: 100 }));
     } catch (error) {
+      logger.error('MIDI export failed', error, { component: 'useExport', action: 'exportMidi' });
       const message = error instanceof ApiError
         ? error.userMessage
         : 'An unexpected error occurred.';
@@ -64,6 +66,7 @@ export function useExport(): UseExportReturn {
       downloadBlob(blob, filename);
       setState(s => ({ ...s, isExporting: false, progress: 100 }));
     } catch (error) {
+      logger.error('PDF export failed', error, { component: 'useExport', action: 'exportPdf' });
       const message = error instanceof ApiError
         ? error.userMessage
         : 'An unexpected error occurred.';
@@ -99,6 +102,7 @@ export function useExport(): UseExportReturn {
         audioPreviewUrl: previewUrl,
       }));
     } catch (error) {
+      logger.error('Audio export failed', error, { component: 'useExport', action: 'exportAudio', format, quality });
       const message = error instanceof ApiError
         ? error.userMessage
         : 'An unexpected error occurred.';
