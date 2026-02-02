@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { PitchDetector } from 'pitchy';
 import { frequencyToPitch, getCentsDeviation, PitchBuffer } from 'creative-input';
 import type { PitchDetectionResult } from 'creative-input';
@@ -104,6 +104,12 @@ export function usePitchDetection(
    */
   const analyzePitch = useCallback(() => {
     if (!analyserRef.current || !detectorRef.current) return;
+
+    // Cancel any existing animation frame before starting new one (prevents queue buildup)
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
 
     const analyser = analyserRef.current;
     const detector = detectorRef.current;
@@ -348,7 +354,9 @@ export function usePitchDetection(
   }, []);
 
   // Start analysis loop when active
-  useEffect(() => {
+  // useLayoutEffect runs synchronously after DOM mutations, before paint,
+  // ensuring the previous frame is cancelled before a new one is requested (prevents queue buildup)
+  useLayoutEffect(() => {
     if (state === 'active') {
       analyzePitch();
     }
