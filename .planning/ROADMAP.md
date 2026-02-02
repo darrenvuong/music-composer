@@ -290,15 +290,18 @@ Work partially completed outside GSD:
   8. Core user flows (create, edit, play, export) are smooth and discoverable
   9. Web app deployed and accessible at production URL
 
-**Research Required:**
-- Competitor app UX analysis (Flat.io, MuseScore, Noteflight, Soundtrap, etc.)
-- Capture snapshots of: onboarding flows, notation input UX, toolbar layouts, mobile patterns
-- Identify best practices to adopt for launch readiness
-
-**Plans**: TBD
+**Research**: 08-RESEARCH.md (competitor UX analysis, standard stack, architecture patterns)
+**Plans**: 8 plans
 
 Plans:
-- [ ] 08-01: TBD during phase planning
+- [ ] 08-01-PLAN.md — API client error handling with user-friendly messages
+- [ ] 08-02-PLAN.md — Consolidate pitch utilities into music-engine package
+- [ ] 08-03-PLAN.md — Standardize error logging across packages
+- [ ] 08-04-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
+- [ ] 08-05-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
+- [ ] 08-06-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
+- [ ] 08-07-PLAN.md — Toast notifications for export and loading states
+- [ ] 08-08-PLAN.md — Vercel deployment configuration and production deploy
 
 ### Phase 9: iOS App
 **Goal**: Build and deploy iOS app to App Store
@@ -380,7 +383,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7. Creative Input Methods | 6/6 | Complete | 2026-01-31 |
 | 7.1 Multi-Track Foundation | 7/7 | Complete | 2026-02-02 |
 | 7.2 Frontend Refactoring | 4/4 | Complete | 2026-02-02 |
-| 8. Web Usability & Launch Readiness | 0/TBD | Not started | - |
+| 8. Web Usability & Launch Readiness | 0/8 | Not started | - |
 | 9. iOS App | 0/TBD | Not started | - |
 | 10. Android App | 0/TBD | Not started | - |
 | 11. Freemium & Tier Management | 0/TBD | Not started | - |
