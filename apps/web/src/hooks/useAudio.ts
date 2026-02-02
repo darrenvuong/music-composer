@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import {
   initAudio,
   playNote as audioPlayNote,
@@ -58,6 +58,9 @@ export function useAudio(): UseAudioReturn {
   // Operation lock to prevent race conditions in play/pause/stop
   const isOperatingRef = useRef(false);
 
+  // AbortController for cancelling async operations on unmount
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   // Track attack→sustain transition timeouts for cleanup
   const attackTimeoutIds = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
@@ -68,6 +71,14 @@ export function useAudio(): UseAudioReturn {
     }
     attackTimeoutIds.current.clear();
   }, []);
+
+  // Cleanup on unmount: abort any pending operations and clear timeouts
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      clearAttackTimeouts();
+    };
+  }, [clearAttackTimeouts]);
 
   const ensureAudioReady = useCallback(async (): Promise<boolean> => {
     if (isAudioInitialized()) return true;
@@ -128,6 +139,11 @@ export function useAudio(): UseAudioReturn {
     // Operation lock prevents concurrent executions
     if (isOperatingRef.current) return;
     isOperatingRef.current = true;
+
+    // Abort any previous operation and create new AbortController
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
 
     try {
       const { tempo = 120, pedalEvents, metronome, timeSignature } = options;
@@ -213,6 +229,8 @@ export function useAudio(): UseAudioReturn {
         timeSignature,
         trackInstruments,
         onNoteStart: (noteId) => {
+          // Skip setState if aborted (component unmounting)
+          if (signal.aborted) return;
           if (noteId) {
             // Add to both attacking (bright) and sustaining (will show after attack ends)
             setAttackingElementIds(prev => new Set(prev).add(noteId));
@@ -220,6 +238,8 @@ export function useAudio(): UseAudioReturn {
 
             // Schedule transition from attack to sustain-only after ATTACK_DURATION_MS
             const timeoutId = setTimeout(() => {
+              // Skip setState if aborted
+              if (signal.aborted) return;
               setAttackingElementIds(prev => {
                 const next = new Set(prev);
                 next.delete(noteId);
@@ -231,6 +251,8 @@ export function useAudio(): UseAudioReturn {
           }
         },
         onNoteEnd: (noteId) => {
+          // Skip setState if aborted (component unmounting)
+          if (signal.aborted) return;
           if (noteId) {
             // Remove from both sets
             setAttackingElementIds(prev => {
@@ -252,6 +274,8 @@ export function useAudio(): UseAudioReturn {
           }
         },
         onComplete: () => {
+          // Skip setState if aborted (component unmounting)
+          if (signal.aborted) return;
           setIsPlaying(false);
           setIsPaused(false);
           setAttackingElementIds(new Set());
@@ -287,6 +311,8 @@ export function useAudio(): UseAudioReturn {
   }, []);
 
   const stopPlayback = useCallback(() => {
+    // Abort any pending async operations
+    abortControllerRef.current?.abort();
     audioStopPlayback();
     setIsPlaying(false);
     setIsPaused(false);
