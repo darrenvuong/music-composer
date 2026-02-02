@@ -59,6 +59,8 @@ export interface UsePitchDetectionReturn {
   stopRecording: () => DetectedPitchEvent[];
   /** Clear recorded pitches */
   clearRecording: () => void;
+  /** Retry after error (e.g., mic permission denied) */
+  retry: () => void;
 }
 
 // Audio analysis constants
@@ -288,9 +290,17 @@ export function usePitchDetection(
       mediaStreamRef.current = null;
     }
 
-    // Close audio context
+    // Close audio context (wrapped in try/catch to handle already-closed state)
     if (audioContextRef.current) {
-      audioContextRef.current.close();
+      try {
+        if (audioContextRef.current.state !== 'closed') {
+          audioContextRef.current.close().catch(() => {
+            // Ignore close errors (e.g., context already closing)
+          });
+        }
+      } catch {
+        // Already closed or closing, ignore
+      }
       audioContextRef.current = null;
     }
 
@@ -353,6 +363,15 @@ export function usePitchDetection(
     currentPitchStartRef.current = null;
   }, []);
 
+  /**
+   * Retry after error (e.g., mic permission denied).
+   * Clears error state and resets to idle, allowing user to call start() again.
+   */
+  const retry = useCallback(() => {
+    setError(null);
+    setState('idle');
+  }, []);
+
   // Start analysis loop when active
   // useLayoutEffect runs synchronously after DOM mutations, before paint,
   // ensuring the previous frame is cancelled before a new one is requested (prevents queue buildup)
@@ -387,5 +406,6 @@ export function usePitchDetection(
     startRecording,
     stopRecording,
     clearRecording,
+    retry,
   };
 }
