@@ -8,6 +8,7 @@ import { HummingReview } from './creative/HummingReview';
 import { TrackPanel } from './TrackPanel';
 import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
 import { useContainerWidth } from '../hooks/useContainerWidth';
+import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import {
   useCompositionStore,
   useEditorStore,
@@ -30,8 +31,6 @@ import {
   shiftPitchByStep,
 } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
-import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
-import type { InstrumentType } from 'audio-bridge';
 import { DEMO_SONGS } from '../utils/demoSongs';
 import { getMultiTrackDemo } from '../utils/multiTrackDemo';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
@@ -82,16 +81,20 @@ export function NotationEditor() {
   // Track panel state (local - UI related)
   const [showTrackPanel, setShowTrackPanel] = useState(false);
 
-  // Metronome state (local - playback related)
-  const [metronomeEnabled, setMetronomeEnabled] = useState(false);
+  // Playback state (metronome, instrument, played count) - from shared hook
+  const {
+    metronomeEnabled,
+    toggleMetronome,
+    selectedInstrument,
+    isInstrumentLoading,
+    changeInstrument,
+    notesPlayedCount,
+    resetPlayedCount,
+    updatePlayedCount,
+  } = usePlaybackState();
 
-  // Instrument state (local - playback related)
-  const [selectedInstrument, setSelectedInstrument] = useState<InstrumentType>('piano');
-  const [isInstrumentLoading, setIsInstrumentLoading] = useState(false);
-
-  // Debug note counts (local - debug related)
+  // Debug note counts (local - rendered count is UI-specific, not playback-related)
   const [notesRenderedCount, setNotesRenderedCount] = useState(0);
-  const [notesPlayedCount, setNotesPlayedCount] = useState(0);
 
   // Humming review state (local - workflow specific)
   const [hummingDetectedNotes, setHummingDetectedNotes] = useState<DetectedPitchEvent[] | null>(null);
@@ -99,22 +102,6 @@ export function NotationEditor() {
 
   // Container width for responsive layout
   const { containerRef: scoreContainerRef, width: containerWidth } = useContainerWidth();
-
-  // Handle instrument change
-  const handleInstrumentChange = useCallback(async (instrument: InstrumentType) => {
-    if (instrument === selectedInstrument || isInstrumentLoading) return;
-
-    setIsInstrumentLoading(true);
-    try {
-      await setInstrument(instrument);
-      setSelectedInstrument(instrument);
-    } catch (error) {
-      console.error('Failed to load instrument:', error);
-    } finally {
-      setIsInstrumentLoading(false);
-    }
-  }, [selectedInstrument, isInstrumentLoading]);
-
 
   // Hairpin selection state
   const [pendingHairpin, setPendingHairpin] = useState<{ direction: HairpinDirection; startBeat: number } | null>(null);
@@ -174,27 +161,11 @@ export function NotationEditor() {
 
   // Reset played count when composition changes (new song loaded)
   useEffect(() => {
-    setNotesPlayedCount(0);
-  }, [composition?.title]);
+    resetPlayedCount();
+  }, [composition?.title, resetPlayedCount]);
 
-  // Poll notes played count during playback
-  useEffect(() => {
-    if (!isPlaying) return;
-
-    const interval = setInterval(() => {
-      setNotesPlayedCount(getNotesPlayedCount());
-    }, 100);
-
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
-  // Update played count when playback stops
-  useEffect(() => {
-    if (!isPlaying && !isPaused) {
-      // Playback finished or stopped - get final count
-      setNotesPlayedCount(getNotesPlayedCount());
-    }
-  }, [isPlaying, isPaused]);
+  // Poll notes played count during playback (replaces 2 manual useEffect hooks)
+  usePlaybackCountPolling(isPlaying, isPaused, updatePlayedCount);
 
   // Initialize composition on mount
   useEffect(() => {
@@ -599,8 +570,8 @@ export function NotationEditor() {
   // Handle stop (return to beginning)
   const handleStop = useCallback(() => {
     stopPlayback();
-    setNotesPlayedCount(0); // Reset debug counter
-  }, [stopPlayback]);
+    resetPlayedCount(); // Reset debug counter
+  }, [stopPlayback, resetPlayedCount]);
 
   // Helper to create a note element from DemoElement
   const createNoteElement = (element: DemoElement): NoteElement => {
@@ -1043,9 +1014,9 @@ export function NotationEditor() {
         tempo={composition?.tempo ?? 120}
         onTempoChange={updateTempo}
         metronomeEnabled={metronomeEnabled}
-        onMetronomeToggle={() => setMetronomeEnabled(!metronomeEnabled)}
+        onMetronomeToggle={toggleMetronome}
         selectedInstrument={selectedInstrument}
-        onInstrumentChange={handleInstrumentChange}
+        onInstrumentChange={changeInstrument}
         isInstrumentLoading={isInstrumentLoading}
         isPlaying={isPlaying}
       />
