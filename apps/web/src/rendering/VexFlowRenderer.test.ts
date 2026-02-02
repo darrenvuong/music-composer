@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { countRenderedNotes } from './VexFlowRenderer';
 import type { CollectedNote } from './ClickDetector';
-import type { NoteElement, Note, Chord, Rest, Tuplet } from 'types';
+import type { NoteElement, Note, Chord, Rest } from 'types';
 
 /**
  * Helper to create a minimal Note element.

@@ -5,7 +5,7 @@
  * VexFlow DOM instantiation. The functions use geometric calculations
  * based on stave positions and line spacing.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import {
   findStaveAtPosition,
   findNoteAtPosition,
@@ -15,8 +15,7 @@ import {
 } from './ClickDetector';
 import type { CollectedNote } from './ClickDetector';
 import type { StaveInfo } from '../types/renderer';
-import type { NoteElement, Note } from 'types';
-import { LAYOUT } from '../utils/vexflowRenderer';
+import type { Note } from 'types';
 
 /**
  * Helper to create a StaveInfo object with sensible defaults.
