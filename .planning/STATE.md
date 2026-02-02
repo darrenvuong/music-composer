@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 8 - Web Usability & Launch Readiness
+**Current focus:** Phase 7.3 - Code Quality Foundation
 
 ## Current Position
 
-Phase: 8 of 14 (Web Usability & Launch Readiness)
-Plan: 0 of TBD in current phase
-Status: Not started
-Last activity: 2026-02-02 - Phase 7.2 complete (verified)
+Phase: 7.3 of 15 (Code Quality Foundation)
+Plan: 1 of 3 in current phase
+Status: In progress
+Last activity: 2026-02-02 - Completed 07.3-01-PLAN.md (API Error Handling)
 
-Progress: [██████████] 100% milestone progress (Phases 1-7.2 complete)
+Progress: [██████████] 100% milestone progress (Phases 1-7.2 complete, 7.3 in progress)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 49
+- Total plans completed: 50
 - Average duration: 3.4 min
-- Total execution time: 2.73 hours
+- Total execution time: 2.76 hours
 
 **By Phase:**
 
@@ -38,8 +38,8 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.2
 | 07.2-frontend-refactoring | 4 | 15min | 4min |
 
 **Recent Trend:**
-- Last 5 plans: 07.2-04 (3min), 07.2-03 (5min), 07.2-02 (4min), 07.2-01 (3min), 07.1-07 (verification)
-- Trend: Phase 7.2 complete, playback state hook integrated into NotationEditor
+- Last 5 plans: 07.3-01 (2min), 07.2-04 (3min), 07.2-03 (5min), 07.2-02 (4min), 07.2-01 (3min)
+- Trend: Phase 7.3 started, API error handling with user-friendly messages
 
 *Updated after each plan completion*
 
@@ -222,6 +222,13 @@ Recent decisions affecting current work:
 - usePlaybackCountPolling hook for consistent polling behavior during playback
 - Keep notesRenderedCount local (set by ScoreView callback, not playback-related)
 
+**From Phase 07.3 execution:**
+- ApiError class with statusCode and userMessage for structured API errors
+- Error message mapping: Record<number, string> for status-to-message lookup
+- Network errors use statusCode 0 to distinguish from HTTP errors
+- instanceof ApiError pattern for extracting userMessage in catch blocks
+- Export-specific error messages differ from general API messages (context-appropriate)
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -244,6 +251,10 @@ Recent decisions affecting current work:
   - See: .planning/refactoring-execution.md for work already completed outside GSD
   - Enables: Alternative views, additional input methods, easier Phase 8+ UX changes
   - Partial work: R1-R8 phases done (ScoreView 810→520 lines, modules extracted)
+- Phase 7.3 inserted after Phase 7.2: Code Quality Foundation (INSERTED)
+  - Reason: Technical foundation (API errors, pitch consolidation, logging) needed before UX work
+  - Strategic shift: Focus on core quality and interfaces before adding UX polish
+  - Moved from Phase 8 prerequisites to enable rapid iteration on core features
 
 ### Pending Todos
 
@@ -265,5 +276,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-02
-Stopped at: Completed 07.2-04-PLAN.md (Playback State Hook Integration) - Phase 7.2 complete
+Stopped at: Completed 07.3-01-PLAN.md (API Error Handling)
 Resume file: None
