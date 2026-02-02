@@ -4,7 +4,7 @@
  * Extracts playback state from NotationEditor to reduce component complexity
  * and enable reuse in alternative editor views.
  */
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
 import type { InstrumentType } from 'audio-bridge';
 
@@ -36,23 +36,32 @@ export function usePlaybackState(): UsePlaybackStateReturn {
   const [isInstrumentLoading, setIsInstrumentLoading] = useState(false);
   const [notesPlayedCount, setNotesPlayedCount] = useState(0);
 
+  // Ref-based lock to prevent race conditions when rapidly clicking instruments
+  // Using ref instead of state because state updates are async and can cause race window
+  const isLoadingRef = useRef(false);
+
   const toggleMetronome = useCallback(() => {
     setMetronomeEnabled(prev => !prev);
   }, []);
 
   const changeInstrument = useCallback(async (instrument: InstrumentType) => {
-    if (instrument === selectedInstrument || isInstrumentLoading) return;
+    if (instrument === selectedInstrument) return;
+    // Check ref synchronously - prevents race window where state hasn't updated yet
+    if (isLoadingRef.current) return;
 
+    isLoadingRef.current = true;
     setIsInstrumentLoading(true);
+
     try {
       await setInstrument(instrument);
       setSelectedInstrument(instrument);
     } catch (error) {
       console.error('Failed to load instrument:', error);
     } finally {
+      isLoadingRef.current = false;
       setIsInstrumentLoading(false);
     }
-  }, [selectedInstrument, isInstrumentLoading]);
+  }, [selectedInstrument]);
 
   const resetPlayedCount = useCallback(() => {
     setNotesPlayedCount(0);
