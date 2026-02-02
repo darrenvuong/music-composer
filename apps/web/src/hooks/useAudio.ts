@@ -55,6 +55,9 @@ export function useAudio(): UseAudioReturn {
   const [attackingElementIds, setAttackingElementIds] = useState<Set<string>>(new Set());
   const [sustainingElementIds, setSustainingElementIds] = useState<Set<string>>(new Set());
 
+  // Operation lock to prevent race conditions in play/pause/stop
+  const isOperatingRef = useRef(false);
+
   // Track attack→sustain transition timeouts for cleanup
   const attackTimeoutIds = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
@@ -122,142 +125,160 @@ export function useAudio(): UseAudioReturn {
   }, [ensureAudioReady]);
 
   const playComposition = useCallback(async (notes: ScheduledNote[], options: PlaybackOptions = {}) => {
-    const { tempo = 120, pedalEvents, metronome, timeSignature } = options;
-    const ready = await ensureAudioReady();
-    if (!ready || notes.length === 0) return;
+    // Operation lock prevents concurrent executions
+    if (isOperatingRef.current) return;
+    isOperatingRef.current = true;
 
-    // Get composition to access track mute/solo/volume settings
-    const composition = useCompositionStore.getState().composition;
-    if (!composition) return;
-
-    // Get active tracks (respecting mute/solo)
-    const activeTracks = getActiveTracks(composition.tracks);
-    const activeTrackIds = new Set(activeTracks.map(t => t.id));
-
-    // Create track lookup for volume
-    const trackVolumes = new Map<string, number>();
-    for (const track of activeTracks) {
-      trackVolumes.set(track.id, track.volume ?? 1);
-    }
-
-    // Filter notes to only include active tracks
-    const filteredNotes = notes.filter(note => {
-      // If note has no trackId, include it (backward compatibility)
-      if (!note.trackId) return true;
-      return activeTrackIds.has(note.trackId);
-    });
-
-    // Debug: Log track volumes
-    console.log('[useAudio] Track volumes:', Object.fromEntries(trackVolumes));
-
-    // Apply track volume to each note's velocity
-    const adjustedNotes = filteredNotes.map(note => {
-      const trackVolume = note.trackId ? (trackVolumes.get(note.trackId) ?? 1) : 1;
-      const baseVelocity = note.velocity ?? 80;
-      return {
-        ...note,
-        velocity: applyTrackVolume(baseVelocity, trackVolume),
-      };
-    });
-
-    if (adjustedNotes.length === 0) {
-      console.log('[useAudio] No notes to play after filtering');
-      return;
-    }
-
-    // Preload instruments for active tracks
-    const instrumentIds = [...new Set(activeTracks.map(t => t.instrumentId ?? 'piano'))];
     try {
-      await instrumentLoader.preloadForComposition(instrumentIds);
-    } catch (error) {
-      logger.warn('Failed to preload some instruments, falling back to piano', {
-        component: 'useAudio',
-        action: 'preloadInstruments',
-        instrumentIds,
+      const { tempo = 120, pedalEvents, metronome, timeSignature } = options;
+      const ready = await ensureAudioReady();
+      if (!ready || notes.length === 0) {
+        return;
+      }
+
+      // Get composition to access track mute/solo/volume settings
+      const composition = useCompositionStore.getState().composition;
+      if (!composition) return;
+
+      // Get active tracks (respecting mute/solo)
+      const activeTracks = getActiveTracks(composition.tracks);
+      const activeTrackIds = new Set(activeTracks.map(t => t.id));
+
+      // Create track lookup for volume
+      const trackVolumes = new Map<string, number>();
+      for (const track of activeTracks) {
+        trackVolumes.set(track.id, track.volume ?? 1);
+      }
+
+      // Filter notes to only include active tracks
+      const filteredNotes = notes.filter(note => {
+        // If note has no trackId, include it (backward compatibility)
+        if (!note.trackId) return true;
+        return activeTrackIds.has(note.trackId);
       });
-      // Continue anyway - fallback to piano will happen
-    }
 
-    // Build trackId → instrumentId mapping for multi-track playback
-    const trackInstruments: Record<string, string> = {};
-    for (const track of activeTracks) {
-      trackInstruments[track.id] = track.instrumentId ?? 'piano';
-    }
+      // Debug: Log track volumes
+      console.log('[useAudio] Track volumes:', Object.fromEntries(trackVolumes));
 
-    // Debug: Log multi-track playback info
-    console.log('[useAudio] Multi-track playback:', {
-      activeTracks: activeTracks.map(t => ({ id: t.id.slice(-8), name: t.name, instrumentId: t.instrumentId })),
-      trackInstruments,
-      notesWithTrackIds: adjustedNotes.filter(n => n.trackId).length,
-      notesWithoutTrackIds: adjustedNotes.filter(n => !n.trackId).length,
-      uniqueTrackIds: [...new Set(adjustedNotes.map(n => n.trackId).filter(Boolean))],
-    });
+      // Apply track volume to each note's velocity
+      const adjustedNotes = filteredNotes.map(note => {
+        const trackVolume = note.trackId ? (trackVolumes.get(note.trackId) ?? 1) : 1;
+        const baseVelocity = note.velocity ?? 80;
+        return {
+          ...note,
+          velocity: applyTrackVolume(baseVelocity, trackVolume),
+        };
+      });
 
-    setIsPlaying(true);
-    setIsPaused(false);
+      if (adjustedNotes.length === 0) {
+        console.log('[useAudio] No notes to play after filtering');
+        return;
+      }
 
-    await audioPlayComposition(adjustedNotes, {
-      tempo,
-      pedalEvents,
-      metronome,
-      timeSignature,
-      trackInstruments,
-      onNoteStart: (noteId) => {
-        if (noteId) {
-          // Add to both attacking (bright) and sustaining (will show after attack ends)
-          setAttackingElementIds(prev => new Set(prev).add(noteId));
-          setSustainingElementIds(prev => new Set(prev).add(noteId));
+      // Preload instruments for active tracks
+      const instrumentIds = [...new Set(activeTracks.map(t => t.instrumentId ?? 'piano'))];
+      try {
+        await instrumentLoader.preloadForComposition(instrumentIds);
+      } catch (error) {
+        logger.warn('Failed to preload some instruments, falling back to piano', {
+          component: 'useAudio',
+          action: 'preloadInstruments',
+          instrumentIds,
+        });
+        // Continue anyway - fallback to piano will happen
+      }
 
-          // Schedule transition from attack to sustain-only after ATTACK_DURATION_MS
-          const timeoutId = setTimeout(() => {
+      // Build trackId → instrumentId mapping for multi-track playback
+      const trackInstruments: Record<string, string> = {};
+      for (const track of activeTracks) {
+        trackInstruments[track.id] = track.instrumentId ?? 'piano';
+      }
+
+      // Debug: Log multi-track playback info
+      console.log('[useAudio] Multi-track playback:', {
+        activeTracks: activeTracks.map(t => ({ id: t.id.slice(-8), name: t.name, instrumentId: t.instrumentId })),
+        trackInstruments,
+        notesWithTrackIds: adjustedNotes.filter(n => n.trackId).length,
+        notesWithoutTrackIds: adjustedNotes.filter(n => !n.trackId).length,
+        uniqueTrackIds: [...new Set(adjustedNotes.map(n => n.trackId).filter(Boolean))],
+      });
+
+      setIsPlaying(true);
+      setIsPaused(false);
+
+      await audioPlayComposition(adjustedNotes, {
+        tempo,
+        pedalEvents,
+        metronome,
+        timeSignature,
+        trackInstruments,
+        onNoteStart: (noteId) => {
+          if (noteId) {
+            // Add to both attacking (bright) and sustaining (will show after attack ends)
+            setAttackingElementIds(prev => new Set(prev).add(noteId));
+            setSustainingElementIds(prev => new Set(prev).add(noteId));
+
+            // Schedule transition from attack to sustain-only after ATTACK_DURATION_MS
+            const timeoutId = setTimeout(() => {
+              setAttackingElementIds(prev => {
+                const next = new Set(prev);
+                next.delete(noteId);
+                return next;
+              });
+              attackTimeoutIds.current.delete(noteId);
+            }, ATTACK_DURATION_MS);
+            attackTimeoutIds.current.set(noteId, timeoutId);
+          }
+        },
+        onNoteEnd: (noteId) => {
+          if (noteId) {
+            // Remove from both sets
             setAttackingElementIds(prev => {
               const next = new Set(prev);
               next.delete(noteId);
               return next;
             });
-            attackTimeoutIds.current.delete(noteId);
-          }, ATTACK_DURATION_MS);
-          attackTimeoutIds.current.set(noteId, timeoutId);
-        }
-      },
-      onNoteEnd: (noteId) => {
-        if (noteId) {
-          // Remove from both sets
-          setAttackingElementIds(prev => {
-            const next = new Set(prev);
-            next.delete(noteId);
-            return next;
-          });
-          setSustainingElementIds(prev => {
-            const next = new Set(prev);
-            next.delete(noteId);
-            return next;
-          });
-          // Clear any pending attack timeout
-          const timeoutId = attackTimeoutIds.current.get(noteId);
-          if (timeoutId) {
-            clearTimeout(timeoutId);
-            attackTimeoutIds.current.delete(noteId);
+            setSustainingElementIds(prev => {
+              const next = new Set(prev);
+              next.delete(noteId);
+              return next;
+            });
+            // Clear any pending attack timeout
+            const timeoutId = attackTimeoutIds.current.get(noteId);
+            if (timeoutId) {
+              clearTimeout(timeoutId);
+              attackTimeoutIds.current.delete(noteId);
+            }
           }
-        }
-      },
-      onComplete: () => {
-        setIsPlaying(false);
-        setIsPaused(false);
-        setAttackingElementIds(new Set());
-        setSustainingElementIds(new Set());
-        clearAttackTimeouts();
-      },
-    });
-  }, [ensureAudioReady]);
+        },
+        onComplete: () => {
+          setIsPlaying(false);
+          setIsPaused(false);
+          setAttackingElementIds(new Set());
+          setSustainingElementIds(new Set());
+          clearAttackTimeouts();
+          // Release operation lock on completion
+          isOperatingRef.current = false;
+        },
+      });
+    } catch (error) {
+      // Release operation lock on error
+      isOperatingRef.current = false;
+      throw error;
+    }
+  }, [ensureAudioReady, clearAttackTimeouts]);
 
   const pausePlayback = useCallback(() => {
+    // Don't pause if an operation is in progress (prevents race conditions)
+    if (isOperatingRef.current) return;
     audioPausePlayback();
     setIsPlaying(false);
     setIsPaused(true);
   }, []);
 
   const resumePlayback = useCallback(async () => {
+    // Don't resume if an operation is in progress (prevents race conditions)
+    if (isOperatingRef.current) return;
     const resumed = await audioResumePlayback();
     if (resumed) {
       setIsPlaying(true);
@@ -272,6 +293,8 @@ export function useAudio(): UseAudioReturn {
     setAttackingElementIds(new Set());
     setSustainingElementIds(new Set());
     clearAttackTimeouts();
+    // Always release operation lock on stop to allow restarting
+    isOperatingRef.current = false;
   }, [clearAttackTimeouts]);
 
   return {
