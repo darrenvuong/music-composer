@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, Voice, Formatter, Accidental, PedalMarking, StaveNote, StaveTie, Tuplet as VFTuplet, StaveHairpin, StaveConnector, Beam } from 'vexflow';
 import type { Composition, Pitch, NoteElement, MeasureElement, PedalEvent, TempoEvent, Tuplet, HairpinEvent, Track, ClefType } from 'types';
-import { linePositionToPitch, keySignatureToVexFlow } from '../utils/pitchUtils';
+import { keySignatureToVexFlow } from '../utils/pitchUtils';
 import { elementToStaveNote, LAYOUT } from '../utils/vexflowRenderer';
 import {
   getTrackStaveInfo,
@@ -10,14 +10,12 @@ import {
   groupMeasuresIntoRows,
   calculateSystemHeight,
 } from '../rendering/LayoutEngine';
-
-/** Collected note info for pedal and tie rendering */
-interface CollectedNote {
-  staveNote: StaveNote;
-  element: NoteElement; // Original element for tie detection
-  globalBeat: number;   // Cumulative beat position across all measures
-  rowIndex: number;     // Which row this note is on (for cross-row filtering)
-}
+import {
+  findStaveAtPosition,
+  findNoteAtPosition,
+  getPitchFromClick,
+  type CollectedNote,
+} from '../rendering/ClickDetector';
 
 interface StaveInfo {
   topLineY: number;
@@ -808,59 +806,4 @@ function renderHairpinMarkings(
   });
 }
 
-/**
- * Find which stave the click Y position is within.
- * Returns the stave info including trackId and staveIndex.
- */
-function findStaveAtPosition(clickY: number, staves: StaveInfo[]): StaveInfo | null {
-  for (const stave of staves) {
-    const topBound = stave.topLineY - stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
-    const bottomBound = stave.bottomLineY + stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
-    if (clickY >= topBound && clickY <= bottomBound) {
-      return stave;
-    }
-  }
-  return null;
-}
-
-function findNoteAtPosition(clickX: number, clickY: number, notes: CollectedNote[]): CollectedNote | null {
-  // Find the note whose bounding box contains the click position
-  for (const note of notes) {
-    try {
-      const bbox = note.staveNote.getBoundingBox();
-      if (bbox) {
-        // Add some padding for easier clicking
-        const padding = 5;
-        if (
-          clickX >= bbox.getX() - padding &&
-          clickX <= bbox.getX() + bbox.getW() + padding &&
-          clickY >= bbox.getY() - padding &&
-          clickY <= bbox.getY() + bbox.getH() + padding
-        ) {
-          return note;
-        }
-      }
-    } catch {
-      // getBoundingBox may throw if note not rendered yet
-      continue;
-    }
-  }
-  return null;
-}
-
-function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | null {
-  // Find which stave the click is on
-  const stave = staves.find(info => {
-    const topBound = info.topLineY - info.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
-    const bottomBound = info.bottomLineY + info.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
-    return clickY >= topBound && clickY <= bottomBound;
-  });
-
-  if (!stave) return null;
-
-  // Convert click Y to line position
-  const linePosition = (clickY - stave.topLineY) / stave.lineSpacing;
-
-  // Use the stave's clef for pitch conversion
-  return linePositionToPitch(linePosition, stave.clef);
-}
+// Click detection functions moved to ../rendering/ClickDetector.ts

@@ -1,0 +1,144 @@
+/**
+ * Click detection for score interaction.
+ *
+ * Extracted from ScoreView.tsx for testability and reuse.
+ * Implements the ClickDetector interface from types/renderer.ts.
+ */
+import type { Pitch, NoteElement } from 'types';
+import type { ClickDetector, ClickTarget, StaveInfo } from '../types/renderer';
+import { linePositionToPitch } from '../utils/pitchUtils';
+import { LAYOUT } from '../utils/vexflowRenderer';
+
+/**
+ * Collected note info for hit testing.
+ * This is a more specific type used internally that includes the VexFlow StaveNote.
+ */
+export interface CollectedNote {
+  /** The VexFlow StaveNote object */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  staveNote: any;
+  /** Original element for type detection */
+  element: NoteElement;
+  /** Cumulative beat position across all measures */
+  globalBeat: number;
+  /** Which row this note is on */
+  rowIndex: number;
+}
+
+/**
+ * Find which stave the click Y position is within.
+ * Returns the stave info including trackId and staveIndex.
+ */
+export function findStaveAtPosition(clickY: number, staves: StaveInfo[]): StaveInfo | null {
+  for (const stave of staves) {
+    const topBound = stave.topLineY - stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    const bottomBound = stave.bottomLineY + stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    if (clickY >= topBound && clickY <= bottomBound) {
+      return stave;
+    }
+  }
+  return null;
+}
+
+/**
+ * Find which note was clicked at the given position.
+ */
+export function findNoteAtPosition(
+  clickX: number,
+  clickY: number,
+  notes: CollectedNote[]
+): CollectedNote | null {
+  // Find the note whose bounding box contains the click position
+  for (const note of notes) {
+    try {
+      const bbox = note.staveNote.getBoundingBox();
+      if (bbox) {
+        // Add some padding for easier clicking
+        const padding = 5;
+        if (
+          clickX >= bbox.getX() - padding &&
+          clickX <= bbox.getX() + bbox.getW() + padding &&
+          clickY >= bbox.getY() - padding &&
+          clickY <= bbox.getY() + bbox.getH() + padding
+        ) {
+          return note;
+        }
+      }
+    } catch {
+      // getBoundingBox may throw if note not rendered yet
+      continue;
+    }
+  }
+  return null;
+}
+
+/**
+ * Convert a click Y position to a pitch on the given stave.
+ */
+export function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | null {
+  // Find which stave the click is on
+  const stave = staves.find(info => {
+    const topBound = info.topLineY - info.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    const bottomBound = info.bottomLineY + info.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
+    return clickY >= topBound && clickY <= bottomBound;
+  });
+
+  if (!stave) return null;
+
+  // Convert click Y to line position
+  const linePosition = (clickY - stave.topLineY) / stave.lineSpacing;
+
+  // Use the stave's clef for pitch conversion
+  return linePositionToPitch(linePosition, stave.clef);
+}
+
+/**
+ * Default click detector implementation.
+ */
+export class DefaultClickDetector implements ClickDetector {
+  /**
+   * Find what was clicked at the given position.
+   * Note: This uses the generic RenderedNote type from the interface,
+   * but internally we need the VexFlow-specific CollectedNote for bounding box access.
+   */
+  findTarget(
+    _x: number,
+    y: number,
+    _renderedNotes: unknown[], // Interface uses RenderedNote[], we cast internally
+    staves: StaveInfo[]
+  ): ClickTarget {
+    // Find which stave was clicked
+    const clickedStave = findStaveAtPosition(y, staves);
+
+    if (!clickedStave) {
+      return { type: 'none' };
+    }
+
+    // Note: For full implementation, we'd need to check renderedNotes
+    // but that requires VexFlow-specific bounding box access.
+    // The ScoreView still handles note clicking directly for now.
+
+    // Return staff click with pitch
+    const pitch = this.positionToPitch(y, staves);
+    return {
+      type: 'staff',
+      pitch: pitch ?? undefined,
+      trackId: clickedStave.trackId,
+      staveIndex: clickedStave.staveIndex,
+    };
+  }
+
+  /**
+   * Convert a position to a pitch.
+   */
+  positionToPitch(y: number, staves: StaveInfo[]): Pitch | null {
+    return getPitchFromClick(y, staves);
+  }
+}
+
+/**
+ * Create a click detector instance.
+ */
+export function createClickDetector(): ClickDetector {
+  return new DefaultClickDetector();
+}

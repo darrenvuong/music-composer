@@ -2,3 +2,4 @@
  * Rendering module exports.
  */
 export * from './LayoutEngine';
+export * from './ClickDetector';
