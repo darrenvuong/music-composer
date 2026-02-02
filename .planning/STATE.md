@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 7.1 - Multi-Track Foundation
+**Current focus:** Phase 7.2 - Frontend Refactoring
 
 ## Current Position
 
-Phase: 7.1 of 13 (Multi-Track Foundation)
-Plan: 7 of 7 in current phase
-Status: Complete
-Last activity: 2026-02-02 - Completed 07.1-07-PLAN.md (Human Verification)
+Phase: 7.2 of 14 (Frontend Refactoring)
+Plan: 0 of TBD in current phase
+Status: Not started
+Last activity: 2026-02-02 - Phase 7.2 inserted after 7.1
 
-Progress: [██████████] 100% (Phase 7.1 complete)
+Progress: [░░░░░░░░░░] 0% (Phase 7.2 not started)
 
 ## Performance Metrics
 
@@ -225,6 +225,11 @@ Recent decisions affecting current work:
   - Reason: Foundation for professional multi-instrument compositions
   - See: .planning/instrument-architecture.md and .planning/architecture.md
   - Enables: Orchestral/ensemble compositions, proper instrument support
+- Phase 7.2 inserted after Phase 7.1: Frontend Refactoring (INSERTED)
+  - Reason: Code review revealed significant duplication and tightly-coupled rendering
+  - See: .planning/refactoring-execution.md for work already completed outside GSD
+  - Enables: Alternative views, additional input methods, easier Phase 8+ UX changes
+  - Partial work: R1-R8 phases done (ScoreView 810→520 lines, modules extracted)
 
 ### Pending Todos
 

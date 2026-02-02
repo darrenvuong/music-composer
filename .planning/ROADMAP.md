@@ -252,9 +252,9 @@ Plans:
 **Why Inserted:** Code review revealed significant duplication and tightly-coupled rendering code that will impede Phase 8+ work
 **Success Criteria** (what must be TRUE):
   1. LayoutEngine, ClickDetector, VexFlowRenderer are independent modules with comprehensive tests
-  2. ScoreView is a thin orchestrator delegating to extracted modules
+  2. ScoreView is a thin orchestrator delegating to extracted modules (done in R3-R5)
   3. Shared hooks (usePlaybackState) replace duplicated state management
-  4. PianoKeyboard uses shared midiToPitch utility, not local duplicate
+  4. PianoKeyboard uses shared midiToPitch utility, not local duplicate (done in R7)
   5. All existing functionality preserved (no visual or behavioral changes)
 **Plans**: 4 plans
 
