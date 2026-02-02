@@ -124,7 +124,6 @@ export function NotationEditor() {
   // Chords count as multiple notes (one per pitch)
   const totalNotesInModel = useCallback((): number => {
     if (!composition) return 0;
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
     let count = 0;
 
     const countElement = (el: NoteElement) => {
@@ -143,19 +142,39 @@ export function NotationEditor() {
       }
     };
 
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.type === 'tuplet') {
-          // Count notes inside tuplet
-          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-          for (const te of tuplet.elements) {
-            countElement(te);
+    const countMeasures = (measures: { elements: MeasureElement[] }[]) => {
+      for (const measure of measures) {
+        for (const element of measure.elements) {
+          if (element.type === 'tuplet') {
+            // Count notes inside tuplet
+            const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
+            for (const te of tuplet.elements) {
+              countElement(te);
+            }
+          } else {
+            countElement(element as NoteElement);
           }
-        } else {
-          countElement(element as NoteElement);
+        }
+      }
+    };
+
+    // Count across ALL tracks and ALL staves
+    for (const track of composition.tracks) {
+      // Check staves first (new structure)
+      if (track.staves && track.staves.length > 0) {
+        for (const stave of track.staves) {
+          const measures = stave.voices?.[0]?.measures ?? [];
+          countMeasures(measures);
+        }
+      } else if (track.parts && track.parts.length > 0) {
+        // Fall back to legacy parts structure
+        for (const part of track.parts) {
+          const measures = part.voices?.[0]?.measures ?? [];
+          countMeasures(measures);
         }
       }
     }
+
     return count;
   }, [composition]);
 
