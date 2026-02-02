@@ -25,6 +25,9 @@ export * from './trackUtils';
 // Instrument registry
 export * from './instruments';
 
+// Logger utility
+export * from './logger';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
