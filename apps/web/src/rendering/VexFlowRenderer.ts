@@ -29,7 +29,7 @@ import type {
   Note,
   Chord,
 } from 'types';
-import { keySignatureToVexFlow } from '../utils/pitchUtils';
+import { keySignatureToVexFlow } from 'music-engine';
 import { elementToStaveNote, LAYOUT } from './vexflowHelpers';
 import type { CollectedNote } from './ClickDetector';
 import type { StaveInfo } from '../types/renderer';

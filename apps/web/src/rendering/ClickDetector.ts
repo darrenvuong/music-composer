@@ -6,7 +6,7 @@
  */
 import type { Pitch, NoteElement } from 'types';
 import type { ClickDetector, ClickTarget, StaveInfo } from '../types/renderer';
-import { linePositionToPitch } from '../utils/pitchUtils';
+import { linePositionToPitch } from 'music-engine';
 import { LAYOUT } from './vexflowHelpers';
 
 /**
