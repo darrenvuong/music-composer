@@ -1,11 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { playNote as audioPlayNote, initAudio, isAudioInitialized } from 'audio-bridge';
-import type { Pitch } from 'types';
+import { midiToPitch } from 'music-engine';
+import type { Pitch, Duration } from 'types';
 import './PianoKeyboard.css';
 
 interface PianoKeyboardProps {
   /** Callback when a key is pressed - receives the pitch */
   onNoteInput: (pitch: Pitch) => void;
+  /** Optional callback for audio preview - if not provided, uses default audio-bridge */
+  onAudioPreview?: (pitch: Pitch, duration: Duration) => void;
   /** Lowest octave of full keyboard range (default: 1) */
   minOctave?: number;
   /** Highest octave of full keyboard range (default: 7) */
@@ -22,11 +25,6 @@ interface PianoKey {
   isBlack: boolean;
 }
 
-// Note names indexed by MIDI note % 12
-const NOTE_NAMES: readonly ('C' | 'C' | 'D' | 'D' | 'E' | 'F' | 'F' | 'G' | 'G' | 'A' | 'A' | 'B')[] = [
-  'C', 'C', 'D', 'D', 'E', 'F', 'F', 'G', 'G', 'A', 'A', 'B'
-];
-
 // Whether each note in the chromatic scale is a sharp/black key
 const IS_SHARP: readonly boolean[] = [
   false, true, false, true, false, false, true, false, true, false, true, false
@@ -42,21 +40,7 @@ const WHITE_KEY_WIDTH = 36;
 const BLACK_KEY_WIDTH = 22;
 const KEYS_PER_OCTAVE = 7; // white keys per octave
 
-/**
- * Convert MIDI note number to Pitch type
- */
-function midiToPitch(midi: number): Pitch {
-  const noteIndex = midi % 12;
-  const step = NOTE_NAMES[noteIndex];
-  const octave = Math.floor(midi / 12) - 1;
-  const alter = IS_SHARP[noteIndex] ? 1 : undefined;
-
-  return {
-    step,
-    octave,
-    alter: alter as Pitch['alter'],
-  };
-}
+// midiToPitch imported from music-engine
 
 /**
  * Generate keys for the piano keyboard
@@ -100,6 +84,7 @@ function getBlackKeyPosition(noteIndex: number): number {
  */
 export function PianoKeyboard({
   onNoteInput,
+  onAudioPreview,
   minOctave = 1,
   maxOctave = 7,
   showLabels = true,
@@ -185,16 +170,21 @@ export function PianoKeyboard({
     if (disabled) return;
 
     setPressedKey(midi);
-    await ensureAudio();
 
     const pitch = midiToPitch(midi);
+    const previewDuration: Duration = { numerator: 1, denominator: 8 };
 
-    // Play the note with a short preview duration
-    audioPlayNote(pitch, { numerator: 1, denominator: 8 }, { tempo: 120 });
+    // Play audio preview - use custom callback or default to audio-bridge
+    if (onAudioPreview) {
+      onAudioPreview(pitch, previewDuration);
+    } else {
+      await ensureAudio();
+      audioPlayNote(pitch, previewDuration, { tempo: 120 });
+    }
 
     // Notify parent of the note input
     onNoteInput(pitch);
-  }, [disabled, ensureAudio, onNoteInput]);
+  }, [disabled, ensureAudio, onNoteInput, onAudioPreview]);
 
   // Handle key release
   const handleKeyRelease = useCallback(() => {
