@@ -276,12 +276,19 @@ Work partially completed outside GSD:
 **Depends on**: Phase 7.2
 **Requirements**: PLAT-01
 **Success Criteria** (what must be TRUE):
-  1. Web app has intuitive onboarding flow for first-time users
-  2. UI is responsive and works well on desktop and tablet browsers
-  3. Error states are handled gracefully with user-friendly messages
-  4. Loading states and feedback are clear during async operations
-  5. Core user flows (create, edit, play, export) are smooth and discoverable
-  6. Web app deployed and accessible at production URL
+
+  *Technical Foundation (Prerequisites):*
+  1. API client has proper error handling (no silent failures, errors surfaced to UI)
+  2. Pitch utilities consolidated in music-engine (no duplication across packages)
+  3. Error logging follows consistent pattern across all packages
+
+  *User Experience:*
+  4. Web app has intuitive onboarding flow for first-time users
+  5. UI is responsive and works well on desktop and tablet browsers
+  6. Error states are handled gracefully with user-friendly messages
+  7. Loading states and feedback are clear during async operations
+  8. Core user flows (create, edit, play, export) are smooth and discoverable
+  9. Web app deployed and accessible at production URL
 **Plans**: TBD
 
 Plans:
