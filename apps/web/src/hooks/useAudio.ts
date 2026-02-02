@@ -9,9 +9,9 @@ import {
   resumePlayback as audioResumePlayback,
   instrumentLoader,
 } from 'audio-bridge';
-import { useCompositionStore } from 'music-engine';
+import { useCompositionStore, getActiveTracks, applyTrackVolume } from 'music-engine';
 import type { ScheduledNote } from 'audio-bridge';
-import type { Pitch, Duration, PedalEvent, Track } from 'types';
+import type { Pitch, Duration, PedalEvent } from 'types';
 
 interface PlaybackOptions {
   tempo?: number;
@@ -38,29 +38,7 @@ interface UseAudioReturn {
   stopPlayback: () => void;
 }
 
-/**
- * Get active tracks based on mute/solo state.
- * If any track is soloed, only soloed (non-muted) tracks play.
- * Otherwise, all non-muted tracks play.
- */
-function getActiveTracks(tracks: Track[]): Track[] {
-  const soloedTracks = tracks.filter(t => t.solo);
-  if (soloedTracks.length > 0) {
-    // Only soloed tracks that aren't muted
-    return soloedTracks.filter(t => !t.muted);
-  }
-  // All non-muted tracks
-  return tracks.filter(t => !t.muted);
-}
-
-/**
- * Apply track volume to note velocity.
- * Volume is 0-1, velocity is 0-127.
- */
-function applyTrackVolume(velocity: number, trackVolume: number): number {
-  const adjusted = Math.round(velocity * trackVolume);
-  return Math.max(1, Math.min(127, adjusted)); // Keep in valid MIDI range
-}
+// Track utilities imported from music-engine/trackUtils.ts
 
 /**
  * Hook for audio playback functionality.
