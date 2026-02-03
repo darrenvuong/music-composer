@@ -1,6 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { createNote, shiftPitchBySemitones, pitchToString } from 'music-engine';
-import { quantizeDuration } from 'creative-input';
+import { createNote, shiftPitchBySemitones, pitchToString, msToDuration } from 'music-engine';
 import type { Pitch, Duration, NoteElement } from 'types';
 import type { DetectedPitchEvent } from '../../hooks/usePitchDetection';
 import './HummingReview.css';
@@ -94,15 +93,11 @@ export function HummingReview({
 
   // Handle accept - convert to NoteElements and call onAccept
   const handleAccept = useCallback(() => {
-    const msPerBeat = 60000 / bpm;
-
     const noteElements: NoteElement[] = editedNotes.map(note => {
-      // Convert duration in ms to beats, then quantize
-      const beatsValue = note.durationMs / msPerBeat;
-      const quantizedDuration = quantizeDuration(beatsValue);
-
-      // Use quantized duration if reasonable, otherwise use default
-      const duration = beatsValue > 0.1 ? quantizedDuration : defaultDuration;
+      // Use msToDuration for conversion; 50ms threshold filters noise
+      const duration = note.durationMs > 50
+        ? msToDuration(note.durationMs, bpm, { quantize: true })
+        : defaultDuration;
 
       return createNote(note.pitch, duration);
     });
