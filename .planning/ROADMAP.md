@@ -365,6 +365,11 @@ Plans:
   7. Complex MIDI files with multiple instruments tested and working
 **Plans**: TBD (run /gsd:plan-phase 9)
 
+**Known Issues to Address:**
+- Humming pitch detection accuracy - detected pitches don't match input well (discovered 2026-02-03 UAT)
+- PDF export font lookup errors
+- MP3 export CORS/backend connectivity
+
 Plans:
 - [ ] 09-01: TBD during phase planning
 
