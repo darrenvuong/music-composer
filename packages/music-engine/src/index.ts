@@ -25,6 +25,17 @@ export * from './trackUtils';
 // Instrument registry
 export * from './instruments';
 
+// Sound effects registry
+export {
+  SOUND_EFFECTS,
+  SOUND_EFFECT_CATEGORIES,
+  getSoundEffect,
+  getSoundEffectsByCategory,
+  getAllSoundEffects,
+  searchSoundEffects,
+} from './soundEffects';
+export type { SoundEffectDefinition, SoundEffectCategory } from './soundEffects';
+
 // Logger utility
 export * from './logger';
 
