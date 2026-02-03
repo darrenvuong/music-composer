@@ -296,16 +296,24 @@ class InstrumentLoader {
 
   /**
    * Check if an instrument is fully loaded.
+   * Computes the cache key to match how instruments are stored.
    */
   isLoaded(instrumentId: string): boolean {
-    return this.loaded.has(instrumentId);
+    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
+    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+    const cacheKey = `${baseId}-${effectiveLibrary}`;
+    return this.loaded.has(cacheKey);
   }
 
   /**
    * Check if an instrument is currently loading.
+   * Computes the cache key to match how instruments are stored.
    */
   isLoading(instrumentId: string): boolean {
-    return this.loading.has(instrumentId);
+    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
+    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+    const cacheKey = `${baseId}-${effectiveLibrary}`;
+    return this.loading.has(cacheKey);
   }
 
   /**
@@ -323,9 +331,13 @@ class InstrumentLoader {
 
   /**
    * Get a loaded instrument (returns undefined if not loaded).
+   * Computes the cache key to match how instruments are stored.
    */
   getLoaded(instrumentId: string): LoadedInstrument | undefined {
-    return this.loaded.get(instrumentId);
+    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
+    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+    const cacheKey = `${baseId}-${effectiveLibrary}`;
+    return this.loaded.get(cacheKey);
   }
 
   /**
