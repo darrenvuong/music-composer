@@ -115,6 +115,9 @@ export function NotationEditor() {
   // AbortController for keyboard listener cleanup
   const keyboardAbortRef = useRef<AbortController | null>(null);
 
+  // Track if a playback operation is in progress (defense-in-depth)
+  const isPlaybackOperatingRef = useRef(false);
+
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
@@ -585,22 +588,30 @@ export function NotationEditor() {
   }, [pendingHairpin, getSelectedElementBeat, addHairpinEvent]);
 
   // Handle play/pause toggle
-  const handlePlayPause = useCallback(() => {
-    if (isPlaying) {
-      pausePlayback();
-    } else if (isPaused) {
-      resumePlayback();
-    } else {
-      const notes = getScheduledNotes();
-      if (notes.length > 0) {
-        const pedalEvents = getPedalEvents();
-        playComposition(notes, {
-          tempo: composition?.tempo ?? 120,
-          pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
-          metronome: metronomeEnabled,
-          timeSignature: composition?.timeSignature,
-        });
+  const handlePlayPause = useCallback(async () => {
+    // Prevent re-entry during async operations (defense-in-depth)
+    if (isPlaybackOperatingRef.current) return;
+    isPlaybackOperatingRef.current = true;
+
+    try {
+      if (isPlaying) {
+        pausePlayback();
+      } else if (isPaused) {
+        await resumePlayback();
+      } else {
+        const notes = getScheduledNotes();
+        if (notes.length > 0) {
+          const pedalEvents = getPedalEvents();
+          await playComposition(notes, {
+            tempo: composition?.tempo ?? 120,
+            pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+            metronome: metronomeEnabled,
+            timeSignature: composition?.timeSignature,
+          });
+        }
       }
+    } finally {
+      isPlaybackOperatingRef.current = false;
     }
   }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, metronomeEnabled]);
 
