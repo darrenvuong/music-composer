@@ -351,10 +351,17 @@ Plans:
   4. Instrument browser UI allows previewing sounds before selection
   5. Custom sound upload supported for user-provided samples
   6. All new instruments integrate with existing multi-track playback
-**Plans**: TBD (run /gsd:plan-phase 8)
+**Plans**: 8 plans
 
 Plans:
-- [ ] 08-01: TBD during phase planning
+- [ ] 08-01-PLAN.md — Expand instrument registry (14 new instruments) and SOUNDFONT_MAP
+- [ ] 08-02-PLAN.md — Install Howler.js and create SoundEffectLoader
+- [ ] 08-03-PLAN.md — Create sound effect metadata registry (11 effects, 3 categories)
+- [ ] 08-04-PLAN.md — Add instrument preview functionality to InstrumentPicker
+- [ ] 08-05-PLAN.md — Create useInstrumentLoading hook for loading state tracking
+- [ ] 08-06-PLAN.md — Build unified InstrumentBrowser with tabs (Instruments | Sound Effects)
+- [ ] 08-07-PLAN.md — Create SoundEffectPicker with categories and preview
+- [ ] 08-08-PLAN.md — Integration and human verification
 
 ### Phase 9: Quality Improvements
 **Goal**: Polish existing features for professional-grade quality and reliability
