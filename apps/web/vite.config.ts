@@ -14,9 +14,9 @@ export default defineConfig({
       'audio-bridge': path.resolve(__dirname, '../../packages/audio-bridge/src'),
       // Use web-specific UI exports (excludes React Native components)
       'ui': path.resolve(__dirname, '../../packages/ui/src/web.ts'),
-      // Force single React instance across all packages
-      'react': path.resolve(__dirname, 'node_modules/react'),
-      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      // Force single React instance across all packages (hoisted to monorepo root)
+      'react': path.resolve(__dirname, '../../node_modules/react'),
+      'react-dom': path.resolve(__dirname, '../../node_modules/react-dom'),
     },
     // Dedupe React to prevent multiple instances
     dedupe: ['react', 'react-dom', 'zustand'],

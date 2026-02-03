@@ -195,6 +195,8 @@ export function PianoKeyboard({
   useEffect(() => {
     if (disabled) return;
 
+    const controller = new AbortController();
+
     // Map computer keys to piano keys relative to current view
     const keyMap: Record<string, number> = {
       'a': 0,  // C
@@ -213,6 +215,13 @@ export function PianoKeyboard({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
+
+      // Don't intercept when typing in input/textarea
+      const active = document.activeElement;
+      const isEditable = active?.tagName === 'INPUT' ||
+                         active?.tagName === 'TEXTAREA' ||
+                         (active as HTMLElement)?.isContentEditable;
+      if (isEditable) return;
 
       // Arrow key navigation
       if (e.key === 'ArrowLeft') {
@@ -243,13 +252,10 @@ export function PianoKeyboard({
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keydown', handleKeyDown, { signal: controller.signal });
+    window.addEventListener('keyup', handleKeyUp, { signal: controller.signal });
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
+    return () => controller.abort();
   }, [disabled, scrollOffset, minOctave, handleKeyPress, handleKeyRelease, scrollLeft, scrollRight]);
 
   const canScrollLeft = scrollOffset > 0;

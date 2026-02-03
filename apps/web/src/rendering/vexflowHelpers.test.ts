@@ -112,10 +112,11 @@ describe('elementToStaveNote highlighting', () => {
   describe('selection takes precedence over highlight', () => {
     it('applies selection style when both selected and highlighted', () => {
       const note = createNote('note-1');
-      const highlightedIds = new Set(['note-1']);
+      const attackingIds = new Set(['note-1']);
+      const sustainingIds = new Set<string>();
       const selectedId = 'note-1';
 
-      const staveNote = elementToStaveNote(note, 'treble', highlightedIds, selectedId);
+      const staveNote = elementToStaveNote(note, 'treble', attackingIds, sustainingIds, selectedId);
       const style = (staveNote as unknown as { getStyle: () => { fillStyle?: string } }).getStyle();
 
       expect(style?.fillStyle).toBe('#ff5722'); // SELECTED_COLOR, not highlight
@@ -123,13 +124,14 @@ describe('elementToStaveNote highlighting', () => {
 
     it('applies highlight when highlighted but not selected', () => {
       const note = createNote('note-1');
-      const highlightedIds = new Set(['note-1']);
+      const attackingIds = new Set(['note-1']);
+      const sustainingIds = new Set<string>();
       const selectedId = 'note-2'; // different note selected
 
-      const staveNote = elementToStaveNote(note, 'treble', highlightedIds, selectedId);
+      const staveNote = elementToStaveNote(note, 'treble', attackingIds, sustainingIds, selectedId);
       const style = (staveNote as unknown as { getStyle: () => { fillStyle?: string } }).getStyle();
 
-      expect(style?.fillStyle).toBe('#2196F3'); // HIGHLIGHT_COLOR
+      expect(style?.fillStyle).toBe('#2196F3'); // HIGHLIGHT_COLOR (attack phase)
     });
   });
 
