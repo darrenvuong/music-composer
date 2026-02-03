@@ -256,6 +256,7 @@ Recent decisions affecting current work:
 - Optional quantization via options object pattern for duration utilities
 - 50ms threshold for noise filtering in duration conversion (cleaner than beat-based threshold)
 - HummingReview uses msToDuration from music-engine for consistent duration handling
+- Beat calculation: use getElementBeatPosition from music-engine, not inline loops in components
 
 ### Roadmap Evolution
 
