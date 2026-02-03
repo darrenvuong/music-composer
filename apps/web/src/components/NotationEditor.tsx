@@ -35,7 +35,7 @@ import { DEMO_SONGS } from '../utils/demoSongs';
 import { getMultiTrackDemo } from '../utils/multiTrackDemo';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
-import type { Duration, Pitch, Measure, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
+import type { Duration, Pitch, Measure, MeasureElement, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
 
 export function NotationEditor() {
@@ -255,6 +255,13 @@ export function NotationEditor() {
   // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't intercept when typing in input/textarea
+      const active = document.activeElement;
+      const isEditable = active?.tagName === 'INPUT' ||
+                         active?.tagName === 'TEXTAREA' ||
+                         (active as HTMLElement)?.isContentEditable;
+      if (isEditable) return;
+
       // Undo/redo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault();
