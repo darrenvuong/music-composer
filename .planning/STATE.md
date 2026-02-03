@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 8 of 22 (Instruments & Sound Library)
-Plan: 6 of 8 in current phase
+Plan: 7 of 8 in current phase
 Status: In progress
-Last activity: 2026-02-04 - Completed 08-06-PLAN.md (Instrument Browser)
+Last activity: 2026-02-04 - Completed 08-07-PLAN.md (Sound Effect Picker)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 72
+- Total plans completed: 73
 - Average duration: 3.1 min
-- Total execution time: 3.7 hours
+- Total execution time: 3.75 hours
 
 **By Phase:**
 
@@ -40,11 +40,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
-| 08-instruments-sound-library | 6 | 12min | 2min |
+| 08-instruments-sound-library | 7 | 15min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 08-06 (2min), 08-05 (2min), 08-04 (2min), 08-03 (2min), 08-02 (2min)
-- Trend: Phase 8 progressing smoothly, unified InstrumentBrowser complete
+- Last 5 plans: 08-07 (3min), 08-06 (2min), 08-05 (2min), 08-04 (2min), 08-03 (2min)
+- Trend: Phase 8 progressing smoothly, sound effect picker complete
 
 *Updated after each plan completion*
 
@@ -291,6 +291,10 @@ Recent decisions affecting current work:
 - VCSL shown by default in browser (higher quality), GM accessible via toggle for testing
 - Family filters only shown for VCSL library (GM shows all variants together)
 - Library toggle pattern: VCSL (HQ) / GM (Test) for A/B quality comparison
+- SoundEffectPicker: category filters (cinematic/nature/urban), search, preview
+- Green color (#5d8a4a) for sound effect active states vs blue for instruments
+- Preview limited to 5 seconds max for long/looping sound effects
+- Loop indicator (&#8635;) visible for looping effects in picker
 
 ### Roadmap Evolution
 
@@ -354,5 +358,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-04
-Stopped at: Completed 08-06-PLAN.md (Instrument Browser)
+Stopped at: Completed 08-07-PLAN.md (Sound Effect Picker)
 Resume file: None
