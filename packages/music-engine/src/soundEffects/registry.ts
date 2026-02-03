@@ -163,3 +163,35 @@ export const SOUND_EFFECTS: Record<string, SoundEffectDefinition> = {
     description: 'Police/ambulance siren passing',
   },
 };
+
+/**
+ * Get a sound effect definition by ID.
+ */
+export function getSoundEffect(id: string): SoundEffectDefinition | undefined {
+  return SOUND_EFFECTS[id];
+}
+
+/**
+ * Get all sound effects in a category.
+ */
+export function getSoundEffectsByCategory(category: SoundEffectCategory): SoundEffectDefinition[] {
+  return Object.values(SOUND_EFFECTS).filter(effect => effect.category === category);
+}
+
+/**
+ * Get all available sound effects.
+ */
+export function getAllSoundEffects(): SoundEffectDefinition[] {
+  return Object.values(SOUND_EFFECTS);
+}
+
+/**
+ * Search sound effects by name or tags.
+ */
+export function searchSoundEffects(query: string): SoundEffectDefinition[] {
+  const lowerQuery = query.toLowerCase();
+  return Object.values(SOUND_EFFECTS).filter(effect =>
+    effect.name.toLowerCase().includes(lowerQuery) ||
+    effect.tags.some(tag => tag.toLowerCase().includes(lowerQuery))
+  );
+}
