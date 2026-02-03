@@ -20,6 +20,10 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
   // UI-level operation lock for defense-in-depth against rapid double-clicks
   const isOperatingRef = useRef(false);
+  // Timestamp of last export to enforce minimum cooldown between operations
+  const lastExportTimeRef = useRef(0);
+  // Minimum time (ms) between export operations to prevent double-click issues
+  const EXPORT_COOLDOWN_MS = 500;
 
   const {
     isExporting,
@@ -51,25 +55,31 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   }, []);
 
   const handleMidiExport = () => {
-    if (isOperatingRef.current) return;
+    const now = Date.now();
+    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
     isOperatingRef.current = true;
+    lastExportTimeRef.current = now;
     exportMidi(composition).finally(() => {
       isOperatingRef.current = false;
     });
   };
 
   const handlePdfExport = () => {
-    if (isOperatingRef.current) return;
+    const now = Date.now();
+    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
     if (!svgRef.current) return;
     isOperatingRef.current = true;
+    lastExportTimeRef.current = now;
     exportPdf(svgRef.current, composition).finally(() => {
       isOperatingRef.current = false;
     });
   };
 
   const handleAudioExport = () => {
-    if (isOperatingRef.current) return;
+    const now = Date.now();
+    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
     isOperatingRef.current = true;
+    lastExportTimeRef.current = now;
     clearPreview();
     exportAudio(composition, audioFormat, audioQuality).finally(() => {
       isOperatingRef.current = false;

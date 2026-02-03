@@ -4,9 +4,7 @@ import { EditingPanel } from './EditingPanel';
 import { DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
-import { HummingReview } from './creative/HummingReview';
 import { TrackPanel } from './TrackPanel';
-import type { DetectedPitchEvent } from '../hooks/usePitchDetection';
 import { useContainerWidth } from '../hooks/useContainerWidth';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import {
@@ -75,8 +73,6 @@ export function NotationEditor() {
   const setShowCreativePanel = useUIStore((state) => state.setShowCreativePanel);
   const showEditingPanel = useUIStore((state) => state.showEditingPanel);
   const setShowEditingPanel = useUIStore((state) => state.setShowEditingPanel);
-  const showHummingReview = useUIStore((state) => state.showHummingReview);
-  const setShowHummingReview = useUIStore((state) => state.setShowHummingReview);
 
   // Track panel state (local - UI related)
   const [showTrackPanel, setShowTrackPanel] = useState(false);
@@ -95,10 +91,6 @@ export function NotationEditor() {
 
   // Debug note counts (local - rendered count is UI-specific, not playback-related)
   const [notesRenderedCount, setNotesRenderedCount] = useState(0);
-
-  // Humming review state (local - workflow specific)
-  const [hummingDetectedNotes, setHummingDetectedNotes] = useState<DetectedPitchEvent[] | null>(null);
-  const [hummingQualityWarning, setHummingQualityWarning] = useState<string | null>(null);
 
   // Container width for responsive layout
   const { containerRef: scoreContainerRef, width: containerWidth } = useContainerWidth();
@@ -367,50 +359,16 @@ export function NotationEditor() {
     }
   }, []);
 
-  // Handle humming recording complete - show review
-  const handleHummingComplete = useCallback((events: DetectedPitchEvent[]) => {
-    if (events.length === 0) {
-      setHummingQualityWarning('No notes detected. Try humming louder or with clearer pitch.');
-      return;
-    }
-
-    // Check if any events had low clarity (quality warning)
-    const avgClarity = events.reduce((sum, e) => sum + e.clarity, 0) / events.length;
-    if (avgClarity < 0.85) {
-      setHummingQualityWarning('Audio quality was low. Results may be inaccurate.');
-    } else {
-      setHummingQualityWarning(null);
-    }
-
-    setHummingDetectedNotes(events);
-    setShowHummingReview(true);
-    setShowCreativePanel(false); // Hide panel while reviewing
-  }, []);
-
-  // Handle review accept - add notes to composition
-  const handleReviewAccept = useCallback((notes: NoteElement[]) => {
+  // Handle humming notes accepted (after review in CreativeInputPanel)
+  const handleHummingAccept = useCallback((notes: NoteElement[]) => {
     // Add each note to the composition in sequence
     for (const note of notes) {
       if (note.type === 'note') {
         appendElement(note.pitch, note.duration, { isRest: false, chordType: 'none' });
       }
     }
-
-    // Close review and clear state
-    setShowHummingReview(false);
-    setHummingDetectedNotes(null);
-    setHummingQualityWarning(null);
     setSelectedElementId(null);
   }, [appendElement]);
-
-  // Handle review cancel
-  const handleReviewCancel = useCallback(() => {
-    setShowHummingReview(false);
-    setHummingDetectedNotes(null);
-    setHummingQualityWarning(null);
-    // Show creative panel again to continue input
-    setShowCreativePanel(true);
-  }, []);
 
   // Handle render complete callback from ScoreView
   const handleRenderComplete = useCallback((count: number) => {
@@ -1011,32 +969,15 @@ export function NotationEditor() {
       {/* Virtual Piano Keyboard */}
       {/* Creative Input Panel */}
       <CreativeInputPanel
-        isOpen={showCreativePanel && !showHummingReview}
+        isOpen={showCreativePanel}
         onClose={() => setShowCreativePanel(false)}
         onNoteInput={handlePianoInput}
-        onHummingComplete={handleHummingComplete}
+        onHummingAccept={handleHummingAccept}
         onRhythmComplete={handleRhythmInput}
         selectedDuration={selectedDuration}
         disabled={isPlaying}
+        bpm={composition?.tempo ?? 120}
       />
-
-      {/* Humming Review */}
-      {showHummingReview && hummingDetectedNotes && (
-        <div className="humming-review-container">
-          {hummingQualityWarning && (
-            <div className="quality-warning">
-              {hummingQualityWarning}
-            </div>
-          )}
-          <HummingReview
-            detectedNotes={hummingDetectedNotes}
-            onAccept={handleReviewAccept}
-            onCancel={handleReviewCancel}
-            defaultDuration={selectedDuration}
-            bpm={composition?.tempo ?? 120}
-          />
-        </div>
-      )}
 
       {/* Editing Panel */}
       <EditingPanel
