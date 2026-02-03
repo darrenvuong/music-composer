@@ -31,15 +31,21 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
     clearPreview,
   } = useExport();
 
-  // Close dropdown on outside click
+  // Close dropdown on outside click - AbortController ensures cleanup on unmount
   useEffect(() => {
+    const controller = new AbortController();
+
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+
+    document.addEventListener('mousedown', handleClickOutside, {
+      signal: controller.signal
+    });
+
+    return () => controller.abort();
   }, []);
 
   const handleMidiExport = () => {
