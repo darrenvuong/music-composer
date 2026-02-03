@@ -293,16 +293,17 @@ export function useAudio(): UseAudioReturn {
   }, [ensureAudioReady, clearAttackTimeouts]);
 
   const pausePlayback = useCallback(() => {
-    // Don't pause if an operation is in progress (prevents race conditions)
-    if (isOperatingRef.current) return;
+    // Note: We intentionally do NOT check isOperatingRef here.
+    // Pause should work during playback (when the lock is held).
+    // The lock prevents overlapping play operations, not pause.
     audioPausePlayback();
     setIsPlaying(false);
     setIsPaused(true);
   }, []);
 
   const resumePlayback = useCallback(async () => {
-    // Don't resume if an operation is in progress (prevents race conditions)
-    if (isOperatingRef.current) return;
+    // Note: We intentionally do NOT check isOperatingRef here.
+    // Resume should work when paused (lock may still be held from play).
     const resumed = await audioResumePlayback();
     if (resumed) {
       setIsPlaying(true);
