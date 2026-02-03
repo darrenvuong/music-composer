@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.5 of 22 (Business Logic Extraction)
-Plan: 0 of TBD in current phase
-Status: Not started
-Last activity: 2026-02-03 - Completed Phase 7.4 (Bug Fixes & Stability) - 8 plans, 17/17 must-haves verified
+Plan: 3 of 6 in current phase
+Status: In progress
+Last activity: 2026-02-03 - Completed 07.5-03-PLAN.md (HummingReview pitch extraction)
 
-Progress: [██████████] 100% milestone progress (Phases 1-7.3 complete)
+Progress: [██████████] 100% milestone progress (Phases 1-7.4 complete)
 
 ## Performance Metrics
 
@@ -245,6 +245,11 @@ Recent decisions affecting current work:
 - AbortController for event listener cleanup: use signal option in addEventListener, abort in cleanup
 - Operation lock pattern for async handlers: use ref + early return + try/finally
 
+**From Phase 07.5 execution:**
+- Pitch conversion utilities: always import from music-engine, never implement locally
+- shiftPitchBySemitones handles MIDI bounds (0-127) internally
+- pitchToString handles double sharps/flats correctly
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -307,5 +312,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-03
-Stopped at: Completed Phase 7.4 - all 8 plans executed and verified (17/17 must-haves)
+Stopped at: Completed 07.5-03-PLAN.md (HummingReview pitch extraction)
 Resume file: None
