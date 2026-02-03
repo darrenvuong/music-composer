@@ -18,6 +18,8 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   const [audioFormat, setAudioFormat] = useState<'mp3' | 'wav'>('mp3');
   const [audioQuality, setAudioQuality] = useState<AudioQuality>('high');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  // UI-level operation lock for defense-in-depth against rapid double-clicks
+  const isOperatingRef = useRef(false);
 
   const {
     isExporting,
@@ -49,18 +51,29 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   }, []);
 
   const handleMidiExport = () => {
-    exportMidi(composition);
+    if (isOperatingRef.current) return;
+    isOperatingRef.current = true;
+    exportMidi(composition).finally(() => {
+      isOperatingRef.current = false;
+    });
   };
 
   const handlePdfExport = () => {
-    if (svgRef.current) {
-      exportPdf(svgRef.current, composition);
-    }
+    if (isOperatingRef.current) return;
+    if (!svgRef.current) return;
+    isOperatingRef.current = true;
+    exportPdf(svgRef.current, composition).finally(() => {
+      isOperatingRef.current = false;
+    });
   };
 
   const handleAudioExport = () => {
+    if (isOperatingRef.current) return;
+    isOperatingRef.current = true;
     clearPreview();
-    exportAudio(composition, audioFormat, audioQuality);
+    exportAudio(composition, audioFormat, audioQuality).finally(() => {
+      isOperatingRef.current = false;
+    });
   };
 
   return (
