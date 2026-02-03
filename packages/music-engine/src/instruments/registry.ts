@@ -477,8 +477,15 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
 };
 
 /**
+ * Check if an instrument is a GM variant (for A/B testing).
+ */
+function isGMVariant(inst: InstrumentDefinition): boolean {
+  return inst.id.endsWith('-gm');
+}
+
+/**
  * Get an instrument definition by ID.
- * @param id The instrument ID (e.g., 'piano', 'violin')
+ * @param id The instrument ID (e.g., 'piano', 'violin', 'violin-gm')
  * @returns The instrument definition or undefined if not found
  */
 export function getInstrument(id: string): InstrumentDefinition | undefined {
@@ -487,18 +494,41 @@ export function getInstrument(id: string): InstrumentDefinition | undefined {
 
 /**
  * Get all instruments in a given family.
+ * By default, excludes GM variants (use includeGM to include them).
  * @param family The instrument family to filter by
+ * @param includeGM Whether to include GM variants (default: false)
  * @returns Array of instrument definitions in that family
  */
-export function getInstrumentsByFamily(family: InstrumentFamily): InstrumentDefinition[] {
-  return Object.values(INSTRUMENTS).filter(inst => inst.family === family);
+export function getInstrumentsByFamily(
+  family: InstrumentFamily,
+  includeGM: boolean = false
+): InstrumentDefinition[] {
+  return Object.values(INSTRUMENTS).filter(
+    inst => inst.family === family && (includeGM || !isGMVariant(inst))
+  );
 }
 
 /**
- * Get all available instruments.
- * @returns Array of all instrument definitions
+ * Get all available instruments (VCSL only, excludes GM variants).
+ * @returns Array of all VCSL instrument definitions
  */
 export function getAllInstruments(): InstrumentDefinition[] {
+  return Object.values(INSTRUMENTS).filter(inst => !isGMVariant(inst));
+}
+
+/**
+ * Get all GM variant instruments (for A/B quality testing).
+ * @returns Array of all GM variant instrument definitions
+ */
+export function getGMInstruments(): InstrumentDefinition[] {
+  return Object.values(INSTRUMENTS).filter(inst => isGMVariant(inst));
+}
+
+/**
+ * Get all instruments including GM variants.
+ * @returns Array of all instrument definitions (VCSL + GM)
+ */
+export function getAllInstrumentsIncludingGM(): InstrumentDefinition[] {
   return Object.values(INSTRUMENTS);
 }
 
