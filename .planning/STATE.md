@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 7.5 - Business Logic Extraction
+**Current focus:** Phase 8 - Instruments & Sound Library
 
 ## Current Position
 
-Phase: 7.5 of 22 (Business Logic Extraction)
-Plan: 6 of 6 in current phase
-Status: Phase complete
-Last activity: 2026-02-03 - Completed 07.5-06-PLAN.md (HummingReview duration extraction)
+Phase: 8 of 22 (Instruments & Sound Library)
+Plan: 2 of 8 in current phase
+Status: In progress
+Last activity: 2026-02-03 - Completed 08-02-PLAN.md (Howler.js Sound Effect Loader)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 66
+- Total plans completed: 68
 - Average duration: 3.1 min
-- Total execution time: 3.50 hours
+- Total execution time: 3.57 hours
 
 **By Phase:**
 
@@ -40,10 +40,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
+| 08-instruments-sound-library | 2 | 4min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 07.5-06 (3min), 07.5-05 (3min), 07.5-04 (3min), 07.5-03 (3min), 07.5-02 (3min)
-- Trend: Phase 7.5 complete, business logic extracted to music-engine
+- Last 5 plans: 08-02 (2min), 08-01 (2min), 07.5-06 (3min), 07.5-05 (3min), 07.5-04 (3min)
+- Trend: Phase 8 started, sound effect infrastructure in place
 
 *Updated after each plan completion*
 
@@ -258,6 +259,13 @@ Recent decisions affecting current work:
 - HummingReview uses msToDuration from music-engine for consistent duration handling
 - Beat calculation: use getElementBeatPosition from music-engine, not inline loops in components
 
+**From Phase 08 execution:**
+- Howler.js for sound effect playback (simpler API than Web Audio for one-shot audio)
+- SoundEffectLoader singleton pattern matching InstrumentLoader
+- Sound effect types in audio-bridge/src/types.ts (SoundEffect, SoundEffectLoadOptions, SoundEffectPlayOptions)
+- Preview mode auto-stops previous preview (playPreview/stopPreview)
+- Volume clamping 0-1 in setVolume()
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -320,5 +328,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-03
-Stopped at: Completed 07.5-06-PLAN.md (HummingReview duration extraction) - Phase 7.5 complete
+Stopped at: Completed 08-02-PLAN.md (Howler.js Sound Effect Loader)
 Resume file: None
