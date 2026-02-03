@@ -112,6 +112,9 @@ export function NotationEditor() {
   // SVG ref for PDF export
   const svgRef = useRef<SVGElement | null>(null);
 
+  // AbortController for keyboard listener cleanup
+  const keyboardAbortRef = useRef<AbortController | null>(null);
+
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
@@ -254,6 +257,9 @@ export function NotationEditor() {
 
   // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
+    // Create new AbortController for this effect
+    keyboardAbortRef.current = new AbortController();
+
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't intercept when typing in input/textarea
       const active = document.activeElement;
@@ -284,8 +290,13 @@ export function NotationEditor() {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, {
+      signal: keyboardAbortRef.current.signal
+    });
+
+    return () => {
+      keyboardAbortRef.current?.abort();
+    };
   }, [selectedElementId, handlePitchShift]);
 
   // Get effective duration (with dot applied if needed)
