@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { createNote } from 'music-engine';
+import { createNote, shiftPitchBySemitones, pitchToString } from 'music-engine';
 import { quantizeDuration } from 'creative-input';
 import type { Pitch, Duration, NoteElement } from 'types';
 import type { DetectedPitchEvent } from '../../hooks/usePitchDetection';
@@ -22,75 +22,6 @@ interface HummingReviewProps {
   defaultDuration: Duration;
   /** BPM for duration quantization (default 120) */
   bpm?: number;
-}
-
-// Pitch step order for semitone calculations
-const PITCH_STEPS: Pitch['step'][] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-const SEMITONES_FROM_C = [0, 2, 4, 5, 7, 9, 11]; // C, D, E, F, G, A, B
-
-/**
- * Convert pitch to semitone number (C0 = 0, C#0 = 1, etc.)
- */
-function pitchToSemitone(pitch: Pitch): number {
-  const stepIndex = PITCH_STEPS.indexOf(pitch.step);
-  const baseSemitone = SEMITONES_FROM_C[stepIndex];
-  return pitch.octave * 12 + baseSemitone + (pitch.alter ?? 0);
-}
-
-/**
- * Convert semitone number back to pitch
- */
-function semitoneToPitch(semitone: number): Pitch {
-  const octave = Math.floor(semitone / 12);
-  const noteInOctave = semitone % 12;
-
-  // Find the closest natural note
-  let stepIndex = 0;
-  let alter: Pitch['alter'] = 0;
-
-  for (let i = 0; i < SEMITONES_FROM_C.length; i++) {
-    if (SEMITONES_FROM_C[i] === noteInOctave) {
-      stepIndex = i;
-      alter = 0;
-      break;
-    } else if (SEMITONES_FROM_C[i] === noteInOctave - 1) {
-      // Sharp of previous note
-      stepIndex = i;
-      alter = 1;
-      break;
-    } else if (i > 0 && SEMITONES_FROM_C[i] === noteInOctave + 1) {
-      // Flat of next note (prefer sharps)
-      stepIndex = i;
-      alter = -1;
-      break;
-    }
-  }
-
-  // Handle edge case where we're at the end
-  if (alter === 0 && SEMITONES_FROM_C[stepIndex] !== noteInOctave) {
-    // Must be a sharp
-    for (let i = 0; i < SEMITONES_FROM_C.length; i++) {
-      if (SEMITONES_FROM_C[i] + 1 === noteInOctave) {
-        stepIndex = i;
-        alter = 1;
-        break;
-      }
-    }
-  }
-
-  return {
-    step: PITCH_STEPS[stepIndex],
-    octave,
-    alter: alter !== 0 ? alter : undefined,
-  };
-}
-
-/**
- * Format pitch to display string (e.g., "C4", "F#5")
- */
-function formatPitch(pitch: Pitch): string {
-  const alterSymbol = pitch.alter === 1 ? '#' : pitch.alter === -1 ? 'b' : '';
-  return `${pitch.step}${alterSymbol}${pitch.octave}`;
 }
 
 /**
@@ -142,9 +73,7 @@ export function HummingReview({
     setEditedNotes(notes => notes.map(note => {
       if (note.id !== selectedNoteId) return note;
 
-      const currentSemitone = pitchToSemitone(note.pitch);
-      const newSemitone = Math.max(0, Math.min(127, currentSemitone + semitones));
-      const newPitch = semitoneToPitch(newSemitone);
+      const newPitch = shiftPitchBySemitones(note.pitch, semitones);
 
       return { ...note, pitch: newPitch };
     }));
@@ -199,7 +128,7 @@ export function HummingReview({
               className={`review-note ${selectedNoteId === note.id ? 'selected' : ''}`}
               onClick={() => handleNoteClick(note.id)}
             >
-              <span className="note-pitch">{formatPitch(note.pitch)}</span>
+              <span className="note-pitch">{pitchToString(note.pitch)}</span>
               <span className="note-duration">{formatDuration(note.durationMs)}</span>
             </div>
           ))
@@ -225,7 +154,7 @@ export function HummingReview({
             >
               -
             </button>
-            <span className="current-pitch">{formatPitch(selectedNote.pitch)}</span>
+            <span className="current-pitch">{pitchToString(selectedNote.pitch)}</span>
             <button
               className="adjust-btn"
               onClick={() => adjustPitch(+1)}
