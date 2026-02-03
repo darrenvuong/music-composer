@@ -24,7 +24,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7.1: Multi-Track Foundation** - Multiple tracks, instruments, clefs (INSERTED)
 - [x] **Phase 7.2: Frontend Refactoring** - Modular renderer, extracted hooks, comprehensive tests (INSERTED)
 - [x] **Phase 7.3: Code Quality Foundation** - API error handling, pitch consolidation, logging standardization (INSERTED)
-- [ ] **Phase 7.4: Bug Fixes & Stability** - Race conditions, memory leaks, async cleanup (INSERTED)
+- [x] **Phase 7.4: Bug Fixes & Stability** - Race conditions, memory leaks, async cleanup (INSERTED)
 - [ ] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
 - [ ] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
 - [ ] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
@@ -310,14 +310,14 @@ Plans:
 **Reference**: See .planning/phases/07.4-bug-fixes-stability/BUGS.md for detailed bug analysis
 
 Plans:
-- [ ] 07.4-01-PLAN.md — Fix race conditions and async cleanup in useAudio hook
-- [ ] 07.4-02-PLAN.md — Fix URL leaks and unmount cleanup in useExport hook
-- [ ] 07.4-03-PLAN.md — Fix animation frame buildup and add mic retry in usePitchDetection
-- [ ] 07.4-04-PLAN.md — Fix instrument loading race condition in usePlaybackState and TrackPanel
-- [ ] 07.4-05-PLAN.md — Fix keyboard listeners and playback buttons in NotationEditor
-- [ ] 07.4-06-PLAN.md — Fix keyboard handling and cleanup in PianoKeyboard
-- [ ] 07.4-07-PLAN.md — Fix outside click leak and double export in ExportDropdown
-- [ ] 07.4-08-PLAN.md — Add error boundaries with react-error-boundary
+- [x] 07.4-01-PLAN.md — Fix race conditions and async cleanup in useAudio hook
+- [x] 07.4-02-PLAN.md — Fix URL leaks and unmount cleanup in useExport hook
+- [x] 07.4-03-PLAN.md — Fix animation frame buildup and add mic retry in usePitchDetection
+- [x] 07.4-04-PLAN.md — Fix instrument loading race condition in usePlaybackState and TrackPanel
+- [x] 07.4-05-PLAN.md — Fix keyboard listeners and playback buttons in NotationEditor
+- [x] 07.4-06-PLAN.md — Fix keyboard handling and cleanup in PianoKeyboard
+- [x] 07.4-07-PLAN.md — Fix outside click leak and double export in ExportDropdown
+- [x] 07.4-08-PLAN.md — Add error boundaries with react-error-boundary
 
 ### Phase 7.5: Business Logic Extraction (INSERTED)
 **Goal**: Extract music theory logic from components to enable swappable UX layer
@@ -523,7 +523,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.1 Multi-Track Foundation | 7/7 | Complete | 2026-02-02 |
 | 7.2 Frontend Refactoring | 4/4 | Complete | 2026-02-02 |
 | 7.3 Code Quality Foundation | 3/3 | Complete | 2026-02-02 |
-| 7.4 Bug Fixes & Stability | 0/8 | Not started | - |
+| 7.4 Bug Fixes & Stability | 8/8 | Complete | 2026-02-03 |
 | 7.5 Business Logic Extraction | 0/TBD | Not started | - |
 | 8. Instruments & Sound Library | 0/TBD | Not started | - |
 | 9. Quality Improvements | 0/TBD | Not started | - |
