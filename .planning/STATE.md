@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.4 of 22 (Bug Fixes & Stability)
-Plan: 6 of TBD in current phase
+Plan: 5 of TBD in current phase
 Status: In progress
-Last activity: 2026-02-03 - Completed 07.4-06 (PianoKeyboard focus and cleanup)
+Last activity: 2026-02-03 - Completed 07.4-05 (NotationEditor keyboard listeners and playback button)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.3 complete)
 
@@ -240,6 +240,9 @@ Recent decisions affecting current work:
 - getErrorMessage helper for unknown error type handling (instanceof Error check with string fallback)
 - ErrorBoundary wrapping pattern: wrap main content with FallbackComponent prop
 - ErrorFallback provides Try again (resetErrorBoundary) and Reload page options
+- Focus-aware keyboard shortcuts: check document.activeElement (INPUT/TEXTAREA/contentEditable) before handling
+- AbortController for event listener cleanup: use signal option in addEventListener, abort in cleanup
+- Operation lock pattern for async handlers: use ref + early return + try/finally
 
 ### Roadmap Evolution
 
@@ -303,5 +306,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-03
-Stopped at: Completed 07.4-06-PLAN.md (PianoKeyboard focus check and AbortController cleanup)
+Stopped at: Completed 07.4-05-PLAN.md (NotationEditor keyboard listeners and playback button safety)
 Resume file: None
