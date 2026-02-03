@@ -5,6 +5,7 @@ import {
   INSTRUMENT_FAMILIES,
 } from 'music-engine';
 import type { InstrumentDefinition, InstrumentFamily } from 'types';
+import { InstrumentPreview } from './InstrumentPreview';
 import './InstrumentPicker.css';
 
 interface InstrumentPickerProps {
@@ -16,6 +17,8 @@ interface InstrumentPickerProps {
 export function InstrumentPicker({ isOpen, onClose, onSelect }: InstrumentPickerProps) {
   const [selectedFamily, setSelectedFamily] = useState<InstrumentFamily | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // Track which instrument is currently previewing (to stop others)
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
 
   const instruments = selectedFamily === 'all'
     ? getAllInstruments()
@@ -69,16 +72,22 @@ export function InstrumentPicker({ isOpen, onClose, onSelect }: InstrumentPicker
 
         <div className="instrument-picker-list">
           {filteredInstruments.map(instrument => (
-            <button
-              key={instrument.id}
-              className="instrument-item"
-              onClick={() => handleSelect(instrument)}
-            >
-              <span className="instrument-name">{instrument.name}</span>
-              <span className="instrument-clef">
-                {instrument.defaultClefs.join(', ')}
-              </span>
-            </button>
+            <div key={instrument.id} className="instrument-item-container">
+              <button
+                className="instrument-item"
+                onClick={() => handleSelect(instrument)}
+              >
+                <span className="instrument-name">{instrument.name}</span>
+                <span className="instrument-clef">
+                  {instrument.defaultClefs.join(', ')}
+                </span>
+              </button>
+              <InstrumentPreview
+                instrumentId={instrument.id}
+                onPreviewStart={() => setPreviewingId(instrument.id)}
+                shouldStop={previewingId !== null && previewingId !== instrument.id}
+              />
+            </div>
           ))}
           {filteredInstruments.length === 0 && (
             <div className="no-instruments">No instruments found</div>
