@@ -9,7 +9,7 @@ import type { InstrumentDefinition, InstrumentFamily } from 'types';
  * - Audio playback (soundfont mapping)
  */
 export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
-  // Keyboard
+  // Keyboard - Piano uses SplendidGrandPiano (special case in loader, no soundfontLibrary needed)
   piano: {
     id: 'piano',
     name: 'Piano',
@@ -19,10 +19,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     transposition: 0,
     writtenRange: { low: 'A0', high: 'C8' },
     soundingRange: { low: 'A0', high: 'C8' },
-    soundfontId: 'piano', // Already supported in audio-bridge
+    soundfontId: 'piano',
   },
 
-  // Strings
+  // Strings - All use VCSL (high quality, CC0 licensed)
   violin: {
     id: 'violin',
     name: 'Violin',
@@ -33,6 +33,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'G3', high: 'E7' },
     soundingRange: { low: 'G3', high: 'E7' },
     soundfontId: 'violin',
+    soundfontLibrary: 'vcsl',
   },
   viola: {
     id: 'viola',
@@ -44,6 +45,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C3', high: 'E6' },
     soundingRange: { low: 'C3', high: 'E6' },
     soundfontId: 'viola',
+    soundfontLibrary: 'vcsl',
   },
   cello: {
     id: 'cello',
@@ -55,9 +57,22 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C2', high: 'A5' },
     soundingRange: { low: 'C2', high: 'A5' },
     soundfontId: 'cello',
+    soundfontLibrary: 'vcsl',
+  },
+  contrabass: {
+    id: 'contrabass',
+    name: 'Contrabass',
+    nameShort: 'Cb.',
+    family: 'strings',
+    defaultClefs: ['bass'],
+    transposition: 0, // Sounds octave lower than written but notated in bass clef
+    writtenRange: { low: 'C1', high: 'G4' },
+    soundingRange: { low: 'C1', high: 'G4' },
+    soundfontId: 'contrabass',
+    soundfontLibrary: 'vcsl',
   },
 
-  // Woodwinds
+  // Woodwinds - All use VCSL
   flute: {
     id: 'flute',
     name: 'Flute',
@@ -68,6 +83,43 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C4', high: 'D7' },
     soundingRange: { low: 'C4', high: 'D7' },
     soundfontId: 'flute',
+    soundfontLibrary: 'vcsl',
+  },
+  piccolo: {
+    id: 'piccolo',
+    name: 'Piccolo',
+    nameShort: 'Picc.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: -12, // Sounds octave higher than written
+    writtenRange: { low: 'D4', high: 'C7' },
+    soundingRange: { low: 'D5', high: 'C8' },
+    soundfontId: 'piccolo',
+    soundfontLibrary: 'vcsl',
+  },
+  oboe: {
+    id: 'oboe',
+    name: 'Oboe',
+    nameShort: 'Ob.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: 0,
+    writtenRange: { low: 'Bb3', high: 'G6' },
+    soundingRange: { low: 'Bb3', high: 'G6' },
+    soundfontId: 'oboe',
+    soundfontLibrary: 'vcsl',
+  },
+  'english-horn': {
+    id: 'english-horn',
+    name: 'English Horn',
+    nameShort: 'E.H.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: 7, // F instrument: written C sounds F (perfect 5th lower)
+    writtenRange: { low: 'E3', high: 'C6' },
+    soundingRange: { low: 'A2', high: 'F5' },
+    soundfontId: 'english-horn',
+    soundfontLibrary: 'vcsl',
   },
   clarinet: {
     id: 'clarinet',
@@ -79,9 +131,22 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'E3', high: 'C7' },
     soundingRange: { low: 'D3', high: 'Bb6' },
     soundfontId: 'clarinet',
+    soundfontLibrary: 'vcsl',
+  },
+  bassoon: {
+    id: 'bassoon',
+    name: 'Bassoon',
+    nameShort: 'Bsn.',
+    family: 'woodwind',
+    defaultClefs: ['bass'],
+    transposition: 0,
+    writtenRange: { low: 'Bb1', high: 'Eb5' },
+    soundingRange: { low: 'Bb1', high: 'Eb5' },
+    soundfontId: 'bassoon',
+    soundfontLibrary: 'vcsl',
   },
 
-  // Brass
+  // Brass - All use VCSL
   trumpet: {
     id: 'trumpet',
     name: 'Trumpet in Bb',
@@ -92,6 +157,19 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'F#3', high: 'D6' },
     soundingRange: { low: 'E3', high: 'C6' },
     soundfontId: 'trumpet',
+    soundfontLibrary: 'vcsl',
+  },
+  'french-horn': {
+    id: 'french-horn',
+    name: 'French Horn in F',
+    nameShort: 'Hn.',
+    family: 'brass',
+    defaultClefs: ['treble'],
+    transposition: 7, // F instrument: written C sounds F (perfect 5th lower)
+    writtenRange: { low: 'F#2', high: 'C6' },
+    soundingRange: { low: 'B1', high: 'F5' },
+    soundfontId: 'french-horn',
+    soundfontLibrary: 'vcsl',
   },
   trombone: {
     id: 'trombone',
@@ -103,6 +181,93 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'E2', high: 'F5' },
     soundingRange: { low: 'E2', high: 'F5' },
     soundfontId: 'trombone',
+    soundfontLibrary: 'vcsl',
+  },
+  tuba: {
+    id: 'tuba',
+    name: 'Tuba',
+    nameShort: 'Tba.',
+    family: 'brass',
+    defaultClefs: ['bass'],
+    transposition: 0,
+    writtenRange: { low: 'D1', high: 'F4' },
+    soundingRange: { low: 'D1', high: 'F4' },
+    soundfontId: 'tuba',
+    soundfontLibrary: 'vcsl',
+  },
+
+  // Pitched Percussion - All use VCSL
+  timpani: {
+    id: 'timpani',
+    name: 'Timpani',
+    nameShort: 'Timp.',
+    family: 'percussion',
+    defaultClefs: ['bass'],
+    transposition: 0,
+    writtenRange: { low: 'D2', high: 'C4' },
+    soundingRange: { low: 'D2', high: 'C4' },
+    soundfontId: 'timpani',
+    soundfontLibrary: 'vcsl',
+  },
+  xylophone: {
+    id: 'xylophone',
+    name: 'Xylophone',
+    nameShort: 'Xyl.',
+    family: 'percussion',
+    defaultClefs: ['treble'],
+    transposition: -12, // Sounds octave higher than written
+    writtenRange: { low: 'F4', high: 'C7' },
+    soundingRange: { low: 'F5', high: 'C8' },
+    soundfontId: 'xylophone',
+    soundfontLibrary: 'vcsl',
+  },
+  glockenspiel: {
+    id: 'glockenspiel',
+    name: 'Glockenspiel',
+    nameShort: 'Glock.',
+    family: 'percussion',
+    defaultClefs: ['treble'],
+    transposition: -24, // Sounds two octaves higher than written
+    writtenRange: { low: 'G3', high: 'C6' },
+    soundingRange: { low: 'G5', high: 'C8' },
+    soundfontId: 'glockenspiel',
+    soundfontLibrary: 'vcsl',
+  },
+  vibraphone: {
+    id: 'vibraphone',
+    name: 'Vibraphone',
+    nameShort: 'Vib.',
+    family: 'percussion',
+    defaultClefs: ['treble'],
+    transposition: 0,
+    writtenRange: { low: 'F3', high: 'F6' },
+    soundingRange: { low: 'F3', high: 'F6' },
+    soundfontId: 'vibraphone',
+    soundfontLibrary: 'vcsl',
+  },
+  marimba: {
+    id: 'marimba',
+    name: 'Marimba',
+    nameShort: 'Mar.',
+    family: 'percussion',
+    defaultClefs: ['treble', 'bass'], // Grand staff for full range
+    transposition: 0,
+    writtenRange: { low: 'A2', high: 'C7' },
+    soundingRange: { low: 'A2', high: 'C7' },
+    soundfontId: 'marimba',
+    soundfontLibrary: 'vcsl',
+  },
+  'tubular-bells': {
+    id: 'tubular-bells',
+    name: 'Tubular Bells',
+    nameShort: 'T.B.',
+    family: 'percussion',
+    defaultClefs: ['treble'],
+    transposition: 0,
+    writtenRange: { low: 'C4', high: 'F5' },
+    soundingRange: { low: 'C4', high: 'F5' },
+    soundfontId: 'tubular-bells',
+    soundfontLibrary: 'vcsl',
   },
 };
 
