@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 8 of 22 (Instruments & Sound Library)
-Plan: 5 of 8 in current phase
+Plan: 6 of 8 in current phase
 Status: In progress
-Last activity: 2026-02-04 - Completed 08-05-PLAN.md (Instrument Loading Hook)
+Last activity: 2026-02-04 - Completed 08-06-PLAN.md (Instrument Browser)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 71
+- Total plans completed: 72
 - Average duration: 3.1 min
-- Total execution time: 3.66 hours
+- Total execution time: 3.7 hours
 
 **By Phase:**
 
@@ -40,11 +40,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
-| 08-instruments-sound-library | 5 | 10min | 2min |
+| 08-instruments-sound-library | 6 | 12min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 08-05 (2min), 08-04 (2min), 08-03 (2min), 08-02 (2min), 08-01 (2min)
-- Trend: Phase 8 progressing smoothly, instrument loading hook complete
+- Last 5 plans: 08-06 (2min), 08-05 (2min), 08-04 (2min), 08-03 (2min), 08-02 (2min)
+- Trend: Phase 8 progressing smoothly, unified InstrumentBrowser complete
 
 *Updated after each plan completion*
 
@@ -287,6 +287,10 @@ Recent decisions affecting current work:
 - isReady defaults true until preload() called (ready-by-default pattern)
 - AbortController cleanup on unmount or re-preload
 - Hook barrel export at apps/web/src/hooks/index.ts
+- InstrumentBrowser: unified tabbed modal for Instruments and Sound Effects selection
+- VCSL shown by default in browser (higher quality), GM accessible via toggle for testing
+- Family filters only shown for VCSL library (GM shows all variants together)
+- Library toggle pattern: VCSL (HQ) / GM (Test) for A/B quality comparison
 
 ### Roadmap Evolution
 
@@ -350,5 +354,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-04
-Stopped at: Completed 08-05-PLAN.md (Instrument Loading Hook)
+Stopped at: Completed 08-06-PLAN.md (Instrument Browser)
 Resume file: None
