@@ -40,6 +40,8 @@ export interface InstrumentDefinition {
   soundingRange: { low: string; high: string };
   /** ID for loading audio samples in audio-bridge */
   soundfontId: string;
+  /** Which soundfont library to use for audio loading */
+  soundfontLibrary?: 'vcsl' | 'gm';
   /** Optional icon identifier for UI display */
   iconName?: string;
 }
