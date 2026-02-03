@@ -27,6 +27,7 @@ import {
   FIFTHS_TO_KEY_LABEL,
   applyDot,
   shiftPitchByStep,
+  getElementBeatPosition,
 } from 'music-engine';
 import { useAudio } from '../hooks/useAudio';
 import { DEMO_SONGS } from '../utils/demoSongs';
@@ -466,52 +467,10 @@ export function NotationEditor() {
     });
   }, [selectedElementId, updateElementById]);
 
-  // Get beat position of selected element
+  // Get beat position of selected element (delegates to music-engine utility)
   const getSelectedElementBeat = useCallback((): number | null => {
     if (!selectedElementId || !composition) return null;
-
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
-    const beatsPerMeasure = composition.timeSignature.numerator;
-    let currentBeat = 0;
-
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.id === selectedElementId) {
-          // Check if element has startBeat (from MIDI)
-          if ('startBeat' in element && element.startBeat !== undefined) {
-            return element.startBeat;
-          }
-          return currentBeat;
-        }
-        // Check inside tuplets
-        if (element.type === 'tuplet') {
-          const tuplet = element as { type: 'tuplet'; ratio: { actual: number; normal: number }; elements: NoteElement[] };
-          let tupletBeatOffset = 0;
-          for (const te of tuplet.elements) {
-            if (te.id === selectedElementId) {
-              if ('startBeat' in te && te.startBeat !== undefined) {
-                return te.startBeat;
-              }
-              return currentBeat + tupletBeatOffset;
-            }
-            // Calculate beat offset within tuplet
-            const writtenDuration = te.duration.numerator / te.duration.denominator * beatsPerMeasure;
-            const actualDuration = writtenDuration * (tuplet.ratio.normal / tuplet.ratio.actual);
-            tupletBeatOffset += actualDuration;
-          }
-          // Advance by tuplet's total duration
-          const tupletTotalWritten = tuplet.elements.reduce(
-            (sum, el) => sum + el.duration.numerator / el.duration.denominator * beatsPerMeasure, 0
-          );
-          currentBeat += tupletTotalWritten * (tuplet.ratio.normal / tuplet.ratio.actual);
-        } else {
-          // Advance by element duration
-          const dur = 'duration' in element ? element.duration : { numerator: 1, denominator: 4 };
-          currentBeat += dur.numerator / dur.denominator * beatsPerMeasure;
-        }
-      }
-    }
-    return null;
+    return getElementBeatPosition(composition, selectedElementId);
   }, [selectedElementId, composition]);
 
   // Handle starting a hairpin
