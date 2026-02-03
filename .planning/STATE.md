@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 7.3 - Code Quality Foundation
+**Current focus:** Phase 7.4 - Bug Fixes & Stability
 
 ## Current Position
 
-Phase: 7.3 of 15 (Code Quality Foundation)
-Plan: 3 of 3 in current phase
-Status: Phase complete
-Last activity: 2026-02-02 - Completed 07.3-03-PLAN.md (Consistent Error Logging)
+Phase: 7.4 of 22 (Bug Fixes & Stability)
+Plan: 8 of TBD in current phase
+Status: In progress
+Last activity: 2026-02-03 - Completed 07.4-08 (Error boundaries)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.3 complete)
 
@@ -235,6 +235,12 @@ Recent decisions affecting current work:
 - Web app logger wrapper at utils/logger.ts re-exports from music-engine
 - Logger pattern: logger.error('Message', error, { component, action, ...context })
 
+**From Phase 07.4 execution:**
+- react-error-boundary v6 for type-safe error boundaries
+- getErrorMessage helper for unknown error type handling (instanceof Error check with string fallback)
+- ErrorBoundary wrapping pattern: wrap main content with FallbackComponent prop
+- ErrorFallback provides Try again (resetErrorBoundary) and Reload page options
+
 ### Roadmap Evolution
 
 - Phase 3.1 inserted after Phase 3: Music Model Richness (URGENT) - enhance types for fuller expression
@@ -261,6 +267,21 @@ Recent decisions affecting current work:
   - Reason: Technical foundation (API errors, pitch consolidation, logging) needed before UX work
   - Strategic shift: Focus on core quality and interfaces before adding UX polish
   - Moved from Phase 8 prerequisites to enable rapid iteration on core features
+- Phase 7.4 inserted after Phase 7.3: Bug Fixes & Stability (INSERTED)
+  - Reason: Codebase analysis identified 29 UX bugs (14 high severity)
+  - Focus: Race conditions in play/pause, memory leaks, async cleanup, error boundaries
+  - Goal: Stable foundation before UX polish
+- Phase 7.5 inserted after Phase 7.4: Business Logic Extraction (INSERTED)
+  - Reason: Analysis showed tight coupling - music theory logic scattered in components
+  - Focus: Extract beat calculation, duration math, pitch conversion to music-engine
+  - Goal: UX becomes thin layer over clean interfaces, enabling swappable UI
+- Major roadmap expansion (2026-02-02): Added 5 new phases before deployment phases
+  - Phase 8: Instruments & Sound Library - New frontend instruments, HQ backend instruments, soundbites (helicopter, etc.)
+  - Phase 9: Quality Improvements - Sound quality, latency, transcription accuracy, creative input polish, complex MIDI testing
+  - Phase 10: Core Features Expansion - Drum beats, piano roll, DAW integration, track layering, repeatable sections
+  - Phase 11: Testing & Benchmarks - MIDI/DAW/notation accuracy benchmarks, regression testing, CI pipeline
+  - Phase 12: AI Features - AI-powered composition assistance (scope TBD - to be brainstormed)
+  - Former phases 8-12 renumbered to 13-17 (Web Usability, iOS, Android, Freemium, Auth)
 
 ### Pending Todos
 
@@ -281,6 +302,6 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-02-02
-Stopped at: Completed 07.3-03-PLAN.md (Consistent Error Logging) - Phase 7.3 complete
+Last session: 2026-02-03
+Stopped at: Completed 07.4-08-PLAN.md (Error boundaries for graceful crash handling)
 Resume file: None
