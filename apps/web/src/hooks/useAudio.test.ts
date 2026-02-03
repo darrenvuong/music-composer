@@ -12,7 +12,7 @@ vi.mock('audio-bridge', () => ({
   initAudio: vi.fn().mockResolvedValue(undefined),
   playNote: vi.fn(),
   isAudioInitialized: vi.fn(() => true),
-  playComposition: vi.fn().mockImplementation((_notes, options) => {
+  playComposition: vi.fn().mockImplementation((_notes, _options) => {
     // Simulate async playback - don't call onComplete immediately
     return Promise.resolve();
   }),
@@ -111,7 +111,12 @@ describe('useAudio', () => {
       const { result } = renderHook(() => useAudio());
 
       // Start playback - this sets isOperatingRef.current = true
-      const notes = [{ midi: 60, time: 0, duration: 1, velocity: 80 }];
+      const notes = [{
+        pitch: { step: 'C' as const, octave: 4 },
+        duration: { numerator: 1, denominator: 4 },
+        startTime: 0,
+        velocity: 80,
+      }];
 
       await act(async () => {
         // Don't await - we want playback to be "in progress"
@@ -219,7 +224,12 @@ describe('useAudio', () => {
       const { result } = renderHook(() => useAudio());
 
       // Start playback
-      const notes = [{ midi: 60, time: 0, duration: 1, velocity: 80 }];
+      const notes = [{
+        pitch: { step: 'C' as const, octave: 4 },
+        duration: { numerator: 1, denominator: 4 },
+        startTime: 0,
+        velocity: 80,
+      }];
       await act(async () => {
         result.current.playComposition(notes, { tempo: 120 });
       });
@@ -246,7 +256,12 @@ describe('useAudio', () => {
     it('prevents concurrent playback calls', async () => {
       const { result } = renderHook(() => useAudio());
 
-      const notes = [{ midi: 60, time: 0, duration: 1, velocity: 80 }];
+      const notes = [{
+        pitch: { step: 'C' as const, octave: 4 },
+        duration: { numerator: 1, denominator: 4 },
+        startTime: 0,
+        velocity: 80,
+      }];
 
       // Start first playback
       await act(async () => {
@@ -267,7 +282,12 @@ describe('useAudio', () => {
     it('sets isPlaying to true when starting', async () => {
       const { result } = renderHook(() => useAudio());
 
-      const notes = [{ midi: 60, time: 0, duration: 1, velocity: 80 }];
+      const notes = [{
+        pitch: { step: 'C' as const, octave: 4 },
+        duration: { numerator: 1, denominator: 4 },
+        startTime: 0,
+        velocity: 80,
+      }];
 
       await act(async () => {
         result.current.playComposition(notes, { tempo: 120 });
