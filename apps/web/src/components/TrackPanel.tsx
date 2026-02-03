@@ -8,7 +8,7 @@ import {
   initAudio,
   loadInstrument,
 } from 'audio-bridge';
-import { InstrumentPicker } from './InstrumentPicker';
+import { InstrumentBrowser } from './InstrumentBrowser';
 import './TrackPanel.css';
 
 interface TrackPanelProps {
@@ -17,7 +17,7 @@ interface TrackPanelProps {
 }
 
 export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
-  const [showInstrumentPicker, setShowInstrumentPicker] = useState(false);
+  const [showInstrumentBrowser, setShowInstrumentBrowser] = useState(false);
   const [loadingInstruments, setLoadingInstruments] = useState<Set<string>>(new Set());
 
   // Ref-based lock to prevent concurrent track additions
@@ -64,7 +64,7 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
     // Add the track (outside try/catch so it happens even if load fails)
     const trackId = addTrackWithInstrument(instrumentId);
     setSelectedTrack(trackId);
-    setShowInstrumentPicker(false);
+    setShowInstrumentBrowser(false);
   }, [addTrackWithInstrument, setSelectedTrack]);
 
   const handleRemoveTrack = useCallback((trackId: string) => {
@@ -177,16 +177,16 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
 
       <button
         className="add-track-btn"
-        onClick={() => setShowInstrumentPicker(true)}
+        onClick={() => setShowInstrumentBrowser(true)}
         disabled={loadingInstruments.size > 0}
       >
         {loadingInstruments.size > 0 ? 'Loading...' : '+ Add Track'}
       </button>
 
-      <InstrumentPicker
-        isOpen={showInstrumentPicker}
-        onClose={() => setShowInstrumentPicker(false)}
-        onSelect={handleAddTrack}
+      <InstrumentBrowser
+        isOpen={showInstrumentBrowser}
+        onClose={() => setShowInstrumentBrowser(false)}
+        onSelectInstrument={handleAddTrack}
       />
     </div>
   );
