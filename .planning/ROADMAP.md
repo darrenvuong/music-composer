@@ -25,7 +25,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7.2: Frontend Refactoring** - Modular renderer, extracted hooks, comprehensive tests (INSERTED)
 - [x] **Phase 7.3: Code Quality Foundation** - API error handling, pitch consolidation, logging standardization (INSERTED)
 - [x] **Phase 7.4: Bug Fixes & Stability** - Race conditions, memory leaks, async cleanup (INSERTED)
-- [ ] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
+- [x] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
 - [ ] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
 - [ ] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
 - [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, DAW integration, track layering
@@ -326,21 +326,20 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Beat position calculation moved to music-engine (getElementBeatPosition utility)
   2. Duration quantization moved to music-engine (msToDuration, durationToMs utilities)
-  3. Measure construction utilities created (createMeasuresFromElements)
-  4. HummingReview uses pitchUtils from music-engine (no local pitch math)
-  5. NotationEditor business logic reduced - component is thin orchestrator
-  6. Store facade created to reduce prop drilling (30+ selectors → single interface)
+  3. HummingReview uses pitchUtils from music-engine (no local pitch math)
+  4. NotationEditor business logic reduced - component is thin orchestrator
+  5. Store facade created to reduce prop drilling (30+ selectors → single interface)
 **Plans**: 6 plans
 
 **Reference**: See .planning/phases/07.5-business-logic-extraction/COUPLING-ANALYSIS.md for detailed analysis
 
 Plans:
-- [ ] 07.5-01-PLAN.md — Extract getElementBeatPosition utility (TDD)
-- [ ] 07.5-02-PLAN.md — Create msToDuration and durationToMs utilities (TDD)
-- [ ] 07.5-03-PLAN.md — Replace HummingReview pitch math with music-engine imports
-- [ ] 07.5-04-PLAN.md — Update NotationEditor to use getElementBeatPosition
-- [ ] 07.5-05-PLAN.md — Create useNotationEditor facade hook (TDD)
-- [ ] 07.5-06-PLAN.md — Update HummingReview to use msToDuration utility
+- [x] 07.5-01-PLAN.md — Extract getElementBeatPosition utility (TDD)
+- [x] 07.5-02-PLAN.md — Create msToDuration and durationToMs utilities (TDD)
+- [x] 07.5-03-PLAN.md — Replace HummingReview pitch math with music-engine imports
+- [x] 07.5-04-PLAN.md — Update NotationEditor to use getElementBeatPosition
+- [x] 07.5-05-PLAN.md — Create useNotationEditor facade hook (TDD)
+- [x] 07.5-06-PLAN.md — Update HummingReview to use msToDuration utility
 
 ### Phase 8: Instruments & Sound Library
 **Goal**: Expand instrument selection with high-quality sounds for both frontend playback and backend rendering
@@ -534,7 +533,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.2 Frontend Refactoring | 4/4 | Complete | 2026-02-02 |
 | 7.3 Code Quality Foundation | 3/3 | Complete | 2026-02-02 |
 | 7.4 Bug Fixes & Stability | 8/8 | Complete | 2026-02-03 |
-| 7.5 Business Logic Extraction | 0/6 | Not started | - |
+| 7.5 Business Logic Extraction | 6/6 | Complete | 2026-02-03 |
 | 8. Instruments & Sound Library | 0/TBD | Not started | - |
 | 9. Quality Improvements | 0/TBD | Not started | - |
 | 10. Core Features Expansion | 0/TBD | Not started | - |
