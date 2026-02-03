@@ -260,6 +260,16 @@ Recent decisions affecting current work:
 - Beat calculation: use getElementBeatPosition from music-engine, not inline loops in components
 
 **From Phase 08 execution:**
+- soundfontLibrary field in InstrumentDefinition: 'vcsl' | 'gm' determines smplr class
+- VCSL (Versilian) as default for all orchestral instruments (high quality, CC0 licensed)
+- GM variants with -gm suffix for A/B quality comparison testing
+- InstrumentLoader uses Versilian class for vcsl, Soundfont class for gm
+- Piano continues to use SplendidGrandPiano (special case, ignores library param)
+- Cache key includes library: ${baseId}-${library} for VCSL/GM coexistence
+- getAllInstruments() returns VCSL only, getGMInstruments() for GM variants
+- getInstrumentsByFamily(family, includeGM?) excludes GM by default
+- 21 VCSL instruments: piano + 4 strings + 6 woodwinds + 4 brass + 6 percussion
+- 16 GM variants for testing (excludes piccolo, english-horn, glockenspiel, tubular-bells)
 - Howler.js for sound effect playback (simpler API than Web Audio for one-shot audio)
 - SoundEffectLoader singleton pattern matching InstrumentLoader
 - Sound effect types in audio-bridge/src/types.ts (SoundEffect, SoundEffectLoadOptions, SoundEffectPlayOptions)
