@@ -28,6 +28,12 @@ export * from './instruments';
 // Logger utility
 export * from './logger';
 
+// Beat calculation utilities
+export { getElementBeatPosition } from './utilities/beatCalculation';
+
+// Duration conversion utilities (ms <-> Duration)
+export { msToDuration, durationToMs } from './utilities/durationUtils';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
