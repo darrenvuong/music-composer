@@ -38,6 +38,8 @@ export { msToDuration, durationToMs } from './utilities/durationUtils';
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
 export { useCompositionActions } from './hooks/useCompositionActions';
+export { useNotationEditor } from './hooks/useNotationEditor';
+export type { NotationEditorState } from './hooks/useNotationEditor';
 
 // Re-export types for convenience
 export type {
