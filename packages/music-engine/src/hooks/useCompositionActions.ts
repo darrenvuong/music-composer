@@ -197,8 +197,13 @@ function getEditingTarget(
   if (!composition) return null;
 
   // Resolve track - use selected or default to first
-  const trackId = selectedTrackId ?? composition.tracks[0]?.id;
-  const track = composition.tracks.find((t) => t.id === trackId);
+  // Also fall back to first track if selected track no longer exists
+  let track = selectedTrackId
+    ? composition.tracks.find((t) => t.id === selectedTrackId)
+    : null;
+  if (!track) {
+    track = composition.tracks[0];
+  }
   if (!track) return null;
 
   // Try staves first (new structure), fallback to parts (legacy)
