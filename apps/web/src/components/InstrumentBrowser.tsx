@@ -7,6 +7,7 @@ import {
 } from 'music-engine';
 import type { InstrumentDefinition, InstrumentFamily } from 'types';
 import { InstrumentPreview } from './InstrumentPreview';
+import { SoundEffectPicker } from './SoundEffectPicker';
 import './InstrumentBrowser.css';
 
 type BrowserTab = 'instruments' | 'effects';
@@ -30,7 +31,7 @@ export function InstrumentBrowser({
   isOpen,
   onClose,
   onSelectInstrument,
-  onSelectSoundEffect: _onSelectSoundEffect,
+  onSelectSoundEffect,
   initialTab = 'instruments',
 }: InstrumentBrowserProps) {
   const [activeTab, setActiveTab] = useState<BrowserTab>(initialTab);
@@ -172,13 +173,12 @@ export function InstrumentBrowser({
               </div>
             </>
           ) : (
-            /* Sound Effects tab - placeholder until 08-07 */
-            <div className="browser-placeholder">
-              <p>Sound Effects browser coming soon...</p>
-              <p className="placeholder-hint">
-                Add cinematic, nature, and urban sounds to your compositions.
-              </p>
-            </div>
+            <SoundEffectPicker
+              onSelect={(effectId) => {
+                onSelectSoundEffect?.(effectId);
+                onClose();
+              }}
+            />
           )}
         </div>
       </div>
