@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 7.5 of 22 (Business Logic Extraction)
-Plan: 3 of 6 in current phase
-Status: In progress
-Last activity: 2026-02-03 - Completed 07.5-03-PLAN.md (HummingReview pitch extraction)
+Plan: 6 of 6 in current phase
+Status: Phase complete
+Last activity: 2026-02-03 - Completed 07.5-06-PLAN.md (HummingReview duration extraction)
 
-Progress: [██████████] 100% milestone progress (Phases 1-7.4 complete)
+Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 60
-- Average duration: 3.2 min
-- Total execution time: 3.20 hours
+- Total plans completed: 66
+- Average duration: 3.1 min
+- Total execution time: 3.50 hours
 
 **By Phase:**
 
@@ -39,9 +39,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.4
 | 07.3-code-quality-foundation | 3 | 6min | 2min |
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
+| 07.5-business-logic-extraction | 6 | 18min | 3min |
+
 **Recent Trend:**
-- Last 5 plans: 07.4-08 (3min), 07.4-07 (3min), 07.4-06 (3min), 07.4-05 (3min), 07.4-04 (3min)
-- Trend: Phase 7.4 complete, race conditions and memory leaks fixed
+- Last 5 plans: 07.5-06 (3min), 07.5-05 (3min), 07.5-04 (3min), 07.5-03 (3min), 07.5-02 (3min)
+- Trend: Phase 7.5 complete, business logic extracted to music-engine
 
 *Updated after each plan completion*
 
@@ -249,6 +251,11 @@ Recent decisions affecting current work:
 - Pitch conversion utilities: always import from music-engine, never implement locally
 - shiftPitchBySemitones handles MIDI bounds (0-127) internally
 - pitchToString handles double sharps/flats correctly
+- msToDuration/durationToMs utilities in music-engine for ms/Duration conversion
+- Denominator 16 for raw ms conversion provides reasonable precision
+- Optional quantization via options object pattern for duration utilities
+- 50ms threshold for noise filtering in duration conversion (cleaner than beat-based threshold)
+- HummingReview uses msToDuration from music-engine for consistent duration handling
 
 ### Roadmap Evolution
 
@@ -312,5 +319,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-03
-Stopped at: Completed 07.5-03-PLAN.md (HummingReview pitch extraction)
+Stopped at: Completed 07.5-06-PLAN.md (HummingReview duration extraction) - Phase 7.5 complete
 Resume file: None
