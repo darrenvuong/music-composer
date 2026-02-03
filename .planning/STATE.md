@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 8 of 22 (Instruments & Sound Library)
-Plan: 3 of 8 in current phase
+Plan: 4 of 8 in current phase
 Status: In progress
-Last activity: 2026-02-04 - Completed 08-03-PLAN.md (Sound Effect Metadata Registry)
+Last activity: 2026-02-04 - Completed 08-04-PLAN.md (Instrument Preview Functionality)
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 69
+- Total plans completed: 70
 - Average duration: 3.1 min
-- Total execution time: 3.60 hours
+- Total execution time: 3.63 hours
 
 **By Phase:**
 
@@ -40,11 +40,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
-| 08-instruments-sound-library | 3 | 6min | 2min |
+| 08-instruments-sound-library | 4 | 8min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 08-03 (2min), 08-02 (2min), 08-01 (2min), 07.5-06 (3min), 07.5-05 (3min)
-- Trend: Phase 8 progressing smoothly, sound effect registry complete
+- Last 5 plans: 08-04 (2min), 08-03 (2min), 08-02 (2min), 08-01 (2min), 07.5-06 (3min)
+- Trend: Phase 8 progressing smoothly, instrument preview complete
 
 *Updated after each plan completion*
 
@@ -279,6 +279,9 @@ Recent decisions affecting current work:
 - 11 starter effects: 3 cinematic, 5 nature, 3 urban
 - URL pattern /sounds/{category}/{id}.mp3 for sound file organization
 - getSoundEffectsByCategory for category browsing, searchSoundEffects for search
+- InstrumentPreview component with shouldStop prop for coordination
+- Middle C (MIDI 60) for 1 second as preview note
+- Previous preview stops automatically when new one starts
 
 ### Roadmap Evolution
 
@@ -342,5 +345,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-04
-Stopped at: Completed 08-03-PLAN.md (Sound Effect Metadata Registry)
+Stopped at: Completed 08-04-PLAN.md (Instrument Preview Functionality)
 Resume file: None
