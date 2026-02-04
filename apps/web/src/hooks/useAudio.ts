@@ -149,12 +149,16 @@ export function useAudio(): UseAudioReturn {
       const { tempo = 120, pedalEvents, metronome, timeSignature } = options;
       const ready = await ensureAudioReady();
       if (!ready || notes.length === 0) {
+        isOperatingRef.current = false;
         return;
       }
 
       // Get composition to access track mute/solo/volume settings
       const composition = useCompositionStore.getState().composition;
-      if (!composition) return;
+      if (!composition) {
+        isOperatingRef.current = false;
+        return;
+      }
 
       // Get active tracks (respecting mute/solo)
       const activeTracks = getActiveTracks(composition.tracks);
@@ -188,6 +192,7 @@ export function useAudio(): UseAudioReturn {
 
       if (adjustedNotes.length === 0) {
         console.log('[useAudio] No notes to play after filtering');
+        isOperatingRef.current = false;
         return;
       }
 

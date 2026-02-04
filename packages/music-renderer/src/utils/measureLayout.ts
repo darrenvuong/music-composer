@@ -1,4 +1,4 @@
-import type { Measure } from 'types';
+import type { Measure, MeasureElement, NoteElement, Tuplet } from 'types';
 
 /**
  * Layout information for a single measure.

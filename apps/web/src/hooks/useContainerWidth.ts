@@ -1,10 +1,11 @@
 import { useRef, useState, useEffect } from 'react';
+import { SCORE_MIN_WIDTH } from '../constants/layout';
 
 /**
  * Hook to track the width of a container element using ResizeObserver.
  * Returns a ref to attach to the container and the current width.
  */
-export function useContainerWidth(defaultWidth = 800): {
+export function useContainerWidth(defaultWidth = SCORE_MIN_WIDTH): {
   containerRef: React.RefObject<HTMLDivElement | null>;
   width: number;
 } {

@@ -156,7 +156,7 @@ function buildTupletMap(tuplets: TupletInfo[]): Map<string, TupletInfo> {
  * This handles arpeggiated chords where notes are played in quick succession.
  * The chord's duration is taken from the longest note in the group.
  */
-function groupIntoChords(notes: MIDINote[], tickTolerance: number = 10): MIDINote[][] {
+function groupIntoChords(notes: MIDINote[], tickTolerance: number = 30): MIDINote[][] {
   if (notes.length === 0) return [];
 
   // Sort by ticks, then by pitch (lowest to highest)
@@ -511,6 +511,17 @@ function buildMeasuresFromNotes(
     const measureStartTick = measureBoundaries[measureNum - 1] ?? 0;
     const measureEndTick = measureBoundaries[measureNum] ?? measureStartTick + (ppq * 4);
     fillMeasureWithRests(measures[i], measureStartTick, measureEndTick, ppq);
+  }
+
+  // Trim trailing empty measures (measures containing only rests)
+  while (measures.length > 1) {
+    const lastMeasure = measures[measures.length - 1];
+    const hasOnlyRests = lastMeasure.elements.every(el => el.type === 'rest');
+    if (hasOnlyRests) {
+      measures.pop();
+    } else {
+      break;
+    }
   }
 
   return measures;

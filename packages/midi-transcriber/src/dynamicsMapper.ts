@@ -24,13 +24,28 @@ export interface DynamicMarking {
 }
 
 /**
+ * Dynamic levels in order from soft to loud, for calculating "distance" between dynamics.
+ */
+const DYNAMIC_ORDER: Dynamic[] = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
+
+/**
+ * Get the index of a dynamic in the ordered list.
+ */
+function getDynamicIndex(dynamic: Dynamic): number {
+  return DYNAMIC_ORDER.indexOf(dynamic);
+}
+
+/**
  * Map MIDI velocities to dynamic markings.
- * Only creates markings where dynamics change.
+ * Only creates markings where dynamics change significantly or after a minimum gap.
+ *
+ * This prevents cluttered notation from MIDI files where velocity varies
+ * subtly note-to-note (natural performance variation).
  *
  * @param notes - Array of MIDI notes to process
  * @param ppq - Pulses per quarter note (ticks per beat) for beat calculation
  * @param config - Transcription configuration (uses DEFAULT_CONFIG if not provided)
- * @returns Array of dynamic markings at points where dynamics change
+ * @returns Array of dynamic markings at meaningful points
  */
 export function mapVelocityToDynamics(
   notes: MIDINote[],
@@ -38,6 +53,10 @@ export function mapVelocityToDynamics(
   config: TranscriptionConfig = DEFAULT_CONFIG
 ): DynamicMarking[] {
   if (notes.length === 0) return [];
+
+  // Configuration for sparse dynamics
+  const MIN_BEATS_BETWEEN_MARKINGS = 4; // At least 4 beats (1 measure in 4/4) between markings
+  const SIGNIFICANT_CHANGE_LEVELS = 2;   // Jump of 2+ levels (e.g., p to f) always shown
 
   // Sort notes by time
   const sorted = [...notes].sort((a, b) => a.time - b.time);
@@ -53,6 +72,7 @@ export function mapVelocityToDynamics(
 
   const markings: DynamicMarking[] = [];
   let lastDynamic: Dynamic | null = null;
+  let lastMarkingBeat: number = -Infinity;
 
   for (const note of sorted) {
     const velocity = Math.round(note.velocity * 127);
@@ -60,14 +80,29 @@ export function mapVelocityToDynamics(
       ? mapByPercentile(velocity, velocities)
       : mapByFixedRange(velocity, config.dynamics.ranges);
 
-    // Only add marking when dynamic changes
-    if (dynamic !== lastDynamic) {
+    const currentBeat = note.ticks / ppq;
+    const beatsSinceLastMarking = currentBeat - lastMarkingBeat;
+
+    // Calculate how "significant" this change is (number of levels jumped)
+    const levelChange = lastDynamic
+      ? Math.abs(getDynamicIndex(dynamic) - getDynamicIndex(lastDynamic))
+      : SIGNIFICANT_CHANGE_LEVELS; // First note always gets a marking
+
+    // Only add marking if:
+    // 1. Dynamic is different from last marked dynamic, AND
+    // 2. Either enough beats have passed OR it's a significant change
+    const isDifferent = dynamic !== lastDynamic;
+    const enoughTimeElapsed = beatsSinceLastMarking >= MIN_BEATS_BETWEEN_MARKINGS;
+    const isSignificantChange = levelChange >= SIGNIFICANT_CHANGE_LEVELS;
+
+    if (isDifferent && (enoughTimeElapsed || isSignificantChange)) {
       markings.push({
-        beat: note.ticks / ppq,  // Use ticks/ppq for beats, not time (seconds)
+        beat: currentBeat,
         dynamic,
         noteId: note.id,
       });
       lastDynamic = dynamic;
+      lastMarkingBeat = currentBeat;
     }
   }
 

@@ -167,12 +167,13 @@ describe('toComposition chord grouping', () => {
 
   it('does NOT chain-group notes beyond tolerance of first note', () => {
     // Notes that would chain if using last-note comparison
-    // Each is within 10 of the previous, but notes 15 and 20 are NOT within 10 of note 0
+    // Each is within 30 of the previous, but notes 40 and 80 are NOT within 30 of the first note in their group
+    // Tolerance is 30 ticks
     const notes: MIDINote[] = [
       createNote('n1', 60, 0, 480),
-      createNote('n2', 64, 5, 480),   // Within 10 of first (0)
-      createNote('n3', 67, 15, 480),  // Within 10 of n2, but NOT within 10 of first
-      createNote('n4', 72, 25, 480),  // Would chain further with old logic
+      createNote('n2', 64, 20, 480),  // Within 30 of first (0)
+      createNote('n3', 67, 40, 480),  // Within 30 of n2 (20), but NOT within 30 of first (0)
+      createNote('n4', 72, 80, 480),  // Would chain further with old logic
     ];
 
     const result = createResult(notes);

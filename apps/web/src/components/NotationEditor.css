@@ -116,6 +116,8 @@
   padding: 20px;
   overflow: auto;
   width: 100%;
+  /* Minimum width matches SCORE_MIN_WIDTH in constants/layout.ts */
+  min-width: 1200px;
   box-sizing: border-box;
 }
 

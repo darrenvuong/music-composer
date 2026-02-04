@@ -214,7 +214,8 @@ describe('mapVelocityToDynamics', () => {
         dynamics: { ...DEFAULT_CONFIG.dynamics, usePercentiles: false },
       };
       // Test boundary: mp ends at 63, mf starts at 64
-      const notes = createNotes([63, 64]);
+      // Space notes 4+ beats apart to trigger dynamics marking (sparse dynamics requires 4 beats between markings)
+      const notes = createNotes([63, 64], [0, 4]);
       const result = mapVelocityToDynamics(notes, 480, config);
 
       expect(result).toHaveLength(2);
