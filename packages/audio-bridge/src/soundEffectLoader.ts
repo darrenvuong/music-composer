@@ -1,34 +1,61 @@
 /**
- * SoundEffectLoader - Lazy loading and playback of sound effects.
+ * SoundEffectLoader - Loads sound effects using GM Soundfont instruments.
  *
- * Uses Howler.js for audio playback. Supports one-shot and looping sounds.
- * Follows the same singleton pattern as InstrumentLoader.
+ * Each sound effect maps to a GM instrument name. Playing an effect
+ * triggers a MIDI note on that instrument. Uses the same smplr Soundfont
+ * class as the instrument loader for consistent loading and caching.
  */
 
-import { Howl } from 'howler';
-import type { SoundEffect, SoundEffectLoadOptions, SoundEffectPlayOptions } from './types';
+import { Soundfont, CacheStorage } from 'smplr';
+
+/** Cache name - shared with instrument loader for sample dedup */
+const SAMPLE_CACHE_NAME = 'smplr-samples-v1';
+
+let sampleStorage: CacheStorage | null = null;
+function getSampleStorage(): CacheStorage {
+  if (!sampleStorage) {
+    sampleStorage = new CacheStorage(SAMPLE_CACHE_NAME);
+  }
+  return sampleStorage;
+}
+
+interface LoadedEffect {
+  sf: Soundfont;
+  triggerNote: number;
+  isLoaded: boolean;
+}
 
 class SoundEffectLoader {
-  private effects: Map<string, SoundEffect> = new Map();
-  private loading: Map<string, Promise<SoundEffect>> = new Map();
-  private currentPreview: { effectId: string; soundId: number } | null = null;
+  private effects: Map<string, LoadedEffect> = new Map();
+  private loading: Map<string, Promise<LoadedEffect>> = new Map();
+  private audioContext: AudioContext | null = null;
+  private currentPreviewId: string | null = null;
 
   /**
-   * Load a sound effect from a URL.
-   * Returns cached effect if already loaded.
-   * Returns in-progress promise if currently loading.
+   * Set the AudioContext. Must be called before loading effects.
    */
-  async load(effectId: string, url: string, options?: SoundEffectLoadOptions): Promise<SoundEffect> {
-    // Return cached effect if loaded
+  setAudioContext(context: AudioContext): void {
+    this.audioContext = context;
+  }
+
+  private getAudioContext(): AudioContext {
+    if (!this.audioContext) {
+      throw new Error('AudioContext not set. Call setAudioContext() before loading effects.');
+    }
+    return this.audioContext;
+  }
+
+  /**
+   * Load a sound effect by its GM soundfont instrument name.
+   */
+  async load(effectId: string, soundfontId: string, triggerNote: number = 60): Promise<LoadedEffect> {
     const cached = this.effects.get(effectId);
     if (cached?.isLoaded) return cached;
 
-    // Return in-progress load
     const inProgress = this.loading.get(effectId);
     if (inProgress) return inProgress;
 
-    // Start new load
-    const promise = this.loadEffect(effectId, url, options);
+    const promise = this.loadEffect(effectId, soundfontId, triggerNote);
     this.loading.set(effectId, promise);
 
     try {
@@ -43,52 +70,38 @@ class SoundEffectLoader {
     }
   }
 
-  private loadEffect(effectId: string, url: string, options?: SoundEffectLoadOptions): Promise<SoundEffect> {
-    console.log(`[soundEffectLoader] Loading effect: ${effectId} from ${url}`);
+  private async loadEffect(effectId: string, soundfontId: string, triggerNote: number): Promise<LoadedEffect> {
+    const context = this.getAudioContext();
+    const storage = getSampleStorage();
 
-    return new Promise((resolve, reject) => {
-      const howl = new Howl({
-        src: [url],
-        preload: true,
-        loop: options?.loop ?? false,
-        volume: options?.volume ?? 1,
-        onload: () => {
-          console.log(`[soundEffectLoader] Effect loaded: ${effectId}`);
-          resolve({
-            howl,
-            isLoaded: true,
-            loop: options?.loop ?? false,
-          });
-        },
-        onloaderror: (_id, error) => {
-          reject(new Error(`Load error: ${error}`));
-        },
-      });
+    console.log(`[soundEffectLoader] Loading effect: ${effectId} (GM: ${soundfontId})`);
+
+    const sf = new Soundfont(context, {
+      instrument: soundfontId,
+      destination: context.destination,
+      storage,
     });
+    await sf.load;
+
+    console.log(`[soundEffectLoader] Effect loaded: ${effectId}`);
+    return { sf, triggerNote, isLoaded: true };
   }
 
   /**
-   * Play a loaded sound effect.
-   * Returns the Howler sound ID for tracking.
+   * Play a loaded sound effect by triggering its MIDI note.
    */
-  play(effectId: string, options?: SoundEffectPlayOptions): number | undefined {
+  play(effectId: string, options?: { volume?: number; duration?: number }): void {
     const effect = this.effects.get(effectId);
     if (!effect?.isLoaded) {
       console.warn(`[soundEffectLoader] Cannot play "${effectId}" - not loaded`);
-      return undefined;
+      return;
     }
 
-    if (options?.volume !== undefined) {
-      effect.howl.volume(options.volume);
-    }
-
-    const soundId = effect.howl.play();
-
-    if (options?.fadeIn && options.fadeIn > 0) {
-      effect.howl.fade(0, options.volume ?? effect.howl.volume(), options.fadeIn, soundId);
-    }
-
-    return soundId;
+    effect.sf.start({
+      note: effect.triggerNote,
+      velocity: (options?.volume ?? 0.8) * 127,
+      duration: options?.duration ?? 3,
+    });
   }
 
   /**
@@ -96,57 +109,30 @@ class SoundEffectLoader {
    */
   stop(effectId: string): void {
     const effect = this.effects.get(effectId);
-    effect?.howl.stop();
-  }
-
-  /**
-   * Set volume for a sound effect (0-1).
-   */
-  setVolume(effectId: string, volume: number): void {
-    const effect = this.effects.get(effectId);
-    if (effect) {
-      effect.howl.volume(Math.max(0, Math.min(1, volume)));
-    }
-  }
-
-  /**
-   * Fade out and stop a sound effect.
-   */
-  fadeOut(effectId: string, duration: number = 1000): void {
-    const effect = this.effects.get(effectId);
     if (effect?.isLoaded) {
-      const currentVolume = effect.howl.volume();
-      effect.howl.fade(currentVolume, 0, duration);
-      setTimeout(() => effect.howl.stop(), duration);
+      effect.sf.stop();
     }
   }
 
   /**
-   * Play a preview sound, stopping any previous preview.
-   * Used for instrument/effect browsers.
+   * Play a preview, stopping any previous preview.
    */
-  playPreview(effectId: string, options?: SoundEffectPlayOptions): number | undefined {
-    // Stop previous preview
-    if (this.currentPreview) {
-      const prevEffect = this.effects.get(this.currentPreview.effectId);
-      prevEffect?.howl.stop(this.currentPreview.soundId);
+  playPreview(effectId: string, options?: { volume?: number }): void {
+    if (this.currentPreviewId) {
+      this.stopPreview();
     }
 
-    const soundId = this.play(effectId, options);
-    if (soundId !== undefined) {
-      this.currentPreview = { effectId, soundId };
-    }
-    return soundId;
+    this.currentPreviewId = effectId;
+    this.play(effectId, { volume: options?.volume ?? 0.7, duration: 3 });
   }
 
   /**
-   * Stop the current preview sound.
+   * Stop the current preview.
    */
   stopPreview(): void {
-    if (this.currentPreview) {
-      const effect = this.effects.get(this.currentPreview.effectId);
-      effect?.howl.stop(this.currentPreview.soundId);
-      this.currentPreview = null;
+    if (this.currentPreviewId) {
+      this.stop(this.currentPreviewId);
+      this.currentPreviewId = null;
     }
   }
 
@@ -165,27 +151,19 @@ class SoundEffectLoader {
   }
 
   /**
-   * Get a loaded effect (undefined if not loaded).
-   */
-  getLoaded(effectId: string): SoundEffect | undefined {
-    const effect = this.effects.get(effectId);
-    return effect?.isLoaded ? effect : undefined;
-  }
-
-  /**
-   * Clear all loaded effects (for cleanup).
+   * Clear all loaded effects.
    */
   clearAll(): void {
     this.effects.forEach(effect => {
       try {
-        effect.howl.unload();
+        effect.sf.stop();
       } catch {
         // Ignore cleanup errors
       }
     });
     this.effects.clear();
     this.loading.clear();
-    this.currentPreview = null;
+    this.currentPreviewId = null;
   }
 }
 

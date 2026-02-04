@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo } from 'react';
 import {
   getAllInstruments,
   getInstrumentsByFamily,
-  getGMInstruments,
   INSTRUMENT_FAMILIES,
 } from 'music-engine';
 import type { InstrumentDefinition, InstrumentFamily } from 'types';
@@ -11,7 +10,6 @@ import { SoundEffectPicker } from './SoundEffectPicker';
 import './InstrumentBrowser.css';
 
 type BrowserTab = 'instruments' | 'effects';
-type LibraryFilter = 'vcsl' | 'gm';
 
 interface InstrumentBrowserProps {
   isOpen: boolean;
@@ -25,7 +23,11 @@ interface InstrumentBrowserProps {
 /**
  * Unified browser for selecting instruments and sound effects.
  * Uses a tabbed interface to switch between the two types.
- * Supports VCSL (default, high quality) and GM (test) instrument libraries.
+ *
+ * Instruments use their optimal sound library:
+ * - Percussion: VCSL (high quality, CC0 licensed)
+ * - Strings/Woodwinds/Brass: GM (General MIDI)
+ * - Piano: SplendidGrandPiano (high quality)
  */
 export function InstrumentBrowser({
   isOpen,
@@ -36,26 +38,32 @@ export function InstrumentBrowser({
 }: InstrumentBrowserProps) {
   const [activeTab, setActiveTab] = useState<BrowserTab>(initialTab);
   const [selectedFamily, setSelectedFamily] = useState<InstrumentFamily | 'all'>('all');
-  const [selectedLibrary, setSelectedLibrary] = useState<LibraryFilter>('vcsl');
   const [searchQuery, setSearchQuery] = useState('');
   // Track which instrument is currently previewing (to stop others)
   const [previewingId, setPreviewingId] = useState<string | null>(null);
 
-  // Get instruments based on library selection
+  // Get instruments based on family selection
   const baseInstruments = useMemo(() => {
-    if (selectedLibrary === 'gm') {
-      return getGMInstruments();
-    }
     return selectedFamily === 'all'
       ? getAllInstruments()
       : getInstrumentsByFamily(selectedFamily);
-  }, [selectedFamily, selectedLibrary]);
+  }, [selectedFamily]);
 
   const filteredInstruments = useMemo(() => {
     return baseInstruments.filter(inst =>
       inst.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [baseInstruments, searchQuery]);
+
+  // Get library label for an instrument
+  const getLibraryLabel = (instrument: InstrumentDefinition): string => {
+    // Piano uses SplendidGrandPiano (special case)
+    if (instrument.id === 'piano') return 'HQ';
+    // Check soundfontLibrary from registry
+    const lib = instrument.soundfontLibrary;
+    if (lib === 'vcsl') return 'VCSL';
+    return 'GM';
+  };
 
   const handleSelectInstrument = useCallback((instrument: InstrumentDefinition) => {
     onSelectInstrument(instrument.id);
@@ -108,27 +116,8 @@ export function InstrumentBrowser({
                 />
               </div>
 
-              {/* Library toggle (VCSL vs GM for A/B testing) */}
-              <div className="browser-library-toggle">
-                <button
-                  className={selectedLibrary === 'vcsl' ? 'active' : ''}
-                  onClick={() => setSelectedLibrary('vcsl')}
-                  title="Versilian VCSL - High quality (recommended)"
-                >
-                  VCSL (HQ)
-                </button>
-                <button
-                  className={selectedLibrary === 'gm' ? 'active' : ''}
-                  onClick={() => setSelectedLibrary('gm')}
-                  title="General MIDI - For quality comparison testing"
-                >
-                  GM (Test)
-                </button>
-              </div>
-
-              {/* Family filters (only for VCSL - GM shows all variants) */}
-              {selectedLibrary === 'vcsl' && (
-                <div className="browser-filters">
+              {/* Family filters */}
+              <div className="browser-filters">
                   <button
                     className={selectedFamily === 'all' ? 'active' : ''}
                     onClick={() => setSelectedFamily('all')}
@@ -144,8 +133,7 @@ export function InstrumentBrowser({
                       {family.charAt(0).toUpperCase() + family.slice(1)}
                     </button>
                   ))}
-                </div>
-              )}
+              </div>
 
               {/* Instrument list */}
               <div className="browser-list">
@@ -155,7 +143,10 @@ export function InstrumentBrowser({
                       className="browser-item"
                       onClick={() => handleSelectInstrument(instrument)}
                     >
-                      <span className="item-name">{instrument.name}</span>
+                      <span className="item-name">
+                        {instrument.name}
+                        <span className="item-library">({getLibraryLabel(instrument)})</span>
+                      </span>
                       <span className="item-detail">
                         {instrument.defaultClefs.join(', ')}
                       </span>

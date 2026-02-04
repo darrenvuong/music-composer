@@ -22,7 +22,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundfontId: 'piano',
   },
 
-  // Strings - All use VCSL (high quality, CC0 licensed)
+  // Strings - Use GM (VCSL doesn't have orchestral strings)
   violin: {
     id: 'violin',
     name: 'Violin',
@@ -33,7 +33,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'G3', high: 'E7' },
     soundingRange: { low: 'G3', high: 'E7' },
     soundfontId: 'violin',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   viola: {
     id: 'viola',
@@ -45,7 +45,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C3', high: 'E6' },
     soundingRange: { low: 'C3', high: 'E6' },
     soundfontId: 'viola',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   cello: {
     id: 'cello',
@@ -57,7 +57,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C2', high: 'A5' },
     soundingRange: { low: 'C2', high: 'A5' },
     soundfontId: 'cello',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   contrabass: {
     id: 'contrabass',
@@ -69,10 +69,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C1', high: 'G4' },
     soundingRange: { low: 'C1', high: 'G4' },
     soundfontId: 'contrabass',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
 
-  // Woodwinds - All use VCSL
+  // Woodwinds - Use GM (VCSL doesn't have orchestral woodwinds)
   flute: {
     id: 'flute',
     name: 'Flute',
@@ -83,7 +83,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C4', high: 'D7' },
     soundingRange: { low: 'C4', high: 'D7' },
     soundfontId: 'flute',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   piccolo: {
     id: 'piccolo',
@@ -95,7 +95,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'D4', high: 'C7' },
     soundingRange: { low: 'D5', high: 'C8' },
     soundfontId: 'piccolo',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   oboe: {
     id: 'oboe',
@@ -107,7 +107,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'Bb3', high: 'G6' },
     soundingRange: { low: 'Bb3', high: 'G6' },
     soundfontId: 'oboe',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   'english-horn': {
     id: 'english-horn',
@@ -119,7 +119,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'E3', high: 'C6' },
     soundingRange: { low: 'A2', high: 'F5' },
     soundfontId: 'english-horn',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   clarinet: {
     id: 'clarinet',
@@ -131,7 +131,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'E3', high: 'C7' },
     soundingRange: { low: 'D3', high: 'Bb6' },
     soundfontId: 'clarinet',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   bassoon: {
     id: 'bassoon',
@@ -143,10 +143,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'Bb1', high: 'Eb5' },
     soundingRange: { low: 'Bb1', high: 'Eb5' },
     soundfontId: 'bassoon',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
 
-  // Brass - All use VCSL
+  // Brass - Use GM (VCSL doesn't have orchestral brass)
   trumpet: {
     id: 'trumpet',
     name: 'Trumpet in Bb',
@@ -157,7 +157,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'F#3', high: 'D6' },
     soundingRange: { low: 'E3', high: 'C6' },
     soundfontId: 'trumpet',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   'french-horn': {
     id: 'french-horn',
@@ -169,7 +169,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'F#2', high: 'C6' },
     soundingRange: { low: 'B1', high: 'F5' },
     soundfontId: 'french-horn',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   trombone: {
     id: 'trombone',
@@ -181,7 +181,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'E2', high: 'F5' },
     soundingRange: { low: 'E2', high: 'F5' },
     soundfontId: 'trombone',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
   tuba: {
     id: 'tuba',
@@ -193,7 +193,7 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'D1', high: 'F4' },
     soundingRange: { low: 'D1', high: 'F4' },
     soundfontId: 'tuba',
-    soundfontLibrary: 'vcsl',
+    soundfontLibrary: 'gm',
   },
 
   // Pitched Percussion - All use VCSL
@@ -271,159 +271,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
   },
 
   // ============================================================
-  // GM VARIANTS - For A/B quality comparison testing
-  // Use these to compare VCSL (high quality) vs GM (smaller files)
+  // GM VARIANTS - For A/B quality comparison testing (percussion only)
+  // VCSL has high-quality percussion samples, GM variants allow comparison
+  // Strings/Woodwinds/Brass only available via GM (no VCSL samples exist)
   // ============================================================
-
-  // Strings GM
-  'violin-gm': {
-    id: 'violin-gm',
-    name: 'Violin (GM)',
-    nameShort: 'Vln.',
-    family: 'strings',
-    defaultClefs: ['treble'],
-    transposition: 0,
-    writtenRange: { low: 'G3', high: 'E7' },
-    soundingRange: { low: 'G3', high: 'E7' },
-    soundfontId: 'violin',
-    soundfontLibrary: 'gm',
-  },
-  'viola-gm': {
-    id: 'viola-gm',
-    name: 'Viola (GM)',
-    nameShort: 'Vla.',
-    family: 'strings',
-    defaultClefs: ['alto'],
-    transposition: 0,
-    writtenRange: { low: 'C3', high: 'E6' },
-    soundingRange: { low: 'C3', high: 'E6' },
-    soundfontId: 'viola',
-    soundfontLibrary: 'gm',
-  },
-  'cello-gm': {
-    id: 'cello-gm',
-    name: 'Cello (GM)',
-    nameShort: 'Vc.',
-    family: 'strings',
-    defaultClefs: ['bass'],
-    transposition: 0,
-    writtenRange: { low: 'C2', high: 'A5' },
-    soundingRange: { low: 'C2', high: 'A5' },
-    soundfontId: 'cello',
-    soundfontLibrary: 'gm',
-  },
-  'contrabass-gm': {
-    id: 'contrabass-gm',
-    name: 'Contrabass (GM)',
-    nameShort: 'Cb.',
-    family: 'strings',
-    defaultClefs: ['bass'],
-    transposition: 0,
-    writtenRange: { low: 'C1', high: 'G4' },
-    soundingRange: { low: 'C1', high: 'G4' },
-    soundfontId: 'contrabass',
-    soundfontLibrary: 'gm',
-  },
-
-  // Woodwinds GM
-  'flute-gm': {
-    id: 'flute-gm',
-    name: 'Flute (GM)',
-    nameShort: 'Fl.',
-    family: 'woodwind',
-    defaultClefs: ['treble'],
-    transposition: 0,
-    writtenRange: { low: 'C4', high: 'D7' },
-    soundingRange: { low: 'C4', high: 'D7' },
-    soundfontId: 'flute',
-    soundfontLibrary: 'gm',
-  },
-  'oboe-gm': {
-    id: 'oboe-gm',
-    name: 'Oboe (GM)',
-    nameShort: 'Ob.',
-    family: 'woodwind',
-    defaultClefs: ['treble'],
-    transposition: 0,
-    writtenRange: { low: 'Bb3', high: 'G6' },
-    soundingRange: { low: 'Bb3', high: 'G6' },
-    soundfontId: 'oboe',
-    soundfontLibrary: 'gm',
-  },
-  'clarinet-gm': {
-    id: 'clarinet-gm',
-    name: 'Clarinet (GM)',
-    nameShort: 'Cl.',
-    family: 'woodwind',
-    defaultClefs: ['treble'],
-    transposition: 2,
-    writtenRange: { low: 'E3', high: 'C7' },
-    soundingRange: { low: 'D3', high: 'Bb6' },
-    soundfontId: 'clarinet',
-    soundfontLibrary: 'gm',
-  },
-  'bassoon-gm': {
-    id: 'bassoon-gm',
-    name: 'Bassoon (GM)',
-    nameShort: 'Bsn.',
-    family: 'woodwind',
-    defaultClefs: ['bass'],
-    transposition: 0,
-    writtenRange: { low: 'Bb1', high: 'Eb5' },
-    soundingRange: { low: 'Bb1', high: 'Eb5' },
-    soundfontId: 'bassoon',
-    soundfontLibrary: 'gm',
-  },
-
-  // Brass GM
-  'trumpet-gm': {
-    id: 'trumpet-gm',
-    name: 'Trumpet (GM)',
-    nameShort: 'Tpt.',
-    family: 'brass',
-    defaultClefs: ['treble'],
-    transposition: 2,
-    writtenRange: { low: 'F#3', high: 'D6' },
-    soundingRange: { low: 'E3', high: 'C6' },
-    soundfontId: 'trumpet',
-    soundfontLibrary: 'gm',
-  },
-  'french-horn-gm': {
-    id: 'french-horn-gm',
-    name: 'French Horn (GM)',
-    nameShort: 'Hn.',
-    family: 'brass',
-    defaultClefs: ['treble'],
-    transposition: 7,
-    writtenRange: { low: 'F#2', high: 'C6' },
-    soundingRange: { low: 'B1', high: 'F5' },
-    soundfontId: 'french-horn',
-    soundfontLibrary: 'gm',
-  },
-  'trombone-gm': {
-    id: 'trombone-gm',
-    name: 'Trombone (GM)',
-    nameShort: 'Tbn.',
-    family: 'brass',
-    defaultClefs: ['bass'],
-    transposition: 0,
-    writtenRange: { low: 'E2', high: 'F5' },
-    soundingRange: { low: 'E2', high: 'F5' },
-    soundfontId: 'trombone',
-    soundfontLibrary: 'gm',
-  },
-  'tuba-gm': {
-    id: 'tuba-gm',
-    name: 'Tuba (GM)',
-    nameShort: 'Tba.',
-    family: 'brass',
-    defaultClefs: ['bass'],
-    transposition: 0,
-    writtenRange: { low: 'D1', high: 'F4' },
-    soundingRange: { low: 'D1', high: 'F4' },
-    soundfontId: 'tuba',
-    soundfontLibrary: 'gm',
-  },
 
   // Percussion GM
   'timpani-gm': {

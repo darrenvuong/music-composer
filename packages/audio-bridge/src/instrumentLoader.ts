@@ -36,34 +36,20 @@ function getSampleStorage(): CacheStorage {
 
 /**
  * VCSL (Versilian) instrument name mappings.
- * Maps our instrument IDs to Versilian instrument names.
+ * Maps our instrument IDs to Versilian sfz_files.json paths.
  * VCSL is high quality, CC0 licensed.
+ *
+ * NOTE: VCSL only has percussion instruments, not orchestral strings/woodwinds/brass.
+ * Use GM (General MIDI) for full orchestral instrument support.
  */
 const VCSL_MAP: Record<string, string> = {
-  // Strings
-  violin: 'violin',
-  viola: 'viola',
-  cello: 'cello',
-  contrabass: 'contrabass',
-  // Woodwinds
-  flute: 'flute',
-  piccolo: 'piccolo',
-  oboe: 'oboe',
-  'english-horn': 'english_horn',
-  clarinet: 'clarinet',
-  bassoon: 'bassoon',
-  // Brass
-  trumpet: 'trumpet',
-  'french-horn': 'french_horn',
-  trombone: 'trombone',
-  tuba: 'tuba',
-  // Pitched Percussion
-  timpani: 'timpani',
-  xylophone: 'xylophone',
-  glockenspiel: 'glockenspiel',
-  vibraphone: 'vibraphone',
-  marimba: 'marimba',
-  'tubular-bells': 'tubular_bells',
+  // Pitched Percussion - these are the only orchestral instruments VCSL has
+  timpani: 'Membranophones/Struck Membranophones/Timpani 1 - Hit',
+  xylophone: 'Idiophones/Struck Idiophones/Xylophone - Hard Mallets',
+  glockenspiel: 'Idiophones/Struck Idiophones/Glockenspiel',
+  vibraphone: 'Idiophones/Struck Idiophones/Vibraphone - Hard Mallets',
+  marimba: 'Idiophones/Struck Idiophones/Marimba',
+  'tubular-bells': 'Idiophones/Struck Idiophones/Tubular Bells 1',
 };
 
 /**
@@ -158,11 +144,22 @@ class InstrumentLoader {
    *   - All other IDs use 'vcsl' library (default)
    */
   async load(instrumentId: string, library?: SoundfontLibrary): Promise<LoadedInstrument> {
-    // Determine library from ID suffix if not explicitly specified
-    const effectiveLibrary = library ?? (instrumentId.endsWith('-gm') ? 'gm' : 'vcsl');
-
     // Extract base instrument ID (remove -gm suffix if present)
     const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+
+    // Determine library: explicit > suffix > available in VCSL > default to GM
+    let effectiveLibrary: SoundfontLibrary;
+    if (library) {
+      effectiveLibrary = library;
+    } else if (instrumentId.endsWith('-gm')) {
+      effectiveLibrary = 'gm';
+    } else if (VCSL_MAP[baseId]) {
+      // Only use VCSL if the instrument actually exists in VCSL
+      effectiveLibrary = 'vcsl';
+    } else {
+      // Default to GM for instruments not in VCSL
+      effectiveLibrary = 'gm';
+    }
 
     // Cache key includes library to allow both VCSL and GM versions to coexist
     const cacheKey = `${baseId}-${effectiveLibrary}`;
@@ -295,25 +292,34 @@ class InstrumentLoader {
   }
 
   /**
+   * Compute the cache key for an instrument.
+   * Uses VCSL if available, otherwise GM.
+   */
+  private getCacheKey(instrumentId: string): string {
+    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+    let effectiveLibrary: SoundfontLibrary;
+    if (instrumentId.endsWith('-gm')) {
+      effectiveLibrary = 'gm';
+    } else if (VCSL_MAP[baseId]) {
+      effectiveLibrary = 'vcsl';
+    } else {
+      effectiveLibrary = 'gm';
+    }
+    return `${baseId}-${effectiveLibrary}`;
+  }
+
+  /**
    * Check if an instrument is fully loaded.
-   * Computes the cache key to match how instruments are stored.
    */
   isLoaded(instrumentId: string): boolean {
-    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
-    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
-    const cacheKey = `${baseId}-${effectiveLibrary}`;
-    return this.loaded.has(cacheKey);
+    return this.loaded.has(this.getCacheKey(instrumentId));
   }
 
   /**
    * Check if an instrument is currently loading.
-   * Computes the cache key to match how instruments are stored.
    */
   isLoading(instrumentId: string): boolean {
-    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
-    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
-    const cacheKey = `${baseId}-${effectiveLibrary}`;
-    return this.loading.has(cacheKey);
+    return this.loading.has(this.getCacheKey(instrumentId));
   }
 
   /**
@@ -331,13 +337,9 @@ class InstrumentLoader {
 
   /**
    * Get a loaded instrument (returns undefined if not loaded).
-   * Computes the cache key to match how instruments are stored.
    */
   getLoaded(instrumentId: string): LoadedInstrument | undefined {
-    const effectiveLibrary = instrumentId.endsWith('-gm') ? 'gm' : 'vcsl';
-    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
-    const cacheKey = `${baseId}-${effectiveLibrary}`;
-    return this.loaded.get(cacheKey);
+    return this.loaded.get(this.getCacheKey(instrumentId));
   }
 
   /**

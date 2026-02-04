@@ -70,9 +70,9 @@ export {
 } from './instrumentLoader';
 export type { LoadedInstrument } from './instrumentLoader';
 
-// Sound effects loader for one-shot and looping audio
+// Sound effects loader using GM soundfont instruments
 export { soundEffectLoader, SoundEffectLoader } from './soundEffectLoader';
-export type { SoundEffect, SoundEffectLoadOptions, SoundEffectPlayOptions } from './types';
+export type { SoundEffectLoadOptions, SoundEffectPlayOptions } from './types';
 
 // Legacy interface (will be expanded in Phase 5)
 export interface AudioPlayer {

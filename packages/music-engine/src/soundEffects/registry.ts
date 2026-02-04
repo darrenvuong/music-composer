@@ -1,8 +1,9 @@
 /**
  * Sound Effect Registry - Metadata for all available sound effects.
  *
- * Sound effects are non-musical audio (helicopters, rain, etc.) that can
- * be added to compositions as one-shot events or looping ambient layers.
+ * Sound effects use General MIDI soundfont instruments for playback.
+ * Each effect maps to a GM instrument name that produces the desired sound
+ * when triggered with a MIDI note.
  */
 
 /**
@@ -22,8 +23,10 @@ export interface SoundEffectDefinition {
   category: SoundEffectCategory;
   /** Tags for search/filtering */
   tags: string[];
-  /** URL to audio file (relative to public directory) */
-  url: string;
+  /** GM soundfont instrument name */
+  soundfontId: string;
+  /** MIDI note to trigger (default: 60 / middle C) */
+  triggerNote: number;
   /** Whether this effect is designed to loop */
   loop: boolean;
   /** Duration in seconds (approximate, for UI display) */
@@ -43,8 +46,7 @@ export const SOUND_EFFECT_CATEGORIES: SoundEffectCategory[] = [
 
 /**
  * Registry of all available sound effects.
- * URLs point to /public/sounds/ which will be served by dev server.
- * For production, these will be migrated to CDN.
+ * Each maps to a GM soundfont instrument loaded via smplr.
  */
 export const SOUND_EFFECTS: Record<string, SoundEffectDefinition> = {
   // Cinematic/Film
@@ -53,30 +55,33 @@ export const SOUND_EFFECTS: Record<string, SoundEffectDefinition> = {
     name: 'Helicopter',
     category: 'cinematic',
     tags: ['vehicle', 'air', 'dramatic'],
-    url: '/sounds/cinematic/helicopter.mp3',
+    soundfontId: 'helicopter',
+    triggerNote: 60,
     loop: true,
     duration: 10,
-    description: 'Helicopter rotor sound, loops seamlessly',
+    description: 'Helicopter rotor sound',
   },
   explosion: {
     id: 'explosion',
     name: 'Explosion',
     category: 'cinematic',
     tags: ['impact', 'dramatic', 'loud'],
-    url: '/sounds/cinematic/explosion.mp3',
+    soundfontId: 'gunshot',
+    triggerNote: 60,
     loop: false,
     duration: 3,
-    description: 'Cinematic explosion impact',
+    description: 'Explosive impact sound',
   },
-  'car-pass': {
-    id: 'car-pass',
-    name: 'Car Pass By',
+  'orchestra-hit': {
+    id: 'orchestra-hit',
+    name: 'Orchestra Hit',
     category: 'cinematic',
-    tags: ['vehicle', 'traffic', 'movement'],
-    url: '/sounds/cinematic/car-pass.mp3',
+    tags: ['impact', 'dramatic', 'orchestral'],
+    soundfontId: 'orchestra_hit',
+    triggerNote: 60,
     loop: false,
-    duration: 5,
-    description: 'Car passing by from left to right',
+    duration: 2,
+    description: 'Full orchestra stab',
   },
 
   // Nature/Ambient
@@ -85,82 +90,90 @@ export const SOUND_EFFECTS: Record<string, SoundEffectDefinition> = {
     name: 'Rain',
     category: 'nature',
     tags: ['weather', 'ambient', 'water'],
-    url: '/sounds/nature/rain.mp3',
+    soundfontId: 'fx_1_rain',
+    triggerNote: 60,
     loop: true,
     duration: 30,
-    description: 'Gentle rain ambience, loops seamlessly',
+    description: 'Rain ambience pad',
   },
   thunder: {
     id: 'thunder',
-    name: 'Thunder',
+    name: 'Thunder Drum',
     category: 'nature',
     tags: ['weather', 'storm', 'dramatic'],
-    url: '/sounds/nature/thunder.mp3',
+    soundfontId: 'taiko_drum',
+    triggerNote: 48,
     loop: false,
     duration: 4,
-    description: 'Rolling thunder clap',
+    description: 'Deep taiko thunder hit',
   },
   wind: {
     id: 'wind',
     name: 'Wind',
     category: 'nature',
     tags: ['weather', 'ambient', 'air'],
-    url: '/sounds/nature/wind.mp3',
+    soundfontId: 'fx_4_atmosphere',
+    triggerNote: 60,
     loop: true,
     duration: 15,
-    description: 'Gentle wind ambience, loops seamlessly',
+    description: 'Atmospheric wind pad',
   },
   birds: {
     id: 'birds',
-    name: 'Birds Singing',
+    name: 'Bird Tweet',
     category: 'nature',
     tags: ['animals', 'ambient', 'morning'],
-    url: '/sounds/nature/birds.mp3',
+    soundfontId: 'bird_tweet',
+    triggerNote: 72,
     loop: true,
     duration: 20,
-    description: 'Forest birds singing, loops seamlessly',
+    description: 'Bird tweet sound',
   },
   'ocean-waves': {
     id: 'ocean-waves',
-    name: 'Ocean Waves',
+    name: 'Ocean / Seashore',
     category: 'nature',
     tags: ['water', 'ambient', 'beach'],
-    url: '/sounds/nature/ocean-waves.mp3',
+    soundfontId: 'seashore',
+    triggerNote: 60,
     loop: true,
     duration: 25,
-    description: 'Gentle ocean waves, loops seamlessly',
+    description: 'Ocean waves and seashore ambience',
   },
 
   // Urban/Modern
-  traffic: {
-    id: 'traffic',
-    name: 'City Traffic',
+  applause: {
+    id: 'applause',
+    name: 'Applause',
     category: 'urban',
-    tags: ['city', 'ambient', 'vehicles'],
-    url: '/sounds/urban/traffic.mp3',
-    loop: true,
-    duration: 20,
-    description: 'Busy city traffic ambience, loops seamlessly',
-  },
-  'crowd-noise': {
-    id: 'crowd-noise',
-    name: 'Crowd Noise',
-    category: 'urban',
-    tags: ['people', 'ambient', 'chatter'],
-    url: '/sounds/urban/crowd-noise.mp3',
+    tags: ['people', 'crowd', 'celebration'],
+    soundfontId: 'applause',
+    triggerNote: 60,
     loop: true,
     duration: 15,
-    description: 'Crowd murmur and chatter, loops seamlessly',
+    description: 'Crowd applause',
   },
-  sirens: {
-    id: 'sirens',
-    name: 'Sirens',
+  telephone: {
+    id: 'telephone',
+    name: 'Telephone Ring',
     category: 'urban',
-    tags: ['emergency', 'city', 'dramatic'],
-    url: '/sounds/urban/sirens.mp3',
+    tags: ['phone', 'ring', 'alert'],
+    soundfontId: 'telephone_ring',
+    triggerNote: 72,
     loop: false,
-    duration: 8,
-    description: 'Police/ambulance siren passing',
+    duration: 3,
+    description: 'Telephone ringing',
+  },
+  'reverse-cymbal': {
+    id: 'reverse-cymbal',
+    name: 'Reverse Cymbal',
+    category: 'cinematic',
+    tags: ['transition', 'buildup', 'dramatic'],
+    soundfontId: 'reverse_cymbal',
+    triggerNote: 60,
+    loop: false,
+    duration: 4,
+    description: 'Reverse cymbal swell for transitions',
   },
 };
 

@@ -6,7 +6,7 @@ import {
   SOUND_EFFECT_CATEGORIES,
 } from 'music-engine';
 import type { SoundEffectDefinition, SoundEffectCategory } from 'music-engine';
-import { soundEffectLoader } from 'audio-bridge';
+import { soundEffectLoader, initAudio, isAudioInitialized } from 'audio-bridge';
 import './SoundEffectPicker.css';
 
 interface SoundEffectPickerProps {
@@ -15,6 +15,7 @@ interface SoundEffectPickerProps {
 
 /**
  * Browser for sound effects with category filtering and preview.
+ * Uses GM soundfont instruments for playback (no separate audio files needed).
  */
 export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
   const [selectedCategory, setSelectedCategory] = useState<SoundEffectCategory | 'all'>('all');
@@ -54,16 +55,21 @@ export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
     setLoadingEffect(effect.id);
 
     try {
-      // Load the effect (uses cache if already loaded)
-      await soundEffectLoader.load(effect.id, effect.url, { loop: false });
+      // Ensure audio system is initialized (sets up AudioContext)
+      if (!isAudioInitialized()) {
+        await initAudio();
+      }
+
+      // Load the GM soundfont instrument for this effect
+      await soundEffectLoader.load(effect.id, effect.soundfontId, effect.triggerNote);
 
       setLoadingEffect(null);
       setPlayingEffect(effect.id);
 
-      // Play preview (non-looping for preview)
+      // Play preview
       soundEffectLoader.playPreview(effect.id, { volume: 0.7 });
 
-      // Stop after duration (or max 5 seconds for loops)
+      // Stop after duration (max 5 seconds for previews)
       const previewDuration = Math.min(effect.duration, 5) * 1000;
       playTimeoutRef.current = setTimeout(() => {
         setPlayingEffect(null);
@@ -162,11 +168,6 @@ export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
             {searchQuery ? 'No effects match your search' : 'No effects in this category'}
           </div>
         )}
-      </div>
-
-      {/* Note about sound files */}
-      <div className="effect-note">
-        <small>Sound effects require audio files in /public/sounds/</small>
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'ty
 export type { ScheduledNote };
 import { SplendidGrandPiano, Soundfont } from 'smplr';
 import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
+import { soundEffectLoader } from './soundEffectLoader';
 
 /**
  * Available instrument types.
@@ -291,6 +292,9 @@ export async function initAudio(): Promise<void> {
     // This ensures multi-track playback uses synchronized timing
     instrumentLoader.setAudioContext(audioContext);
     instrumentLoader.setDestination(pianoOutput);
+
+    // Configure soundEffectLoader to use the same AudioContext
+    soundEffectLoader.setAudioContext(audioContext);
 
     // Load default instrument (piano)
     currentInstrument = await loadInstrumentByType(currentInstrumentType);
