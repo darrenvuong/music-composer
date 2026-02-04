@@ -19,8 +19,23 @@ The established libraries/tools for this domain:
 ### Core (Already in Codebase)
 | Library | Version | Purpose | Why Standard |
 |---------|---------|---------|--------------|
-| smplr | ^0.16.4 | Soundfont loading/playback | Already used, supports Soundfont (General MIDI), SplendidGrandPiano, Versilian, CacheStorage |
+| smplr | ^0.16.4 | Soundfont loading/playback | Already used, supports Soundfont (General MIDI), SplendidGrandPiano, **Versilian (VCSL)**, CacheStorage |
 | audio-bridge | workspace | Instrument loading abstraction | Existing singleton InstrumentLoader with lazy loading |
+
+### Dual Library Support (VCSL vs GM)
+
+**Decision:** Support both VCSL (high quality) and General MIDI (smaller) for A/B quality comparison.
+
+| Library | Class | Quality | Size | Use Case |
+|---------|-------|---------|------|----------|
+| VCSL | `Versilian` | High | ~20-50MB/instrument | Default for all orchestral instruments |
+| GM | `Soundfont` | Good | ~2-5MB/instrument | Testing/comparison, fallback |
+
+**Why both:**
+- VCSL is CC0 licensed (public domain), high quality, but larger files
+- GM is smaller and faster to load, useful for quick testing
+- User can A/B compare to decide which quality level works for their needs
+- Eventually may want to let users choose (fast load vs best quality)
 
 ### New Additions
 | Library | Version | Purpose | When to Use |
@@ -399,15 +414,25 @@ rain.fade(0, 0.3, 2000, rainId); // Fade in over 2 seconds
 ### smplr CacheStorage Pattern
 ```typescript
 // Source: https://github.com/danigb/smplr (already used in codebase)
-import { Soundfont, CacheStorage } from 'smplr';
+import { Soundfont, Versilian, CacheStorage } from 'smplr';
 
 const storage = new CacheStorage('smplr-samples-v1');
-const oboe = new Soundfont(context, {
+
+// General MIDI (smaller, faster)
+const oboeGM = new Soundfont(context, {
   instrument: 'oboe',
   destination: context.destination,
-  storage, // Persists samples in CacheStorage
+  storage,
 });
-await oboe.load;
+await oboeGM.load;
+
+// Versilian VCSL (higher quality, CC0 licensed)
+const oboeVCSL = new Versilian(context, {
+  instrument: 'oboe',
+  destination: context.destination,
+  storage,
+});
+await oboeVCSL.load;
 ```
 
 ### Instrument Preview Component
@@ -456,7 +481,7 @@ function InstrumentPreview({ instrumentId }: { instrumentId: string }) {
 
 ## Additional Instruments to Add
 
-Based on General MIDI and context decisions, add these to the registry:
+Based on VCSL availability and context decisions, add these to the registry:
 
 ### Strings (Complete Orchestra)
 - contrabass (double bass)
@@ -479,7 +504,16 @@ Based on General MIDI and context decisions, add these to the registry:
 - marimba
 - tubular-bells
 
-### General MIDI Names Reference
+### VCSL (Versilian) Instrument Names
+The smplr Versilian class uses these instrument names:
+- Strings: `violin`, `viola`, `cello`, `contrabass`
+- Woodwinds: `flute`, `clarinet`, `oboe`, `bassoon`, `piccolo`, `english_horn`
+- Brass: `trumpet`, `trombone`, `french_horn`, `tuba`
+- Percussion: `timpani`, `xylophone`, `glockenspiel`, `vibraphone`, `marimba`, `tubular_bells`
+
+Note: VCSL is CC0 licensed (public domain) - free to use without attribution.
+
+### General MIDI Names Reference (for GM variants)
 The smplr Soundfont class uses these General MIDI instrument names:
 - `oboe`, `bassoon`, `piccolo`, `english_horn`
 - `french_horn`, `tuba`
@@ -523,10 +557,11 @@ Based on context decisions, organize sound effects into these categories:
 
 Things that couldn't be fully resolved:
 
-1. **Versilian vs General MIDI Quality**
-   - What we know: smplr supports both Versilian VCSL (CC0, higher quality) and Soundfont (General MIDI)
-   - What's unclear: Whether Versilian instruments are significantly better quality to justify larger file sizes
-   - Recommendation: Start with General MIDI (already working), evaluate Versilian if quality is insufficient
+1. ~~**Versilian vs General MIDI Quality**~~ **RESOLVED**
+   - **Decision:** Support both with VCSL as default
+   - VCSL is CC0 licensed, higher quality (~20-50MB per instrument)
+   - GM available via "GM (Test)" toggle for comparison
+   - User can A/B compare and decide which quality level works for their needs
 
 2. **Sound Effect Placement in Composition**
    - What we know: Two modes needed - one-shot at beat/measure, looping ambient

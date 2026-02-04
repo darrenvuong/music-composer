@@ -15,7 +15,12 @@ Expand the instrument and sound library for web frontend. Add orchestral instrum
 
 ### Frontend Instruments
 - Full orchestra coverage: additional strings, woodwinds (oboe, bassoon), brass (french horn, tuba), percussion
-- High-quality samples (~20-50MB per instrument) — aim for highest quality that can load on frontend
+- **Dual library support for A/B quality comparison:**
+  - VCSL (Versilian VCSL): High quality, CC0 licensed, ~20-50MB per instrument — DEFAULT
+  - GM (General MIDI): Smaller files, faster load — for testing/comparison only
+- `soundfontLibrary: 'vcsl' | 'gm'` field in InstrumentDefinition determines which smplr class to use
+- InstrumentLoader uses `Versilian` class for VCSL, `Soundfont` class for GM
+- GM variants accessible via "GM (Test)" toggle in browser UI for quality comparison
 - Piano preloaded at startup; all other instruments lazy loaded
 - Trigger lazy loading when MIDI/composition is loaded, not when user presses play
 - Background non-blocking indicator while instruments load; playback disabled until ready

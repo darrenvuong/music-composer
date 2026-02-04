@@ -342,15 +342,20 @@ Plans:
 - [x] 07.5-06-PLAN.md — Update HummingReview to use msToDuration utility
 
 ### Phase 8: Instruments & Sound Library
-**Goal**: Expand instrument selection with high-quality sounds for both frontend playback and backend rendering
+**Goal**: Expand frontend instrument selection and add sound effects browser
 **Depends on**: Phase 7.5
 **Success Criteria** (what must be TRUE):
-  1. Frontend instrument library expanded with additional orchestral instruments (woodwinds, brass, percussion)
-  2. Backend audio rendering uses high-quality soundfonts/samples for professional output
-  3. Sound effects library available (helicopter, nature sounds, urban sounds, etc.)
-  4. Instrument browser UI allows previewing sounds before selection
-  5. Custom sound upload supported for user-provided samples
-  6. All new instruments integrate with existing multi-track playback
+  1. Frontend instrument library expanded with 14 additional orchestral instruments (woodwinds, brass, pitched percussion)
+  2. Dual soundfont library support: VCSL (high quality, CC0) default + GM variants for A/B comparison
+  3. Sound effects library available with 11 effects (cinematic, nature, urban categories)
+  4. Unified instrument browser UI with tabs for instruments and sound effects
+  5. Library toggle (VCSL/GM) enables quality comparison testing
+  6. Preview functionality allows hearing sounds before selection
+  7. All new instruments integrate with existing multi-track playback
+**Deferred** (per CONTEXT.md):
+  - Backend HQ rendering instruments (separate concern)
+  - Custom sound upload (future phase)
+  - Mobile platform instrument loading (web-specific for now)
 **Plans**: 8 plans
 
 Plans:
