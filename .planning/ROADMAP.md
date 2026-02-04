@@ -26,9 +26,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7.3: Code Quality Foundation** - API error handling, pitch consolidation, logging standardization (INSERTED)
 - [x] **Phase 7.4: Bug Fixes & Stability** - Race conditions, memory leaks, async cleanup (INSERTED)
 - [x] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
-- [ ] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
+- [x] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
+- [ ] **Phase 8.1: Expanded Instrument Library** - Harp, saxophones, guitar, bass, recorder, harpsichord, celesta, organ (INSERTED)
 - [ ] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
 - [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, DAW integration, track layering
+- [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
 - [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
 - [ ] **Phase 12: AI Features** - AI-powered composition assistance (scope TBD)
 - [ ] **Phase 13: Web Usability & Launch Readiness** - Polish web app UX for public launch
@@ -359,14 +361,37 @@ Plans:
 **Plans**: 8 plans
 
 Plans:
-- [ ] 08-01-PLAN.md — Expand instrument registry (14 new instruments) and SOUNDFONT_MAP
-- [ ] 08-02-PLAN.md — Install Howler.js and create SoundEffectLoader
-- [ ] 08-03-PLAN.md — Create sound effect metadata registry (11 effects, 3 categories)
-- [ ] 08-04-PLAN.md — Add instrument preview functionality to InstrumentPicker
-- [ ] 08-05-PLAN.md — Create useInstrumentLoading hook for loading state tracking
-- [ ] 08-06-PLAN.md — Build unified InstrumentBrowser with tabs (Instruments | Sound Effects)
-- [ ] 08-07-PLAN.md — Create SoundEffectPicker with categories and preview
-- [ ] 08-08-PLAN.md — Integration and human verification
+- [x] 08-01-PLAN.md — Expand instrument registry (14 new instruments) and SOUNDFONT_MAP
+- [x] 08-02-PLAN.md — Install Howler.js and create SoundEffectLoader
+- [x] 08-03-PLAN.md — Create sound effect metadata registry (11 effects, 3 categories)
+- [x] 08-04-PLAN.md — Add instrument preview functionality to InstrumentPicker
+- [x] 08-05-PLAN.md — Create useInstrumentLoading hook for loading state tracking
+- [x] 08-06-PLAN.md — Build unified InstrumentBrowser with tabs (Instruments | Sound Effects)
+- [x] 08-07-PLAN.md — Create SoundEffectPicker with categories and preview
+- [x] 08-08-PLAN.md — Integration and human verification
+
+### Phase 8.1: Expanded Instrument Library (INSERTED)
+**Goal**: Add commonly notated instruments using available VCSL and GM soundfonts
+**Depends on**: Phase 8 (needs instrument registry, loader, and browser infrastructure)
+**Why Inserted**: Phase 8 built the infrastructure with 21 instruments. VCSL and GM libraries have many more high-quality instruments that are standard in sheet music notation.
+**Success Criteria** (what must be TRUE):
+  1. Harp added (VCSL Concert Harp) — grand staff, orchestral standard
+  2. Alto Saxophone added (GM) — treble clef, concert band/jazz
+  3. Tenor Saxophone added (VCSL) — treble clef, jazz standard
+  4. Acoustic Guitar added (GM nylon + steel) — treble clef
+  5. Electric/Acoustic Bass added (GM) — bass clef
+  6. Recorder added (VCSL Baroque Alto) — treble clef, educational
+  7. Harpsichord added (VCSL) — grand staff, baroque
+  8. Celesta added (GM) — grand staff, orchestral
+  9. Pipe Organ added (VCSL) — grand staff
+  10. All new instruments have correct clef, range, and transposition metadata
+  11. All new instruments appear in InstrumentBrowser with correct library labels
+  12. Preview works for all new instruments
+  13. Multi-track playback works with new instruments
+**Plans**: TBD (run /gsd:plan-phase 8.1)
+
+Plans:
+- [ ] 08.1-01: TBD during phase planning
 
 ### Phase 9: Quality Improvements
 **Goal**: Polish existing features for professional-grade quality and reliability
@@ -404,6 +429,24 @@ Plans:
 
 Plans:
 - [ ] 10-01: TBD during phase planning
+
+### Phase 10.1: Audio Timeline & Sample Layering (INSERTED)
+**Goal**: Add non-notation audio track type for layering sound effects, samples, and loops alongside traditional notation tracks — bridging notation and DAW workflows
+**Depends on**: Phase 10 (needs piano roll, drum editor, and track layering foundation)
+**Why Inserted**: Sound effects browser (Phase 8) provides browse/preview but no way to place effects in compositions. App's core value is music creation, not just notation — needs DAW-like capabilities for non-pitched content.
+**Success Criteria** (what must be TRUE):
+  1. Audio timeline track type exists alongside notation tracks (time-based, not measure-based)
+  2. Sound effects from Phase 8 browser can be placed on audio timeline at specific points
+  3. Audio clips/samples can be imported and placed on timeline
+  4. Audio timeline tracks play back in sync with notation tracks
+  5. Drum patterns from Phase 10 can be represented on audio timeline as alternative to notation
+  6. Volume/pan automation on audio timeline tracks
+  7. Mixed export works — notation + audio timeline rendered together for audio export
+  8. MIDI export handles GM sound effect instruments (programs 120-127) for compatible effects
+**Plans**: TBD (run /gsd:plan-phase 10.1)
+
+Plans:
+- [ ] 10.1-01: TBD during phase planning
 
 ### Phase 11: Testing & Benchmarks
 **Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
@@ -528,7 +571,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 8 -> 9 -> 10 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 8 -> 8.1 -> 9 -> 10 -> 10.1 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -546,9 +589,11 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.3 Code Quality Foundation | 3/3 | Complete | 2026-02-02 |
 | 7.4 Bug Fixes & Stability | 8/8 | Complete | 2026-02-03 |
 | 7.5 Business Logic Extraction | 6/6 | Complete | 2026-02-03 |
-| 8. Instruments & Sound Library | 0/TBD | Not started | - |
+| 8. Instruments & Sound Library | 8/8 | Complete | 2026-02-04 |
+| 8.1 Expanded Instrument Library | 0/TBD | Not started | - |
 | 9. Quality Improvements | 0/TBD | Not started | - |
 | 10. Core Features Expansion | 0/TBD | Not started | - |
+| 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. Testing & Benchmarks | 0/TBD | Not started | - |
 | 12. AI Features | 0/TBD | Not started | - |
 | 13. Web Usability & Launch Readiness | 0/5 | Not started | - |

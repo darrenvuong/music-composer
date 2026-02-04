@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 8 - Instruments & Sound Library
+**Current focus:** Phase 8 complete — inserting Phase 8.1 for expanded instrument library
 
 ## Current Position
 
-Phase: 8 of 22 (Instruments & Sound Library)
-Plan: 7 of 8 in current phase
-Status: In progress
-Last activity: 2026-02-04 - Completed 08-07-PLAN.md (Sound Effect Picker)
+Phase: 8 of 22 (Instruments & Sound Library) — COMPLETE
+Plan: 8 of 8 in current phase
+Status: Complete (verified)
+Last activity: 2026-02-04 - Phase 8 verified and completed
 
 Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
 
@@ -40,7 +40,7 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 | 07.4-bug-fixes-stability | 8 | 24min | 3min |
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
-| 08-instruments-sound-library | 7 | 15min | 2min |
+| 08-instruments-sound-library | 8 | 18min | 2min |
 
 **Recent Trend:**
 - Last 5 plans: 08-07 (3min), 08-06 (2min), 08-05 (2min), 08-04 (2min), 08-03 (2min)
@@ -337,6 +337,15 @@ Recent decisions affecting current work:
   - Phase 11: Testing & Benchmarks - MIDI/DAW/notation accuracy benchmarks, regression testing, CI pipeline
   - Phase 12: AI Features - AI-powered composition assistance (scope TBD - to be brainstormed)
   - Former phases 8-12 renumbered to 13-17 (Web Usability, iOS, Android, Freemium, Auth)
+- Phase 8.1 inserted after Phase 8: Expanded Instrument Library
+  - Reason: VCSL and GM have many more notation-standard instruments not yet in the app
+  - Adds: harp, alto/tenor sax, guitar, bass, recorder, harpsichord, celesta, pipe organ
+  - Builds on Phase 8 infrastructure (registry, loader, browser)
+- Phase 10.1 inserted after Phase 10: Audio Timeline & Sample Layering
+  - Reason: Sound effects browser (Phase 8) has no composition integration — browse/preview only
+  - App is a music creation system, not just notation — needs DAW-like audio timeline for non-notation content
+  - Builds on Phase 10's piano roll, drum editor, and track layering foundation
+  - Enables: sound effect placement, sample/loop import, mixed notation+audio export
 
 ### Pending Todos
 
@@ -358,5 +367,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-04
-Stopped at: Completed 08-07-PLAN.md (Sound Effect Picker)
+Stopped at: Phase 8 complete, inserting Phase 8.1
 Resume file: None
