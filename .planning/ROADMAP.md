@@ -388,10 +388,12 @@ Plans:
   11. All new instruments appear in InstrumentBrowser with correct library labels
   12. Preview works for all new instruments
   13. Multi-track playback works with new instruments
-**Plans**: TBD (run /gsd:plan-phase 8.1)
+**Plans**: 3 plans
 
 Plans:
-- [ ] 08.1-01: TBD during phase planning
+- [ ] 08.1-01-PLAN.md — Add 5 VCSL instruments (harp, tenor-saxophone, recorder, harpsichord, pipe-organ) to registry and loader
+- [ ] 08.1-02-PLAN.md — Add 6 GM instruments (alto-saxophone, guitars, bass, celesta) to registry and loader
+- [ ] 08.1-03-PLAN.md — Human verification of all 11 new instruments
 
 ### Phase 9: Quality Improvements
 **Goal**: Polish existing features for professional-grade quality and reliability
@@ -590,7 +592,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.4 Bug Fixes & Stability | 8/8 | Complete | 2026-02-03 |
 | 7.5 Business Logic Extraction | 6/6 | Complete | 2026-02-03 |
 | 8. Instruments & Sound Library | 8/8 | Complete | 2026-02-04 |
-| 8.1 Expanded Instrument Library | 0/TBD | Not started | - |
+| 8.1 Expanded Instrument Library | 0/3 | Not started | - |
 | 9. Quality Improvements | 0/TBD | Not started | - |
 | 10. Core Features Expansion | 0/TBD | Not started | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
