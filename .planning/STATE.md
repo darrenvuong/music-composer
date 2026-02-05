@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 9 of 22 (Quality Improvements)
-Plan: 4 of 9 in current phase
+Plan: 5 of 9 in current phase
 Status: In progress
-Last activity: 2026-02-05 - Completed 09-04-PLAN.md (velocity curve mapping)
+Last activity: 2026-02-05 - Completed 09-05-PLAN.md (backend reverb processing)
 
 Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 77
+- Total plans completed: 78
 - Average duration: 3.1 min
-- Total execution time: 4.0 hours
+- Total execution time: 4.1 hours
 
 **By Phase:**
 
@@ -42,11 +42,11 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
-| 09-quality-improvements | 3 | 8min | 3min |
+| 09-quality-improvements | 4 | 11min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 09-04 (2min), 09-02 (3min), 09-01 (3min), 08.1-03 (3min), 08.1-02 (3min)
-- Trend: Phase 9 quality improvements - velocity curve, PDF font fix, humming pitch detection
+- Last 5 plans: 09-05 (3min), 09-04 (2min), 09-02 (3min), 09-01 (3min), 08.1-03 (3min)
+- Trend: Phase 9 quality improvements - backend reverb, velocity curve, PDF fonts, humming pitch
 
 *Updated after each plan completion*
 
@@ -389,9 +389,14 @@ None currently.
 - applyVelocityCurve(velocity, curve): normalize to 0-1, apply curve, scale back to 0-127
 - Identical velocityCurve.ts in audio-bridge and audio-renderer for frontend/backend consistency
 - Module-level state pattern: getVelocityCurve()/setVelocityCurve() for runtime configuration
+- Backend reverb: convolution with synthetic impulse response (exponentially decaying white noise)
+- Reverb params: decay=2.0, wetMix=0.15 (15% wet) matches frontend Web Audio API reverb
+- applyReverbToWav(wavBuffer, options): parses WAV, applies reverb, re-encodes to 16-bit stereo
+- Direct convolution (time-domain) O(n*m) - acceptable for composition-length audio
+- Reverb applied after WAV rendering, before MP3 conversion in exportService
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 09-04-PLAN.md (velocity curve mapping)
+Stopped at: Completed 09-05-PLAN.md (backend reverb processing)
 Resume file: None
