@@ -406,7 +406,7 @@ Plans:
   5. Audio exports produce studio-quality output (proper normalization, no artifacts)
   6. Download/export flows are reliable with proper progress indication
   7. Complex MIDI files with multiple instruments tested and working
-**Plans**: TBD (run /gsd:plan-phase 9)
+**Plans**: 8 plans
 
 **Known Issues to Address:**
 - Humming pitch detection accuracy - detected pitches don't match input well (discovered 2026-02-03 UAT)
@@ -414,7 +414,14 @@ Plans:
 - MP3 export CORS/backend connectivity
 
 Plans:
-- [ ] 09-01: TBD during phase planning
+- [ ] 09-01-PLAN.md — Fix humming pitch detection (TDD: clarity threshold, FFT size, buffer tuning)
+- [ ] 09-02-PLAN.md — Fix PDF export font errors (Helvetica registration before svg2pdf)
+- [ ] 09-03-PLAN.md — Fix MP3 export CORS/backend connectivity
+- [ ] 09-04-PLAN.md — Add velocity curves for musical dynamics (frontend + backend)
+- [ ] 09-05-PLAN.md — Add backend reverb for exported audio
+- [ ] 09-06-PLAN.md — Systematic QA pass (BUGS.md, QA-CHECKLIST.md)
+- [ ] 09-07-PLAN.md — Complex MIDI transcription testing
+- [ ] 09-08-PLAN.md — Human verification of all quality improvements
 
 ### Phase 10: Core Features Expansion
 **Goal**: Add professional music production features for serious composers
@@ -593,7 +600,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.5 Business Logic Extraction | 6/6 | Complete | 2026-02-03 |
 | 8. Instruments & Sound Library | 8/8 | Complete | 2026-02-04 |
 | 8.1 Expanded Instrument Library | 3/3 | Complete | 2026-02-05 |
-| 9. Quality Improvements | 0/TBD | Not started | - |
+| 9. Quality Improvements | 0/8 | Not started | - |
 | 10. Core Features Expansion | 0/TBD | Not started | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. Testing & Benchmarks | 0/TBD | Not started | - |
