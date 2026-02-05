@@ -67,14 +67,10 @@ exportRouter.post('/audio', async (req: Request, res: Response) => {
     );
 
     // Set headers for download/streaming
+    // Note: CORS headers are handled by middleware (cors options include exposedHeaders)
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Length', buffer.length);
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader(
-      'Access-Control-Expose-Headers',
-      'Content-Disposition, Content-Length'
-    );
 
     // Stream response
     res.send(buffer);

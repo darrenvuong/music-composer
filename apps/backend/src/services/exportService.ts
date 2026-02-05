@@ -53,7 +53,7 @@ export async function initializeExportService(): Promise<void> {
     // Fall back to FluidSynth (SF2 format)
     const soundfontPath =
       process.env.SOUNDFONT_PATH ||
-      './assets/soundfonts/SalamanderC5.sf2';
+      './assets/soundfonts/Salamander-C5-Light.sf2';
 
     await initializeSynthesizer();
     await loadSoundfont(soundfontPath);
@@ -102,7 +102,7 @@ export async function renderCompositionToAudio(
       soundfontPath:
         cachedSoundfontPath ||
         process.env.SOUNDFONT_PATH ||
-        './assets/soundfonts/SalamanderC5.sf2',
+        './assets/soundfonts/Salamander-C5-Light.sf2',
     });
     wavBuffer = result.buffer;
   }
