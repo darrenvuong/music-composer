@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 9 of 22 (Quality Improvements)
-Plan: 5 of 9 in current phase
+Plan: 6 of 9 in current phase
 Status: In progress
-Last activity: 2026-02-05 - Completed 09-05-PLAN.md (backend reverb processing)
+Last activity: 2026-02-05 - Completed 09-03-PLAN.md (CORS configuration)
 
 Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 78
+- Total plans completed: 79
 - Average duration: 3.1 min
-- Total execution time: 4.1 hours
+- Total execution time: 4.2 hours
 
 **By Phase:**
 
@@ -42,11 +42,11 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
-| 09-quality-improvements | 4 | 11min | 3min |
+| 09-quality-improvements | 5 | 17min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 09-05 (3min), 09-04 (2min), 09-02 (3min), 09-01 (3min), 08.1-03 (3min)
-- Trend: Phase 9 quality improvements - backend reverb, velocity curve, PDF fonts, humming pitch
+- Last 5 plans: 09-03 (6min), 09-05 (3min), 09-04 (2min), 09-02 (3min), 09-01 (3min)
+- Trend: Phase 9 quality improvements - CORS config, backend reverb, velocity curves
 
 *Updated after each plan completion*
 
@@ -394,9 +394,14 @@ None currently.
 - applyReverbToWav(wavBuffer, options): parses WAV, applies reverb, re-encodes to 16-bit stereo
 - Direct convolution (time-domain) O(n*m) - acceptable for composition-length audio
 - Reverb applied after WAV rendering, before MP3 conversion in exportService
+- CORS configuration: specific origins in dev, CORS_ORIGIN env var for production
+- exposedHeaders: ['Content-Disposition', 'Content-Length'] for file download access
+- Request logging middleware for export endpoints: method, path, content-type, origin
+- Backend music-engine removal: avoid react-native via direct imports from specific modules
+- midi-exporter uses direct imports (music-engine/src/pitchUtils) not barrel exports
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 09-05-PLAN.md (backend reverb processing)
+Stopped at: Completed 09-03-PLAN.md (CORS configuration)
 Resume file: None
