@@ -81,4 +81,12 @@ export interface AudioPlayer {
   stop(): void;
 }
 
+// Velocity curve utilities
+export {
+  applyVelocityCurve,
+  getVelocityCurve,
+  setVelocityCurve,
+} from './velocityCurve';
+export type { VelocityCurve } from './velocityCurve';
+
 export const AUDIO_BRIDGE_VERSION = '0.1.0';
