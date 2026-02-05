@@ -378,6 +378,10 @@ None currently.
 - Total instruments now 32 (27 primary + 4 GM variants + piano special case)
 
 **From Phase 09 execution:**
+- FFT_SIZE 4096 for humming (better low-frequency resolution for 100-400 Hz vocal range)
+- Clarity threshold 0.65 for humming (vs 0.8 for instruments) - humming has lower signal clarity
+- Buffer size 2 for faster response (vs 3) - enables quicker pitch detection during humming
+- Semitone threshold 1.5 (vs 1.0) - accommodates natural vocal pitch variance from breath control
 - PDF font registration: call doc.setFont('helvetica', 'normal') BEFORE doc.svg() in jsPDF
 - Built-in jsPDF fonts (helvetica, times, courier) need no addFont() calls
 - Test call order with mock.invocationCallOrder to verify function call sequence
