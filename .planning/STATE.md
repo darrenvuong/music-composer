@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 9 of 22 (Quality Improvements)
-Plan: 6 of 9 in current phase (+ 03B supplement)
+Plan: 7 of 9 in current phase (+ 03B supplement)
 Status: In progress
-Last activity: 2026-02-05 - Completed 09-03B-PLAN.md (Export health check)
+Last activity: 2026-02-05 - Completed 09-07-PLAN.md (Complex MIDI testing)
 
 Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 79
+- Total plans completed: 80
 - Average duration: 3.1 min
 - Total execution time: 4.2 hours
 
@@ -42,11 +42,11 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
-| 09-quality-improvements | 6 | 18min | 3min |
+| 09-quality-improvements | 7 | 20min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 09-03B (1min), 09-03 (6min), 09-05 (3min), 09-04 (2min), 09-02 (3min)
-- Trend: Phase 9 quality improvements - CORS config, backend reverb, velocity curves
+- Last 5 plans: 09-07 (2min), 09-03B (1min), 09-03 (6min), 09-05 (3min), 09-04 (2min)
+- Trend: Phase 9 quality improvements - complex MIDI testing, CORS, reverb, velocity curves
 
 *Updated after each plan completion*
 
@@ -401,9 +401,13 @@ None currently.
 - midi-exporter uses direct imports (music-engine/src/pitchUtils) not barrel exports
 - checkExportHealth(timeoutMs) in apiClient.ts for proactive export service availability checks
 - Health check returns boolean (true/false) not error - for non-blocking UI integration
+- Complex MIDI fixtures via programmatic generation with @tonejs/midi (controlled, reliable tests)
+- Multi-track MIDI creates separate app tracks (not merged into one piano track)
+- Time signature changes preserved in composition.timeSignatureEvents
+- Dense passages (64 16th notes) process in < 50ms
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 09-03B-PLAN.md (Export health check)
+Stopped at: Completed 09-07-PLAN.md (Complex MIDI testing)
 Resume file: None
