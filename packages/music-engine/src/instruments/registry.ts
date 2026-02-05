@@ -193,6 +193,18 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundfontId: 'recorder',
     soundfontLibrary: 'vcsl',
   },
+  'alto-saxophone': {
+    id: 'alto-saxophone',
+    name: 'Alto Saxophone',
+    nameShort: 'A.Sx.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: 9, // Eb instrument: written C sounds Eb (down major 6th = 9 semitones)
+    writtenRange: { low: 'Bb3', high: 'F#6' },
+    soundingRange: { low: 'Db3', high: 'A5' },
+    soundfontId: 'alto-saxophone',
+    soundfontLibrary: 'gm',
+  },
 
   // Brass - Use GM (VCSL doesn't have orchestral brass)
   trumpet: {
@@ -317,8 +329,20 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundfontId: 'tubular-bells',
     soundfontLibrary: 'vcsl',
   },
+  celesta: {
+    id: 'celesta',
+    name: 'Celesta',
+    nameShort: 'Cel.',
+    family: 'percussion',
+    defaultClefs: ['treble', 'bass'], // Grand staff
+    transposition: -12, // Sounds octave higher than written
+    writtenRange: { low: 'C4', high: 'C8' },
+    soundingRange: { low: 'C5', high: 'C9' },
+    soundfontId: 'celesta',
+    soundfontLibrary: 'gm',
+  },
 
-  // Plucked - Use VCSL
+  // Plucked - Use VCSL for harp, GM for guitars/bass
   harp: {
     id: 'harp',
     name: 'Concert Harp',
@@ -330,6 +354,54 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'C1', high: 'G7' },
     soundfontId: 'harp',
     soundfontLibrary: 'vcsl',
+  },
+  'acoustic-guitar-nylon': {
+    id: 'acoustic-guitar-nylon',
+    name: 'Classical Guitar',
+    nameShort: 'Gtr.',
+    family: 'plucked',
+    defaultClefs: ['treble'],
+    transposition: -12, // Sounds octave lower than written
+    writtenRange: { low: 'E3', high: 'B6' },
+    soundingRange: { low: 'E2', high: 'B5' },
+    soundfontId: 'acoustic-guitar-nylon',
+    soundfontLibrary: 'gm',
+  },
+  'acoustic-guitar-steel': {
+    id: 'acoustic-guitar-steel',
+    name: 'Acoustic Guitar',
+    nameShort: 'Ac.Gtr.',
+    family: 'plucked',
+    defaultClefs: ['treble'],
+    transposition: -12, // Sounds octave lower than written
+    writtenRange: { low: 'E3', high: 'D7' },
+    soundingRange: { low: 'E2', high: 'D6' },
+    soundfontId: 'acoustic-guitar-steel',
+    soundfontLibrary: 'gm',
+  },
+  'acoustic-bass': {
+    id: 'acoustic-bass',
+    name: 'Acoustic Bass',
+    nameShort: 'A.Bs.',
+    family: 'plucked',
+    defaultClefs: ['bass'],
+    transposition: -12, // Sounds octave lower than written (like contrabass)
+    writtenRange: { low: 'E2', high: 'G4' },
+    soundingRange: { low: 'E1', high: 'G3' },
+    soundfontId: 'acoustic-bass',
+    soundfontLibrary: 'gm',
+  },
+  'electric-bass': {
+    id: 'electric-bass',
+    name: 'Electric Bass',
+    nameShort: 'E.Bs.',
+    family: 'plucked',
+    defaultClefs: ['bass'],
+    transposition: -12, // Sounds octave lower than written
+    writtenRange: { low: 'E2', high: 'G4' },
+    soundingRange: { low: 'E1', high: 'G3' },
+    soundfontId: 'electric-bass',
+    soundfontLibrary: 'gm',
   },
 
   // ============================================================
