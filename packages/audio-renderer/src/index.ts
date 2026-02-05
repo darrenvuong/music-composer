@@ -32,3 +32,21 @@ export {
   getSalamanderSfzPath,
   type SfizzRenderOptions,
 } from './SfizzRenderer';
+
+// Reverb processing
+export {
+  applyReverb,
+  applyReverbToWav,
+  createReverbImpulse,
+  DEFAULT_REVERB_DECAY,
+  DEFAULT_WET_MIX,
+  type ReverbOptions,
+} from './reverb';
+
+// Velocity curve utilities (same algorithm as audio-bridge for consistency)
+export {
+  applyVelocityCurve,
+  getVelocityCurve,
+  setVelocityCurve,
+} from './velocityCurve';
+export type { VelocityCurve } from './velocityCurve';
