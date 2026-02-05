@@ -21,6 +21,30 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'A0', high: 'C8' },
     soundfontId: 'piano',
   },
+  harpsichord: {
+    id: 'harpsichord',
+    name: 'Harpsichord',
+    nameShort: 'Hpsd.',
+    family: 'keyboard',
+    defaultClefs: ['treble', 'bass'], // Grand staff
+    transposition: 0,
+    writtenRange: { low: 'F1', high: 'F6' },
+    soundingRange: { low: 'F1', high: 'F6' },
+    soundfontId: 'harpsichord',
+    soundfontLibrary: 'vcsl',
+  },
+  'pipe-organ': {
+    id: 'pipe-organ',
+    name: 'Pipe Organ',
+    nameShort: 'Org.',
+    family: 'keyboard',
+    defaultClefs: ['treble', 'bass'], // Grand staff
+    transposition: 0,
+    writtenRange: { low: 'C2', high: 'C7' },
+    soundingRange: { low: 'C2', high: 'C7' },
+    soundfontId: 'pipe-organ',
+    soundfontLibrary: 'vcsl',
+  },
 
   // Strings - Use GM (VCSL doesn't have orchestral strings)
   violin: {
@@ -145,6 +169,30 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundfontId: 'bassoon',
     soundfontLibrary: 'gm',
   },
+  'tenor-saxophone': {
+    id: 'tenor-saxophone',
+    name: 'Tenor Saxophone',
+    nameShort: 'T.Sx.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: 14, // Bb instrument + octave: written C sounds Bb an octave lower
+    writtenRange: { low: 'Bb3', high: 'F#6' },
+    soundingRange: { low: 'Ab2', high: 'E5' },
+    soundfontId: 'tenor-saxophone',
+    soundfontLibrary: 'vcsl',
+  },
+  recorder: {
+    id: 'recorder',
+    name: 'Alto Recorder',
+    nameShort: 'Rec.',
+    family: 'woodwind',
+    defaultClefs: ['treble'],
+    transposition: 0,
+    writtenRange: { low: 'F4', high: 'G6' },
+    soundingRange: { low: 'F4', high: 'G6' },
+    soundfontId: 'recorder',
+    soundfontLibrary: 'vcsl',
+  },
 
   // Brass - Use GM (VCSL doesn't have orchestral brass)
   trumpet: {
@@ -267,6 +315,20 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'C4', high: 'F5' },
     soundingRange: { low: 'C4', high: 'F5' },
     soundfontId: 'tubular-bells',
+    soundfontLibrary: 'vcsl',
+  },
+
+  // Plucked - Use VCSL
+  harp: {
+    id: 'harp',
+    name: 'Concert Harp',
+    nameShort: 'Hp.',
+    family: 'plucked',
+    defaultClefs: ['treble', 'bass'], // Grand staff
+    transposition: 0,
+    writtenRange: { low: 'C1', high: 'G7' },
+    soundingRange: { low: 'C1', high: 'G7' },
+    soundfontId: 'harp',
     soundfontLibrary: 'vcsl',
   },
 
