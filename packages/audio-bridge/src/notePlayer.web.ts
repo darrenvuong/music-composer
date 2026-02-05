@@ -12,6 +12,7 @@ export type { ScheduledNote };
 import { SplendidGrandPiano, Soundfont } from 'smplr';
 import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
 import { soundEffectLoader } from './soundEffectLoader';
+import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
 
 /**
  * Available instrument types.
@@ -431,7 +432,9 @@ export function playNote(
 
   // Play the note with SplendidGrandPiano
   // smplr uses velocity 0-127, convert from 0-1 range and clamp
-  const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
+  // Apply velocity curve for more musical dynamics
+  const rawVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
+  const clampedVelocity = applyVelocityCurve(rawVelocity, getVelocityCurve());
   currentInstrument.start({
     note: midi,
     velocity: clampedVelocity,
@@ -1009,7 +1012,9 @@ export async function playComposition(
         // Schedule note on Web Audio timeline (sample-accurate)
         // smplr uses velocity 0-127, we have 0-1 range at this point
         // Clamp to valid MIDI range after all modifiers applied
-        const clampedVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
+        // Apply velocity curve for more musical dynamics
+        const rawVelocity = Math.max(0, Math.min(127, Math.round(velocity * 127)));
+        const clampedVelocity = applyVelocityCurve(rawVelocity, getVelocityCurve());
 
         // Get the appropriate instrument for this note's track
         let noteInstrument: InstrumentPlayer | LoadedInstrument = instrument;
