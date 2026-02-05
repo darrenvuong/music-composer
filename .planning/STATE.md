@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 9 of 22 (Quality Improvements)
-Plan: 2 of 9 in current phase
+Plan: 4 of 9 in current phase
 Status: In progress
-Last activity: 2026-02-05 - Completed 09-02-PLAN.md (PDF export font fix)
+Last activity: 2026-02-05 - Completed 09-04-PLAN.md (velocity curve mapping)
 
 Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 76
+- Total plans completed: 77
 - Average duration: 3.1 min
-- Total execution time: 3.9 hours
+- Total execution time: 4.0 hours
 
 **By Phase:**
 
@@ -42,11 +42,11 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
-| 09-quality-improvements | 2 | 6min | 3min |
+| 09-quality-improvements | 3 | 8min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 09-02 (3min), 09-01 (3min), 08.1-03 (3min), 08.1-02 (3min), 08.1-01 (3min)
-- Trend: Phase 9 quality improvements - PDF export font fix, humming pitch detection
+- Last 5 plans: 09-04 (2min), 09-02 (3min), 09-01 (3min), 08.1-03 (3min), 08.1-02 (3min)
+- Trend: Phase 9 quality improvements - velocity curve, PDF font fix, humming pitch detection
 
 *Updated after each plan completion*
 
@@ -385,9 +385,13 @@ None currently.
 - PDF font registration: call doc.setFont('helvetica', 'normal') BEFORE doc.svg() in jsPDF
 - Built-in jsPDF fonts (helvetica, times, courier) need no addFont() calls
 - Test call order with mock.invocationCallOrder to verify function call sequence
+- Velocity curve: square (x^2) as default for musical dynamics feel
+- applyVelocityCurve(velocity, curve): normalize to 0-1, apply curve, scale back to 0-127
+- Identical velocityCurve.ts in audio-bridge and audio-renderer for frontend/backend consistency
+- Module-level state pattern: getVelocityCurve()/setVelocityCurve() for runtime configuration
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 09-02-PLAN.md (PDF export font fix)
+Stopped at: Completed 09-04-PLAN.md (velocity curve mapping)
 Resume file: None
