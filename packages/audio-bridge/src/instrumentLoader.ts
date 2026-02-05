@@ -79,6 +79,7 @@ const SOUNDFONT_MAP: Record<string, string> = {
   'english-horn': 'english_horn',
   clarinet: 'clarinet',
   bassoon: 'bassoon',
+  'alto-saxophone': 'alto_sax',
   // Brass
   trumpet: 'trumpet',
   'french-horn': 'french_horn',
@@ -91,6 +92,12 @@ const SOUNDFONT_MAP: Record<string, string> = {
   vibraphone: 'vibraphone',
   marimba: 'marimba',
   'tubular-bells': 'tubular_bells',
+  celesta: 'celesta',
+  // Plucked (GM only)
+  'acoustic-guitar-nylon': 'acoustic_guitar_nylon',
+  'acoustic-guitar-steel': 'acoustic_guitar_steel',
+  'acoustic-bass': 'acoustic_bass',
+  'electric-bass': 'electric_bass_finger',
   // Default fallback
   default: 'acoustic_grand_piano',
 };
