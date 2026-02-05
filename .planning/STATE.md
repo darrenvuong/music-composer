@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 8.1 of 22 (Expanded Instrument Library)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In progress
-Last activity: 2026-02-05 - Completed 08.1-01-PLAN.md
+Last activity: 2026-02-05 - Completed 08.1-02-PLAN.md
 
 Progress: [██████████░] 100% milestone progress (Phases 1-8 complete, 8.1 in progress)
 
@@ -41,11 +41,11 @@ Progress: [██████████░] 100% milestone progress (Phases 1-
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
-| 08.1-expanded-instrument-library | 1 | 3min | 3min |
+| 08.1-expanded-instrument-library | 2 | 6min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 08.1-01 (3min), 08-08 (2min), 08-07 (3min), 08-06 (2min), 08-05 (2min)
-- Trend: Phase 8.1 started, adding expanded instrument library
+- Last 5 plans: 08.1-02 (3min), 08.1-01 (3min), 08-08 (2min), 08-07 (3min), 08-06 (2min)
+- Trend: Phase 8.1 progressing with GM instrument additions
 
 *Updated after each plan completion*
 
@@ -370,10 +370,14 @@ None currently.
 - Harp placed in 'plucked' family (existing family in INSTRUMENT_FAMILIES)
 - Tenor saxophone transposition 14 (Bb instrument sounding octave + major 2nd lower)
 - VCSL paths verified from sfz_files.json: use full path like 'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato'
-- Total instruments now 26 (VCSL primary) + 4 GM variants for percussion A/B testing
+- GM instruments for non-VCSL: alto-saxophone, guitars, bass, celesta use SOUNDFONT_MAP
+- Electric bass uses 'electric_bass_finger' GM mapping (most common bass technique)
+- Celesta uses grand staff (treble+bass) despite being in percussion family
+- Octave-transposing instruments (guitars, bass, celesta) use transposition=-12
+- Total instruments now 32 (27 primary + 4 GM variants + piano special case)
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 08.1-01-PLAN.md
+Stopped at: Completed 08.1-02-PLAN.md
 Resume file: None
