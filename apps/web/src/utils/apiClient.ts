@@ -2,6 +2,8 @@
  * Centralized API client with user-friendly error handling.
  */
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
 /**
  * User-friendly error messages for common HTTP status codes.
  */
@@ -78,5 +80,34 @@ export async function apiRequest<T>(url: string, options?: RequestInit): Promise
       0,
       NETWORK_ERROR_MESSAGE
     );
+  }
+}
+
+/**
+ * Check if the export service is healthy and ready.
+ * Returns true if service is available, false otherwise.
+ *
+ * Use this to provide proactive user feedback before attempting
+ * long export operations.
+ *
+ * @param timeoutMs - Timeout in milliseconds (default: 5000)
+ * @returns Promise resolving to true if healthy, false otherwise
+ */
+export async function checkExportHealth(timeoutMs = 5000): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE}/api/export/health`, {
+      method: 'GET',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+    if (!response.ok) {
+      return false;
+    }
+
+    const data = await response.json();
+    return data.status === 'ok';
+  } catch {
+    // Network error, timeout, or service unavailable
+    return false;
   }
 }
