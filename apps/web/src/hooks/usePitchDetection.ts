@@ -27,12 +27,14 @@ export interface DetectedPitchEvent {
  * Options for pitch detection.
  */
 export interface PitchDetectionOptions {
-  /** Minimum clarity threshold for accepting a pitch (0-1, default 0.9) */
+  /** Minimum clarity threshold for accepting a pitch (0-1, default 0.65 for humming) */
   clarityThreshold?: number;
   /** Minimum SNR in dB for accepting audio (default 10) */
   minSnrDb?: number;
-  /** Size of pitch smoothing buffer (default 5) */
+  /** Size of pitch smoothing buffer (default 2 for faster response) */
   bufferSize?: number;
+  /** Maximum semitone variance allowed for stable pitch (default 1.5 for humming) */
+  semitoneThreshold?: number;
 }
 
 /**
@@ -63,8 +65,9 @@ export interface UsePitchDetectionReturn {
   retry: () => void;
 }
 
-// Audio analysis constants
-const FFT_SIZE = 2048;
+// Audio analysis constants optimized for humming detection
+// Larger FFT provides better low-frequency resolution for vocal range (100-400 Hz)
+const FFT_SIZE = 4096;
 
 /**
  * Hook for real-time pitch detection using Web Audio API and pitchy.
@@ -76,8 +79,13 @@ export function usePitchDetection(
   options: PitchDetectionOptions = {}
 ): UsePitchDetectionReturn {
   const {
-    clarityThreshold = 0.8, // Lowered from 0.9 for better detection
-    bufferSize = 3, // Reduced for faster response
+    // Humming-optimized defaults (from 09-RESEARCH.md):
+    // - Lower clarity threshold (0.65 vs 0.8) because humming has lower clarity than instruments
+    // - Smaller buffer (2 vs 3) for faster response to pitch changes
+    // - Relaxed semitone threshold (1.5 vs 1.0) to accommodate natural vocal pitch variance
+    clarityThreshold = 0.65,
+    bufferSize = 2,
+    semitoneThreshold = 1.5,
   } = options;
 
   // State
@@ -134,8 +142,10 @@ export function usePitchDetection(
 
       // Check clarity threshold
       if (clarity >= clarityThreshold) {
-        // Get stable pitch from buffer (reduced requirements for faster response)
-        const stableFrequency = pitchBufferRef.current.getStablePitch(2, 1.0);
+        // Get stable pitch from buffer with humming-optimized parameters
+        // bufferSize determines how many samples to consider
+        // semitoneThreshold allows for natural vocal pitch variance
+        const stableFrequency = pitchBufferRef.current.getStablePitch(bufferSize, semitoneThreshold);
 
         if (stableFrequency !== null) {
           const pitch = frequencyToPitch(stableFrequency);
@@ -217,7 +227,7 @@ export function usePitchDetection(
     };
 
     analyze();
-  }, [state, clarityThreshold, isRecording]);
+  }, [state, clarityThreshold, bufferSize, semitoneThreshold, isRecording]);
 
   /**
    * Start pitch detection (request microphone access).
