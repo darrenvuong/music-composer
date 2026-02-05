@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 8 complete — inserting Phase 8.1 for expanded instrument library
+**Current focus:** Phase 8.1 - Expanded Instrument Library (adding VCSL/GM instruments)
 
 ## Current Position
 
-Phase: 8 of 22 (Instruments & Sound Library) — COMPLETE
-Plan: 8 of 8 in current phase
-Status: Complete (verified)
-Last activity: 2026-02-04 - Phase 8 verified and completed
+Phase: 8.1 of 22 (Expanded Instrument Library)
+Plan: 1 of 3 in current phase
+Status: In progress
+Last activity: 2026-02-05 - Completed 08.1-01-PLAN.md
 
-Progress: [██████████] 100% milestone progress (Phases 1-7.5 complete)
+Progress: [██████████░] 100% milestone progress (Phases 1-8 complete, 8.1 in progress)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 73
+- Total plans completed: 74
 - Average duration: 3.1 min
-- Total execution time: 3.75 hours
+- Total execution time: 3.8 hours
 
 **By Phase:**
 
@@ -41,10 +41,11 @@ Progress: [██████████] 100% milestone progress (Phases 1-7.5
 
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
+| 08.1-expanded-instrument-library | 1 | 3min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 08-07 (3min), 08-06 (2min), 08-05 (2min), 08-04 (2min), 08-03 (2min)
-- Trend: Phase 8 progressing smoothly, sound effect picker complete
+- Last 5 plans: 08.1-01 (3min), 08-08 (2min), 08-07 (3min), 08-06 (2min), 08-05 (2min)
+- Trend: Phase 8.1 started, adding expanded instrument library
 
 *Updated after each plan completion*
 
@@ -364,8 +365,15 @@ None yet.
 
 None currently.
 
+**From Phase 08.1 execution:**
+- VCSL instrument additions: add to registry.ts, then add VCSL_MAP entry in instrumentLoader.ts
+- Harp placed in 'plucked' family (existing family in INSTRUMENT_FAMILIES)
+- Tenor saxophone transposition 14 (Bb instrument sounding octave + major 2nd lower)
+- VCSL paths verified from sfz_files.json: use full path like 'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato'
+- Total instruments now 26 (VCSL primary) + 4 GM variants for percussion A/B testing
+
 ## Session Continuity
 
-Last session: 2026-02-04
-Stopped at: Phase 8 complete, inserting Phase 8.1
+Last session: 2026-02-05
+Stopped at: Completed 08.1-01-PLAN.md
 Resume file: None
