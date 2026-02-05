@@ -43,13 +43,20 @@ function getSampleStorage(): CacheStorage {
  * Use GM (General MIDI) for full orchestral instrument support.
  */
 const VCSL_MAP: Record<string, string> = {
-  // Pitched Percussion - these are the only orchestral instruments VCSL has
+  // Pitched Percussion
   timpani: 'Membranophones/Struck Membranophones/Timpani 1 - Hit',
   xylophone: 'Idiophones/Struck Idiophones/Xylophone - Hard Mallets',
   glockenspiel: 'Idiophones/Struck Idiophones/Glockenspiel',
   vibraphone: 'Idiophones/Struck Idiophones/Vibraphone - Hard Mallets',
   marimba: 'Idiophones/Struck Idiophones/Marimba',
   'tubular-bells': 'Idiophones/Struck Idiophones/Tubular Bells 1',
+
+  // Phase 8.1: Expanded instrument library
+  harp: 'Chordophones/Composite Chordophones/Concert Harp',
+  'tenor-saxophone': 'Aerophones/Reed Aerophones/Tenor Saxophone - Vibrato',
+  recorder: 'Aerophones/Edge-blown Aerophones/Baroque Alto Recorder - Sustain',
+  harpsichord: 'Chordophones/Zithers/Harpsichord, Italian',
+  'pipe-organ': 'Aerophones/Edge-blown Aerophones/Pipe Organ - Loud',
 };
 
 /**
