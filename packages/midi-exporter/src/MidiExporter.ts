@@ -7,8 +7,8 @@
 
 import { Midi } from '@tonejs/midi';
 // Import directly from specific files to avoid pulling in react-native via barrel export
-import { pitchToMidi } from 'music-engine/src/pitchUtils';
-import { durationToBeats, beatsToSeconds } from 'music-engine/src/duration';
+import { pitchToMidi } from 'music-engine/pitchUtils';
+import { durationToBeats, beatsToSeconds } from 'music-engine/duration';
 import type {
   Composition,
   Note,
