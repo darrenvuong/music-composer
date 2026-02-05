@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 9 - Quality Improvements (next phase)
+**Current focus:** Phase 9 - Quality Improvements
 
 ## Current Position
 
-Phase: 8.1 of 22 (Expanded Instrument Library)
-Plan: 3 of 3 in current phase
-Status: Complete
-Last activity: 2026-02-05 - Completed Phase 8.1 (all 11 new instruments verified)
+Phase: 9 of 22 (Quality Improvements)
+Plan: 2 of 9 in current phase
+Status: In progress
+Last activity: 2026-02-05 - Completed 09-02-PLAN.md (PDF export font fix)
 
-Progress: [██████████░] 100% milestone progress (Phases 1-8 complete, 8.1 in progress)
+Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 74
+- Total plans completed: 76
 - Average duration: 3.1 min
-- Total execution time: 3.8 hours
+- Total execution time: 3.9 hours
 
 **By Phase:**
 
@@ -42,10 +42,11 @@ Progress: [██████████░] 100% milestone progress (Phases 1-
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
+| 09-quality-improvements | 2 | 6min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 08.1-03 (3min), 08.1-02 (3min), 08.1-01 (3min), 08-08 (2min), 08-07 (3min)
-- Trend: Phase 8.1 complete - 11 new instruments verified and working
+- Last 5 plans: 09-02 (3min), 09-01 (3min), 08.1-03 (3min), 08.1-02 (3min), 08.1-01 (3min)
+- Trend: Phase 9 quality improvements - PDF export font fix, humming pitch detection
 
 *Updated after each plan completion*
 
@@ -376,8 +377,13 @@ None currently.
 - Octave-transposing instruments (guitars, bass, celesta) use transposition=-12
 - Total instruments now 32 (27 primary + 4 GM variants + piano special case)
 
+**From Phase 09 execution:**
+- PDF font registration: call doc.setFont('helvetica', 'normal') BEFORE doc.svg() in jsPDF
+- Built-in jsPDF fonts (helvetica, times, courier) need no addFont() calls
+- Test call order with mock.invocationCallOrder to verify function call sequence
+
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed Phase 8.1 (Expanded Instrument Library)
+Stopped at: Completed 09-02-PLAN.md (PDF export font fix)
 Resume file: None
