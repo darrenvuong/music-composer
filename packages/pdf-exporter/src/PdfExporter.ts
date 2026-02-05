@@ -42,6 +42,11 @@ export async function svgToPdf(
     format: pageSize,
   });
 
+  // Ensure fonts are set for svg2pdf.js
+  // svg2pdf looks up fonts by name - using built-in Helvetica which is always available
+  // This must be done BEFORE doc.svg() to prevent font lookup errors
+  doc.setFont('helvetica', 'normal');
+
   // Set PDF metadata
   doc.setProperties({
     title: title || 'Sheet Music',
