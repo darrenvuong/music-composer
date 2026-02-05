@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 9 of 22 (Quality Improvements)
-Plan: 6 of 9 in current phase
+Plan: 6 of 9 in current phase (+ 03B supplement)
 Status: In progress
-Last activity: 2026-02-05 - Completed 09-03-PLAN.md (CORS configuration)
+Last activity: 2026-02-05 - Completed 09-03B-PLAN.md (Export health check)
 
 Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
 
@@ -42,10 +42,10 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 07.5-business-logic-extraction | 6 | 18min | 3min |
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
-| 09-quality-improvements | 5 | 17min | 3min |
+| 09-quality-improvements | 6 | 18min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 09-03 (6min), 09-05 (3min), 09-04 (2min), 09-02 (3min), 09-01 (3min)
+- Last 5 plans: 09-03B (1min), 09-03 (6min), 09-05 (3min), 09-04 (2min), 09-02 (3min)
 - Trend: Phase 9 quality improvements - CORS config, backend reverb, velocity curves
 
 *Updated after each plan completion*
@@ -399,9 +399,11 @@ None currently.
 - Request logging middleware for export endpoints: method, path, content-type, origin
 - Backend music-engine removal: avoid react-native via direct imports from specific modules
 - midi-exporter uses direct imports (music-engine/src/pitchUtils) not barrel exports
+- checkExportHealth(timeoutMs) in apiClient.ts for proactive export service availability checks
+- Health check returns boolean (true/false) not error - for non-blocking UI integration
 
 ## Session Continuity
 
 Last session: 2026-02-05
-Stopped at: Completed 09-03-PLAN.md (CORS configuration)
+Stopped at: Completed 09-03B-PLAN.md (Export health check)
 Resume file: None
