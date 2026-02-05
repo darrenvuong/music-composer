@@ -8,6 +8,7 @@ import {
   renderMidiWithSfizz,
   isSfizzAvailable,
   getSalamanderSfzPath,
+  applyReverbToWav,
   AudioQuality,
 } from 'audio-renderer';
 
@@ -105,6 +106,13 @@ export async function renderCompositionToAudio(
     });
     wavBuffer = result.buffer;
   }
+
+  // 2b. Apply reverb to match frontend preview sound
+  // Uses same algorithm as frontend Web Audio API reverb
+  wavBuffer = await applyReverbToWav(wavBuffer, {
+    decay: 2.0, // Match frontend REVERB_DECAY
+    wetMix: 0.15, // Match frontend REVERB_WET_MIX (15% wet)
+  });
 
   // 3. Convert to requested format
   let finalBuffer: Buffer;
