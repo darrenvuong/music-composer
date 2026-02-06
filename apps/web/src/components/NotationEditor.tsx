@@ -7,6 +7,7 @@ import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { TrackPanel } from './TrackPanel';
 import { DrumSequencer, PianoRoll } from './editors';
 import { useContainerWidth } from '../hooks/useContainerWidth';
+import { useClipboard } from '../hooks/useClipboard';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import {
   useCompositionStore,
@@ -121,6 +122,7 @@ export function NotationEditor() {
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
+  const { copyElements, copyDrumPattern, paste } = useClipboard();
 
   // Undo/redo state
   const canUndo = useCanUndo();
@@ -356,6 +358,88 @@ export function NotationEditor() {
     }
   }, [selectedElementId, composition, updateElementById, playNote, selectedDuration, selectedTrackId]);
 
+  // Find selected element in composition
+  const findSelectedElement = useCallback((): MeasureElement | null => {
+    if (!selectedElementId || !composition) return null;
+
+    for (const track of composition.tracks) {
+      const stave = track.staves?.[0];
+      const measures = stave?.voices[0]?.measures ?? track.parts[0]?.voices[0]?.measures ?? [];
+      for (const measure of measures) {
+        for (const element of measure.elements) {
+          if (element.id === selectedElementId) {
+            return element;
+          }
+          // Check inside tuplets
+          if (element.type === 'tuplet') {
+            for (const te of element.elements) {
+              if (te.id === selectedElementId) {
+                return te;
+              }
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }, [selectedElementId, composition]);
+
+  // Handle copy (Ctrl+C)
+  const handleCopy = useCallback(async () => {
+    // If in drum grid view, copy the current drum pattern
+    if (viewMode === 'drum-grid' && selectedTrackId) {
+      const pattern = drumPatterns[selectedTrackId];
+      if (pattern) {
+        await copyDrumPattern(pattern);
+      }
+      return;
+    }
+
+    // For notation/piano-roll views, copy selected element
+    const element = findSelectedElement();
+    if (element) {
+      await copyElements([element]);
+    }
+  }, [viewMode, selectedTrackId, drumPatterns, copyDrumPattern, findSelectedElement, copyElements]);
+
+  // Handle paste (Ctrl+V)
+  const handlePaste = useCallback(async () => {
+    const result = await paste();
+    if (!result) return;
+
+    switch (result.type) {
+      case 'elements': {
+        // Paste elements to current track
+        // For now, append each element using the existing flow
+        for (const element of result.elements) {
+          if (element.type === 'note') {
+            appendElement(element.pitch, element.duration, { isRest: false, chordType: 'none' });
+          } else if (element.type === 'rest') {
+            appendElement({ step: 'B', octave: 4 }, element.duration, { isRest: true, chordType: 'none' });
+          } else if (element.type === 'chord') {
+            // Append first note of chord (simplified - full chord paste would need more work)
+            if (element.notes.length > 0) {
+              appendElement(element.notes[0].pitch, element.duration, { isRest: false, chordType: 'none' });
+            }
+          }
+        }
+        break;
+      }
+      case 'drum-pattern': {
+        // Paste drum pattern to current track (only in drum-grid view)
+        if (viewMode === 'drum-grid' && selectedTrackId) {
+          setDrumPatterns((prev) => ({ ...prev, [selectedTrackId]: result.pattern }));
+        }
+        break;
+      }
+      case 'measures': {
+        // Measure paste not implemented in this phase - would require more complex insertion
+        console.log('Measure paste not yet implemented');
+        break;
+      }
+    }
+  }, [paste, viewMode, selectedTrackId, appendElement]);
+
   // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
     // Create new AbortController for this effect
@@ -381,6 +465,16 @@ export function NotationEditor() {
         e.preventDefault();
         redo();
       }
+      // Copy (Ctrl+C)
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+        e.preventDefault();
+        handleCopy();
+      }
+      // Paste (Ctrl+V)
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
+        e.preventDefault();
+        handlePaste();
+      }
       // Arrow keys for pitch editing (when element is selected)
       else if (e.key === 'ArrowUp' && selectedElementId) {
         e.preventDefault();
@@ -398,7 +492,7 @@ export function NotationEditor() {
     return () => {
       keyboardAbortRef.current?.abort();
     };
-  }, [selectedElementId, handlePitchShift]);
+  }, [selectedElementId, handlePitchShift, handleCopy, handlePaste]);
 
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {
