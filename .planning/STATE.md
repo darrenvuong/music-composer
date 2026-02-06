@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 10 of 22 (Core Features Expansion)
-Plan: 8 of 10 (10-01 through 10-07 complete)
+Plan: 8 of 10 (10-01 through 10-08 complete, including 10-06)
 Status: Executing Wave 3
-Last activity: 2026-02-06 - Completed 10-07-PLAN.md (Arrangement View Timeline)
+Last activity: 2026-02-06 - Completed 10-06-PLAN.md (Track View Mode Switching)
 
 Progress: [████████████████████░░] Plan 8/10 of Phase 10 (Wave 3 executing)
 
@@ -43,11 +43,11 @@ Progress: [████████████████████░░] P
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
-| 10-core-features-expansion | 8 | 21min | 3min |
+| 10-core-features-expansion | 8 | 25min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 10-07 (3min), 10-04 (4min), 10-03 (4min), 10-05 (4min), 10-02 (4min)
-- Trend: Phase 10 Wave 3 - arrangement view, section editing UI
+- Last 5 plans: 10-06 (4min), 10-07 (3min), 10-04 (4min), 10-03 (4min), 10-05 (4min)
+- Trend: Phase 10 Wave 3 - view mode switching, arrangement view, section editing UI
 
 *Updated after each plan completion*
 
@@ -474,8 +474,16 @@ None currently.
 - Delete section with confirmation cascades to remove arrangement blocks
 - Keyboard delete (Delete/Backspace) for selected blocks
 
+**From Phase 10-06 execution:**
+- setTrackView store action: updates track.viewMode in composition state
+- TrackViewToggle component: button group for switching track view modes
+- Instrument-aware view options: percussion gets Grid/Staff, others get Staff/Piano
+- Conditional rendering in NotationEditor based on selected track's viewMode
+- Local drum pattern state: patterns stored in component state keyed by track ID
+- PianoRoll measures sync: handlePianoRollMeasuresChange updates composition
+
 ## Session Continuity
 
 Last session: 2026-02-06
-Stopped at: Completed 10-07-PLAN.md (Arrangement View Timeline)
+Stopped at: Completed 10-06-PLAN.md (Track View Mode Switching)
 Resume file: None
