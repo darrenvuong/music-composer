@@ -6,6 +6,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Composition } from 'types';
 import { useExport, type AudioQuality } from '../hooks/useExport';
 import { AudioPreview } from './AudioPreview';
+import { StemExportModal } from './StemExportModal';
 import './ExportDropdown.css';
 
 interface ExportDropdownProps {
@@ -15,6 +16,7 @@ interface ExportDropdownProps {
 
 export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [showStemExport, setShowStemExport] = useState(false);
   const [audioFormat, setAudioFormat] = useState<'mp3' | 'wav'>('mp3');
   const [audioQuality, setAudioQuality] = useState<AudioQuality>('high');
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -108,6 +110,19 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
             </button>
           </div>
 
+          {/* Stem Export */}
+          <div className="export-dropdown-option">
+            <button
+              onClick={() => {
+                setShowStemExport(true);
+                setIsOpen(false);
+              }}
+              disabled={isExporting}
+            >
+              Export Stems
+            </button>
+          </div>
+
           <hr className="export-dropdown-divider" />
 
           {/* Audio Export */}
@@ -161,6 +176,13 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
           {error && <div className="export-dropdown-error">{error}</div>}
         </div>
       )}
+
+      {/* Stem Export Modal */}
+      <StemExportModal
+        composition={composition}
+        isOpen={showStemExport}
+        onClose={() => setShowStemExport(false)}
+      />
     </div>
   );
 }
