@@ -25,6 +25,9 @@ export * from './trackUtils';
 // Instrument registry
 export * from './instruments';
 
+// Drum kits and pattern utilities
+export * from './drums';
+
 // Sound effects registry
 export {
   SOUND_EFFECTS,
