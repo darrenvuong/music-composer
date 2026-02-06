@@ -2,6 +2,15 @@ import type { Part } from './part';
 import type { Stave } from './instrument';
 
 /**
+ * View mode for rendering a track in the UI.
+ *
+ * - 'notation': Traditional music notation (default) - best for melodic instruments
+ * - 'piano-roll': MIDI-style grid view - horizontal bars showing pitch vs time, good for precise editing
+ * - 'drum-grid': Step sequencer view - grid of cells for drum/percussion patterns
+ */
+export type ViewMode = 'notation' | 'piano-roll' | 'drum-grid';
+
+/**
  * A track representing one instrument in the composition.
  *
  * Tracks can use either the new staves-based structure (preferred)
@@ -15,6 +24,12 @@ export interface Track {
   instrumentId?: string;
   /** Override instrument's default transposition if needed */
   transposition?: number;
+
+  /**
+   * How to render this track in the UI.
+   * Default is 'notation' (traditional music notation).
+   */
+  viewMode?: ViewMode;
 
   // New stave-based structure (preferred)
   /** Staves for this track (e.g., treble + bass for piano) */
