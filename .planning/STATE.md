@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 10 of 22 (Core Features Expansion)
-Plan: 2 of 10
-Status: Executing Wave 1
-Last activity: 2026-02-06 - Completed 10-02-PLAN.md (Drum Kit and Pattern Types)
+Plan: 5 of 10
+Status: Executing Wave 2
+Last activity: 2026-02-06 - Completed 10-05-PLAN.md (Section and Arrangement Store Actions)
 
-Progress: [████████████░] Plan 2/10 of Phase 10
+Progress: [████████████████░░░░] Plan 5/10 of Phase 10
 
 ## Performance Metrics
 
@@ -43,11 +43,11 @@ Progress: [████████████░] Plan 2/10 of Phase 10
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
-| 10-core-features-expansion | 2 | 6min | 3min |
+| 10-core-features-expansion | 5 | 10min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 10-02 (4min), 10-01 (2min), 09-07 (2min), 09-03B (1min), 09-03 (6min)
-- Trend: Phase 10 continuing - drum kit types and pattern utilities for step sequencer
+- Last 5 plans: 10-05 (4min), 10-02 (4min), 10-01 (2min), 09-07 (2min), 09-03B (1min)
+- Trend: Phase 10 Wave 2 - section/arrangement store actions and utilities
 
 *Updated after each plan completion*
 
@@ -429,8 +429,18 @@ None currently.
 - togglePatternStep: immutable grid update for step sequencer interaction
 - midiToPitch conversion for proper Pitch type in ScheduledNote (not string)
 
+**From Phase 10-05 execution:**
+- Section CRUD: addSection, updateSection, deleteSection, getSections store actions
+- Arrangement CRUD: addArrangementBlock, moveArrangementBlock, updateArrangementBlock, deleteArrangementBlock, setLoopRegion, getArrangement
+- Arrangement blocks auto-sort by positionBeats on add/move for consistent timeline order
+- deleteSection cascades to remove any arrangement blocks referencing that section
+- calculateArrangementDuration: computes total beats from arrangement and sections
+- flattenArrangement: converts arrangement to linear measure sequence for playback
+- SECTION_COLORS: 8-color palette for section visual distinction
+- getNextSectionColor: picks first unused color for new sections
+
 ## Session Continuity
 
 Last session: 2026-02-06
-Stopped at: Completed 10-02-PLAN.md (Drum Kit and Pattern Types)
+Stopped at: Completed 10-05-PLAN.md (Section and Arrangement Store Actions)
 Resume file: None
