@@ -1,0 +1,209 @@
+/* Piano Roll Editor Styles */
+
+.piano-roll {
+  display: flex;
+  flex-direction: column;
+  background: #1a1a1a;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.piano-roll-main {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Piano Keyboard Styles */
+.piano-keyboard {
+  flex-shrink: 0;
+  background: #222;
+  border-right: 1px solid #444;
+  overflow-y: auto;
+}
+
+.piano-key {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  border-bottom: 1px solid #333;
+  box-sizing: border-box;
+}
+
+.piano-key.white {
+  background: linear-gradient(to right, #f0f0f0 0%, #ddd 100%);
+  color: #333;
+}
+
+.piano-key.black {
+  background: linear-gradient(to right, #333 0%, #222 100%);
+  color: #888;
+}
+
+.key-label {
+  font-size: 9px;
+  font-family: monospace;
+  font-weight: 500;
+}
+
+/* Grid Scroll Container */
+.piano-roll-scroll {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+
+/* Grid Container */
+.piano-roll-grid {
+  position: relative;
+  background: #1e1e1e;
+  min-width: 100%;
+}
+
+/* Row backgrounds for alternating key colors */
+.grid-row {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+}
+
+.grid-row.white-key {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.grid-row.black-key {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Vertical beat/measure lines */
+.grid-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #2a2a2a;
+  pointer-events: none;
+}
+
+.grid-line.measure {
+  background: #444;
+  width: 2px;
+}
+
+/* Note Styles */
+.piano-roll-note {
+  position: absolute;
+  background: linear-gradient(to bottom, #5cacff 0%, #4a9eff 50%, #3d8ae8 100%);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: box-shadow 0.1s ease;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.piano-roll-note:hover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.piano-roll-note.selected {
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 10;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.piano-roll-note:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(92, 172, 255, 0.5);
+}
+
+/* Resize Handle */
+.note-resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.3) 100%);
+  border-radius: 0 3px 3px 0;
+}
+
+.note-resize-handle:hover {
+  background: linear-gradient(to right, transparent 0%, rgba(255, 255, 255, 0.5) 100%);
+}
+
+/* Velocity Lane Styles */
+.velocity-lane {
+  display: flex;
+  height: 80px;
+  background: #1a1a1a;
+  border-top: 1px solid #444;
+}
+
+.velocity-label {
+  width: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #888;
+  background: #222;
+  border-right: 1px solid #444;
+}
+
+.velocity-label-text {
+  font-weight: 500;
+}
+
+.velocity-range {
+  font-size: 8px;
+  color: #666;
+  margin-top: 2px;
+}
+
+.velocity-scroll {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.velocity-grid {
+  position: relative;
+  height: 100%;
+}
+
+/* Velocity guidelines */
+.velocity-guideline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #333;
+  pointer-events: none;
+}
+
+.velocity-guideline.major {
+  background: #444;
+}
+
+/* Velocity bars */
+.velocity-bar {
+  position: absolute;
+  width: 6px;
+  background: linear-gradient(to top, #3d8ae8 0%, #5cacff 100%);
+  cursor: ns-resize;
+  border-radius: 2px 2px 0 0;
+  transition: background 0.1s ease;
+  transform: translateX(-3px); /* Center on beat position */
+}
+
+.velocity-bar:hover {
+  background: linear-gradient(to top, #5cacff 0%, #7ec2ff 100%);
+}
+
+.velocity-bar.selected {
+  background: linear-gradient(to top, #ff6b6b 0%, #ff8e8e 100%);
+}
