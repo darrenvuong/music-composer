@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 10 of 22 (Core Features Expansion)
-Plan: 9 of 10 (10-01 through 10-08 complete, including 10-06)
-Status: Executing Wave 3
-Last activity: 2026-02-07 - Completed 10-08-PLAN.md (Stem Export)
+Plan: 10 of 10 (10-01 through 10-09 complete, including 10-06)
+Status: Executing Wave 4
+Last activity: 2026-02-07 - Completed 10-09-PLAN.md (Copy/Paste)
 
-Progress: [█████████████████████░] Plan 9/10 of Phase 10 (Wave 3 executing)
+Progress: [██████████████████████] Plan 10/10 of Phase 10 (Wave 4 executing)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 82
+- Total plans completed: 83
 - Average duration: 3.1 min
-- Total execution time: 4.4 hours
+- Total execution time: 4.5 hours
 
 **By Phase:**
 
@@ -43,11 +43,11 @@ Progress: [█████████████████████░] P
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
-| 10-core-features-expansion | 9 | 29min | 3min |
+| 10-core-features-expansion | 10 | 32min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 10-08 (4min), 10-06 (4min), 10-07 (3min), 10-04 (4min), 10-03 (4min)
-- Trend: Phase 10 Wave 3 - stem export, view mode switching, arrangement view
+- Last 5 plans: 10-09 (3min), 10-08 (4min), 10-06 (4min), 10-07 (3min), 10-04 (4min)
+- Trend: Phase 10 Wave 4 - copy/paste, stem export, view mode switching
 
 *Updated after each plan completion*
 
@@ -491,8 +491,19 @@ None currently.
 - StemExportModal: track checkboxes, format radio buttons, progress per track
 - Export Stems option added to ExportDropdown menu
 
+**From Phase 10-09 execution:**
+- ClipboardData types: elements, measures, drum-pattern with version field
+- MUSIC_COMPOSER_CLIPBOARD: marker prefix for identifying music data in system clipboard
+- serializeForClipboard, serializeDrumPatternForClipboard for clipboard write preparation
+- copyToClipboard/pasteFromClipboard use navigator.clipboard API
+- prepareElementsForPaste, prepareDrumPatternForPaste regenerate IDs to prevent collisions
+- useClipboard hook with hasData state tracking updated on window focus
+- Ctrl+C copies selected element (notation/piano-roll) or drum pattern (drum-grid)
+- Ctrl+V pastes at cursor (elements) or replaces pattern (drum-grid)
+- Context-aware clipboard: behavior adapts to current track viewMode
+
 ## Session Continuity
 
 Last session: 2026-02-07
-Stopped at: Completed 10-08-PLAN.md (Stem Export)
+Stopped at: Completed 10-09-PLAN.md (Copy/Paste)
 Resume file: None
