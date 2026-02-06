@@ -89,4 +89,12 @@ export {
 } from './velocityCurve';
 export type { VelocityCurve } from './velocityCurve';
 
+// Stem export utilities
+export {
+  exportStem,
+  exportAllStems,
+  exportStemsAsZip,
+} from './stemExport';
+export type { StemExportOptions, ExportedStem } from './stemExport';
+
 export const AUDIO_BRIDGE_VERSION = '0.1.0';
