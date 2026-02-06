@@ -1,0 +1,266 @@
+/**
+ * Stem Export Modal Styles
+ *
+ * Follows the project's light theme with green accents.
+ */
+
+.stem-export-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.stem-export-modal {
+  background: white;
+  border-radius: 8px;
+  width: 420px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.stem-export-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.stem-export-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.stem-export-close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #666;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: color 0.15s;
+}
+
+.stem-export-close-btn:hover {
+  color: #333;
+}
+
+.stem-export-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.stem-export-notice {
+  background: #e3f2fd;
+  border: 1px solid #90caf9;
+  border-radius: 4px;
+  padding: 10px;
+  font-size: 12px;
+  color: #1565c0;
+}
+
+.stem-export-format-section label:first-child {
+  color: #666;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.stem-export-format-options {
+  display: flex;
+  gap: 16px;
+}
+
+.stem-export-format-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #333;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.stem-export-format-options label:hover {
+  background: #f5f5f5;
+}
+
+.stem-export-format-options label.selected {
+  border-color: #4CAF50;
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.stem-export-format-options input {
+  accent-color: #4CAF50;
+}
+
+.stem-export-tracks-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stem-export-tracks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stem-export-tracks-header span {
+  color: #666;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stem-export-select-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.stem-export-select-buttons button {
+  padding: 4px 8px;
+  font-size: 11px;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.stem-export-select-buttons button:hover {
+  background: #eee;
+  border-color: #bbb;
+}
+
+.stem-export-tracks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.stem-export-track-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #fafafa;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.stem-export-track-item:hover {
+  background: #f0f0f0;
+}
+
+.stem-export-track-item input {
+  accent-color: #4CAF50;
+}
+
+.stem-export-track-name {
+  flex: 1;
+  color: #333;
+  font-size: 14px;
+}
+
+.stem-export-track-progress {
+  color: #4CAF50;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stem-export-btn,
+.stem-export-download-all-btn {
+  padding: 12px;
+  background: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.stem-export-btn:hover,
+.stem-export-download-all-btn:hover {
+  background: #43A047;
+}
+
+.stem-export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stem-export-results h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #4CAF50;
+}
+
+.stem-export-stems-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stem-export-stem-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 4px;
+}
+
+.stem-export-stem-item span {
+  color: #333;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 250px;
+}
+
+.stem-export-stem-item button {
+  padding: 4px 10px;
+  background: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  color: #333;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.stem-export-stem-item button:hover {
+  background: #eee;
+  border-color: #bbb;
+}
