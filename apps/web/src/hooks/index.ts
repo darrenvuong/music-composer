@@ -3,6 +3,7 @@
  */
 
 export { useAudio } from './useAudio';
+export { useClipboard } from './useClipboard';
 export { useContainerWidth } from './useContainerWidth';
 export { useExport } from './useExport';
 export { useInstrumentLoading } from './useInstrumentLoading';
