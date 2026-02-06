@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import type { DrumPattern, DrumKit, StepsPerBar, ScheduledNote } from 'types';
+import type { DrumPattern, StepsPerBar, ScheduledNote } from 'types';
 import {
   getDrumKit,
   getAllDrumKits,
@@ -22,10 +22,12 @@ export function DrumSequencer({
   pattern,
   onPatternChange,
   tempo,
-  isPlaying = false,
+  isPlaying: _isPlaying = false,
   currentStep,
   onPlayPattern,
 }: DrumSequencerProps) {
+  // isPlaying is available for future use (e.g., disabling controls during playback)
+  void _isPlaying;
   const kit = getDrumKit(pattern.kitId) || getAllDrumKits()[0];
   const totalSteps = pattern.stepsPerBar * pattern.bars;
 
