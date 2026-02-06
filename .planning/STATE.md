@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 9 - Quality Improvements
+**Current focus:** Phase 10 - Core Features Expansion
 
 ## Current Position
 
-Phase: 10 of 22 (Quality Improvements)
-Plan: 0 of 0 (not yet planned)
-Status: Ready for planning
-Last activity: 2026-02-06 - Completed Phase 9 (Quality Improvements)
+Phase: 10 of 22 (Core Features Expansion)
+Plan: 1 of 10
+Status: Executing Wave 1
+Last activity: 2026-02-06 - Completed 10-01-PLAN.md (Music Type Extensions)
 
-Progress: [███████████░] 100% milestone progress (Phases 1-8.1 complete)
+Progress: [████████████░] Plan 1/10 of Phase 10
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 80
+- Total plans completed: 81
 - Average duration: 3.1 min
-- Total execution time: 4.2 hours
+- Total execution time: 4.3 hours
 
 **By Phase:**
 
@@ -43,10 +43,11 @@ Progress: [███████████░] 100% milestone progress (Phases
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
+| 10-core-features-expansion | 1 | 2min | 2min |
 
 **Recent Trend:**
-- Last 5 plans: 09-07 (2min), 09-03B (1min), 09-03 (6min), 09-05 (3min), 09-04 (2min)
-- Trend: Phase 9 quality improvements - complex MIDI testing, CORS, reverb, velocity curves
+- Last 5 plans: 10-01 (2min), 09-07 (2min), 09-03B (1min), 09-03 (6min), 09-05 (3min)
+- Trend: Phase 10 beginning - music type extensions for view modes and song structure
 
 *Updated after each plan completion*
 
@@ -406,8 +407,17 @@ None currently.
 - Time signature changes preserved in composition.timeSignatureEvents
 - Dense passages (64 16th notes) process in < 50ms
 
+**From Phase 10-01 execution:**
+- ViewMode type: 'notation' | 'piano-roll' | 'drum-grid' for per-track view switching
+- viewMode is optional field on Track (defaults to notation behavior)
+- Section type: named song parts with measure range and color
+- ArrangementBlock: positioned section instance with optional transpose
+- Arrangement: blocks array with optional loop region (loopStart/loopEnd in beats)
+- Position in beats (not measures) for arrangement timeline precision
+- All new Composition fields optional for backward compatibility
+
 ## Session Continuity
 
-Last session: 2026-02-05
-Stopped at: Completed 09-07-PLAN.md (Complex MIDI testing)
+Last session: 2026-02-06
+Stopped at: Completed 10-01-PLAN.md (Music Type Extensions)
 Resume file: None
