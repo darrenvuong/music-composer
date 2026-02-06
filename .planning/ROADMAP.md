@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
 - [x] **Phase 8.1: Expanded Instrument Library** - Harp, saxophones, guitar, bass, recorder, harpsichord, celesta, organ (INSERTED)
 - [x] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
-- [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, DAW integration, track layering
+- [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, stem export, song sections, copy/paste
 - [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
 - [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
 - [ ] **Phase 12: AI Features** - AI-powered composition assistance (scope TBD)
@@ -427,18 +427,29 @@ Plans:
 ### Phase 10: Core Features Expansion
 **Goal**: Add professional music production features for serious composers
 **Depends on**: Phase 9
-**Success Criteria** (what must be TRUE):
-  1. Drum beat editor with pattern sequencer and preset library
-  2. Piano roll view for precise MIDI-style note editing
-  3. DAW integration - import/export project files (Ableton, Logic, FL Studio formats)
-  4. Advanced track layering with volume automation and effects
-  5. Repeatable sections (loops, verses, choruses) with arrangement view
-  6. Copy/paste patterns across tracks and compositions
-  7. Real-time collaboration groundwork (conflict-free editing)
-**Plans**: TBD (run /gsd:plan-phase 10)
+**Success Criteria** (what must be TRUE - updated from CONTEXT.md):
+  1. Drum beat editor with step sequencer and kit selector (acoustic + electronic kits)
+  2. Piano roll view for precise MIDI-style note editing with velocity lanes
+  3. Stem export - separate audio file per track (WAV or MP3 user choice)
+  4. Song sections with arrangement view (drag blocks on timeline, reusable sections)
+  5. Copy/paste patterns across tracks and compositions
+**Deferred** (per CONTEXT.md decisions):
+  - Native DAW format support (Ableton/Logic/FL) — too complex, MIDI + stems covers the use case
+  - Real-time collaboration — defer to separate phase
+  - Volume automation — defer until core features solid
+**Plans**: 10 plans in 5 waves
 
 Plans:
-- [ ] 10-01: TBD during phase planning
+- [ ] 10-01-PLAN.md — Extend Track type with viewMode, add Section/Arrangement types
+- [ ] 10-02-PLAN.md — Add DrumKit and DrumPattern types with preset kits and pattern utilities
+- [ ] 10-03-PLAN.md — Create DrumSequencer UI with step grid, kit selection, and playback
+- [ ] 10-04-PLAN.md — Create PianoRoll UI with note placement, resize, and velocity lane
+- [ ] 10-05-PLAN.md — Add section/arrangement store actions and utilities
+- [ ] 10-06-PLAN.md — Wire view toggle between notation, piano roll, and drum grid
+- [ ] 10-07-PLAN.md — Create ArrangementView with draggable section blocks
+- [ ] 10-08-PLAN.md — Implement stem export with OfflineAudioContext
+- [ ] 10-09-PLAN.md — Implement copy/paste functionality with keyboard shortcuts
+- [ ] 10-10-PLAN.md — Human verification of all Phase 10 features
 
 ### Phase 10.1: Audio Timeline & Sample Layering (INSERTED)
 **Goal**: Add non-notation audio track type for layering sound effects, samples, and loops alongside traditional notation tracks — bridging notation and DAW workflows
@@ -602,7 +613,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 8. Instruments & Sound Library | 8/8 | Complete | 2026-02-04 |
 | 8.1 Expanded Instrument Library | 3/3 | Complete | 2026-02-05 |
 | 9. Quality Improvements | 0/9 | Not started | - |
-| 10. Core Features Expansion | 0/TBD | Not started | - |
+| 10. Core Features Expansion | 0/10 | Planned | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. Testing & Benchmarks | 0/TBD | Not started | - |
 | 12. AI Features | 0/TBD | Not started | - |
