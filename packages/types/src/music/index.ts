@@ -32,8 +32,11 @@ export type {
 export type { Measure, MeasureElement } from './measure';
 export type { Voice } from './voice';
 export type { Part } from './part';
-export type { Track } from './track';
+export type { Track, ViewMode } from './track';
 export type { Composition } from './composition';
+
+// Section/arrangement types
+export type { Section, ArrangementBlock, Arrangement } from './section';
 
 // Playback types
 export type { ScheduledNote } from './playback';

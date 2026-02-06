@@ -1,6 +1,7 @@
 import type { Track } from './track';
 import type { TimeSignature, KeySignature } from './signature';
 import type { PedalEvent, TempoEvent, HairpinEvent, TimeSignatureEvent, VolumeEvent } from './expression';
+import type { Section, Arrangement } from './section';
 
 /**
  * Root composition type representing a complete musical piece.
@@ -37,6 +38,18 @@ export interface Composition {
   volumeEvents?: VolumeEvent[];
   /** Hairpin events (crescendo, diminuendo) */
   hairpinEvents?: HairpinEvent[];
+
+  /**
+   * Named sections defining reusable song parts (e.g., Verse, Chorus, Bridge).
+   * Sections specify content by referencing measure ranges.
+   */
+  sections?: Section[];
+  /**
+   * The arrangement defines how sections are positioned on a timeline.
+   * This is the "big picture" view of song structure.
+   */
+  arrangement?: Arrangement;
+
   /** ISO timestamp of creation */
   createdAt: string;
   /** ISO timestamp of last modification */
