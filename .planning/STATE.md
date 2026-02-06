@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 10 of 22 (Core Features Expansion)
-Plan: 5 of 10 (10-03 also complete)
+Plan: 6 of 10 (10-01, 10-02, 10-03, 10-04, 10-05 complete)
 Status: Executing Wave 2
-Last activity: 2026-02-06 - Completed 10-03-PLAN.md (Drum Sequencer UI)
+Last activity: 2026-02-06 - Completed 10-04-PLAN.md (Piano Roll MIDI Editor)
 
-Progress: [████████████████░░░░] Plan 5/10 of Phase 10 (Wave 2 executing)
+Progress: [██████████████████░░] Plan 6/10 of Phase 10 (Wave 2 executing)
 
 ## Performance Metrics
 
@@ -43,11 +43,11 @@ Progress: [████████████████░░░░] Plan 5/
 | 08-instruments-sound-library | 8 | 18min | 2min |
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
-| 10-core-features-expansion | 6 | 14min | 2min |
+| 10-core-features-expansion | 7 | 18min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 10-03 (4min), 10-05 (4min), 10-02 (4min), 10-01 (2min), 09-07 (2min)
-- Trend: Phase 10 Wave 2 - drum sequencer UI and section/arrangement store actions
+- Last 5 plans: 10-04 (4min), 10-03 (4min), 10-05 (4min), 10-02 (4min), 10-01 (2min)
+- Trend: Phase 10 Wave 2 - piano roll, drum sequencer, section/arrangement features
 
 *Updated after each plan completion*
 
@@ -442,6 +442,17 @@ None currently.
 - Barrel export at components/editors/index.ts
 - Demo patterns (rock, electronic) in drumSequencerDemo.ts
 
+**From Phase 10-04 execution:**
+- PianoRollNote interface: absolute beat positions (startBeat, durationBeats) for DAW-style editing
+- compositionNotesToPianoRoll: converts measure structure to flat PianoRollNote array
+- pianoRollToCompositionNotes: reconstructs measures from piano roll notes
+- Piano roll MIDI range: C2-C7 (MIDI 36-96) covers 5-octave practical range
+- Duration quantization: resize snaps to 16th notes (0.25 beats)
+- Velocity visualization: higher velocity = more opaque note (0.5-1.0 opacity range)
+- VelocityLane component: draggable bars for per-note velocity editing (1-127)
+- Resize handle on right edge of notes for duration editing
+- MVP scope: velocity lane only; pitch bend, mod wheel, sustain pedal lanes deferred
+
 **From Phase 10-05 execution:**
 - Section CRUD: addSection, updateSection, deleteSection, getSections store actions
 - Arrangement CRUD: addArrangementBlock, moveArrangementBlock, updateArrangementBlock, deleteArrangementBlock, setLoopRegion, getArrangement
@@ -455,5 +466,5 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-06
-Stopped at: Completed 10-03-PLAN.md (Drum Sequencer UI)
+Stopped at: Completed 10-04-PLAN.md (Piano Roll MIDI Editor)
 Resume file: None
