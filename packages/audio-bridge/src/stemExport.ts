@@ -10,7 +10,7 @@
  */
 
 import audioBufferToWav from 'audiobuffer-to-wav';
-import type { Composition, Track, ScheduledNote, Duration, Pitch, Measure, MeasureElement, Note, Chord, NoteElement, Tuplet } from 'types';
+import type { Composition, Track, ScheduledNote, Duration, Pitch, Measure, Note, Chord, Tuplet } from 'types';
 
 export interface StemExportOptions {
   format: 'wav' | 'mp3';
@@ -55,7 +55,7 @@ function pitchToMidi(pitch: Pitch): number {
  * Extract scheduled notes for a single track from a composition.
  * This is a simplified version that extracts notes with timing information.
  */
-function getTrackScheduledNotes(composition: Composition, track: Track, tempo: number): ScheduledNote[] {
+function getTrackScheduledNotes(_composition: Composition, track: Track, tempo: number): ScheduledNote[] {
   const scheduledNotes: ScheduledNote[] = [];
 
   // Get all voices from track - supports both staves (new) and parts (legacy)
@@ -315,8 +315,8 @@ export async function exportAllStems(
  * Note: Requires JSZip library.
  */
 export async function exportStemsAsZip(
-  composition: Composition,
-  options: StemExportOptions
+  _composition: Composition,
+  _options: StemExportOptions
 ): Promise<Blob> {
   // This would require JSZip
   // For now, return individual stems approach

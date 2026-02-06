@@ -1,10 +1,11 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { ScoreView } from './ScoreView';
 import { EditingPanel } from './EditingPanel';
 import { DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { TrackPanel } from './TrackPanel';
+import { DrumSequencer, PianoRoll } from './editors';
 import { useContainerWidth } from '../hooks/useContainerWidth';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import {
@@ -28,10 +29,13 @@ import {
   applyDot,
   shiftPitchByStep,
   getElementBeatPosition,
+  createEmptyPattern,
 } from 'music-engine';
+import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
 import { DEMO_SONGS } from '../utils/demoSongs';
 import { getMultiTrackDemo } from '../utils/multiTrackDemo';
+import { getNewInstrumentsDemo } from '../utils/newInstrumentsDemo';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
 import type { Duration, Pitch, Measure, MeasureElement, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
@@ -78,6 +82,9 @@ export function NotationEditor() {
   // Track panel state (local - UI related)
   const [showTrackPanel, setShowTrackPanel] = useState(false);
 
+  // Drum patterns state (keyed by track ID)
+  const [drumPatterns, setDrumPatterns] = useState<Record<string, DrumPattern>>({});
+
   // Playback state (metronome, instrument, played count) - from shared hook
   const {
     metronomeEnabled,
@@ -118,6 +125,104 @@ export function NotationEditor() {
   // Undo/redo state
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
+
+  // Get selected track and its view mode
+  const selectedTrack = useMemo(
+    () => composition?.tracks.find((t) => t.id === selectedTrackId),
+    [composition, selectedTrackId]
+  );
+  const viewMode = selectedTrack?.viewMode ?? 'notation';
+
+  // Get measures for selected track (for piano roll)
+  const selectedTrackMeasures = useMemo(() => {
+    if (!selectedTrack) return [];
+    // Use staves (new structure) or parts (legacy)
+    const stave = selectedTrack.staves?.[0];
+    if (stave) {
+      return stave.voices[0]?.measures ?? [];
+    }
+    return selectedTrack.parts[0]?.voices[0]?.measures ?? [];
+  }, [selectedTrack]);
+
+  // Calculate total beats for piano roll
+  const totalBeats = useMemo(() => {
+    const beatsPerMeasure = composition?.timeSignature?.numerator ?? 4;
+    return Math.max(selectedTrackMeasures.length * beatsPerMeasure, 16); // At least 16 beats
+  }, [selectedTrackMeasures, composition?.timeSignature]);
+
+  // Handler for piano roll measure changes
+  const handlePianoRollMeasuresChange = useCallback(
+    (newMeasures: Measure[]) => {
+      if (!selectedTrack || !composition) return;
+
+      // Update the composition through the store
+      // This is a simplified implementation - just replace measures for first stave/part
+      const setComposition = useCompositionStore.getState().setComposition;
+      const updatedTracks = composition.tracks.map((track) => {
+        if (track.id !== selectedTrack.id) return track;
+
+        if (track.staves && track.staves.length > 0) {
+          return {
+            ...track,
+            staves: track.staves.map((stave, idx) =>
+              idx === 0
+                ? {
+                    ...stave,
+                    voices: stave.voices.map((voice, vIdx) =>
+                      vIdx === 0 ? { ...voice, measures: newMeasures } : voice
+                    ),
+                  }
+                : stave
+            ),
+          };
+        }
+
+        return {
+          ...track,
+          parts: track.parts.map((part, idx) =>
+            idx === 0
+              ? {
+                  ...part,
+                  voices: part.voices.map((voice, vIdx) =>
+                    vIdx === 0 ? { ...voice, measures: newMeasures } : voice
+                  ),
+                }
+              : part
+          ),
+        };
+      });
+
+      setComposition({
+        ...composition,
+        tracks: updatedTracks,
+        updatedAt: new Date().toISOString(),
+      });
+    },
+    [selectedTrack, composition]
+  );
+
+  // Get or create drum pattern for selected track
+  const getOrCreateDrumPattern = useCallback(
+    (trackId: string): DrumPattern => {
+      if (drumPatterns[trackId]) {
+        return drumPatterns[trackId];
+      }
+      // Create a new empty pattern
+      const newPattern = createEmptyPattern('acoustic-kit', 16, 1);
+      setDrumPatterns((prev) => ({ ...prev, [trackId]: newPattern }));
+      return newPattern;
+    },
+    [drumPatterns]
+  );
+
+  // Handler for drum pattern changes
+  const handleDrumPatternChange = useCallback(
+    (pattern: DrumPattern) => {
+      if (!selectedTrackId) return;
+      setDrumPatterns((prev) => ({ ...prev, [selectedTrackId]: pattern }));
+    },
+    [selectedTrackId]
+  );
 
   // Calculate total individual notes from composition (excluding rests)
   // Chords count as multiple notes (one per pitch)
@@ -857,6 +962,29 @@ export function NotationEditor() {
           Multi-Track Demo
         </button>
 
+        {/* New Instruments Demo Button - Phase 8.1 */}
+        <button
+          onClick={() => {
+            const demo = getNewInstrumentsDemo();
+            setComposition(demo);
+            setShowTrackPanel(true);
+          }}
+          style={{
+            marginLeft: 8,
+            padding: '6px 12px',
+            border: '1px solid #ff9800',
+            borderRadius: 4,
+            fontSize: 13,
+            cursor: 'pointer',
+            background: '#ff9800',
+            color: '#fff',
+            fontWeight: 'bold',
+          }}
+          title="Load new instruments demo (Guitar, Bass, Sax, Harp, Celesta)"
+        >
+          New Instruments
+        </button>
+
         {/* Creative Input toggle button */}
         <button
           className={`sig-btn ${showCreativePanel ? 'active' : ''}`}
@@ -908,21 +1036,40 @@ export function NotationEditor() {
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
-      {/* Score */}
+      {/* Score / Piano Roll / Drum Sequencer - based on selected track's viewMode */}
       <div className="score-container" ref={scoreContainerRef}>
-        <ScoreView
-          composition={composition}
-          width={containerWidth}
-          attackingElementIds={attackingElementIds}
-          sustainingElementIds={sustainingElementIds}
-          selectedElementId={selectedElementId}
-          selectedTrackId={selectedTrackId}
-          onStaffClick={handleStaffClick}
-          onNoteClick={handleNoteClick}
-          onTrackSelect={handleTrackSelect}
-          onRenderComplete={handleRenderComplete}
-          svgRef={svgRef}
-        />
+        {viewMode === 'notation' && (
+          <ScoreView
+            composition={composition}
+            width={containerWidth}
+            attackingElementIds={attackingElementIds}
+            sustainingElementIds={sustainingElementIds}
+            selectedElementId={selectedElementId}
+            selectedTrackId={selectedTrackId}
+            onStaffClick={handleStaffClick}
+            onNoteClick={handleNoteClick}
+            onTrackSelect={handleTrackSelect}
+            onRenderComplete={handleRenderComplete}
+            svgRef={svgRef}
+          />
+        )}
+        {viewMode === 'piano-roll' && selectedTrack && (
+          <PianoRoll
+            measures={selectedTrackMeasures}
+            onMeasuresChange={handlePianoRollMeasuresChange}
+            totalBeats={totalBeats}
+            beatsPerMeasure={composition?.timeSignature?.numerator ?? 4}
+            selectedNoteId={selectedElementId ?? undefined}
+            onNoteSelect={setSelectedElementId}
+          />
+        )}
+        {viewMode === 'drum-grid' && selectedTrack && (
+          <DrumSequencer
+            pattern={getOrCreateDrumPattern(selectedTrack.id)}
+            onPatternChange={handleDrumPatternChange}
+            tempo={composition?.tempo ?? 120}
+          />
+        )}
       </div>
 
       {/* Virtual Piano Keyboard */}

@@ -9,6 +9,7 @@ import {
   loadInstrument,
 } from 'audio-bridge';
 import { InstrumentBrowser } from './InstrumentBrowser';
+import { TrackViewToggle } from './TrackViewToggle';
 import './TrackPanel.css';
 
 interface TrackPanelProps {
@@ -119,6 +120,11 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
                   {instrument?.nameShort ?? track.instrumentId}
                   {isLoading && <span className="loading-indicator">Loading...</span>}
                 </span>
+                <TrackViewToggle
+                  trackId={track.id}
+                  currentView={track.viewMode}
+                  instrumentFamily={instrument?.family}
+                />
               </div>
 
               <div className="track-controls">
