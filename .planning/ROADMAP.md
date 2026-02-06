@@ -28,7 +28,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7.5: Business Logic Extraction** - Extract music theory from components, create clean interfaces (INSERTED)
 - [x] **Phase 8: Instruments & Sound Library** - New frontend instruments, HQ backend instruments, soundbites
 - [x] **Phase 8.1: Expanded Instrument Library** - Harp, saxophones, guitar, bass, recorder, harpsichord, celesta, organ (INSERTED)
-- [ ] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
+- [x] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
 - [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, DAW integration, track layering
 - [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
 - [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
@@ -307,7 +307,7 @@ Plans:
   4. Loading states have timeouts - no infinite "loading" screens
   5. Rapid button clicks are debounced or disabled during operations
   6. Error boundaries catch and display component crashes gracefully
-**Plans**: 8 plans
+**Plans**: 9 plans
 
 **Reference**: See .planning/phases/07.4-bug-fixes-stability/BUGS.md for detailed bug analysis
 
@@ -358,7 +358,7 @@ Plans:
   - Backend HQ rendering instruments (separate concern)
   - Custom sound upload (future phase)
   - Mobile platform instrument loading (web-specific for now)
-**Plans**: 8 plans
+**Plans**: 9 plans
 
 Plans:
 - [x] 08-01-PLAN.md — Expand instrument registry (14 new instruments) and SOUNDFONT_MAP
@@ -406,7 +406,7 @@ Plans:
   5. Audio exports produce studio-quality output (proper normalization, no artifacts)
   6. Download/export flows are reliable with proper progress indication
   7. Complex MIDI files with multiple instruments tested and working
-**Plans**: 8 plans
+**Plans**: 9 plans
 
 **Known Issues to Address:**
 - Humming pitch detection accuracy - detected pitches don't match input well (discovered 2026-02-03 UAT)
@@ -416,7 +416,8 @@ Plans:
 Plans:
 - [ ] 09-01-PLAN.md — Fix humming pitch detection (TDD: clarity threshold, FFT size, buffer tuning)
 - [ ] 09-02-PLAN.md — Fix PDF export font errors (Helvetica registration before svg2pdf)
-- [ ] 09-03-PLAN.md — Fix MP3 export CORS/backend connectivity
+- [ ] 09-03-PLAN.md — Fix MP3 export CORS configuration
+- [ ] 09-03B-PLAN.md — Add export health check and API client error handling
 - [ ] 09-04-PLAN.md — Add velocity curves for musical dynamics (frontend + backend)
 - [ ] 09-05-PLAN.md — Add backend reverb for exported audio
 - [ ] 09-06-PLAN.md — Systematic QA pass (BUGS.md, QA-CHECKLIST.md)
@@ -600,7 +601,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 7.5 Business Logic Extraction | 6/6 | Complete | 2026-02-03 |
 | 8. Instruments & Sound Library | 8/8 | Complete | 2026-02-04 |
 | 8.1 Expanded Instrument Library | 3/3 | Complete | 2026-02-05 |
-| 9. Quality Improvements | 0/8 | Not started | - |
+| 9. Quality Improvements | 0/9 | Not started | - |
 | 10. Core Features Expansion | 0/TBD | Not started | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. Testing & Benchmarks | 0/TBD | Not started | - |
