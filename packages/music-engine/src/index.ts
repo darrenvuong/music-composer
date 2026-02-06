@@ -28,6 +28,9 @@ export * from './instruments';
 // Drum kits and pattern utilities
 export * from './drums';
 
+// Piano roll conversion utilities
+export * from './pianoRoll';
+
 // Sound effects registry
 export {
   SOUND_EFFECTS,
