@@ -85,6 +85,14 @@ export interface CompositionState {
   deleteSection: (id: string) => void;
   getSections: () => Section[];
 
+  // Arrangement management
+  addArrangementBlock: (sectionId: string, positionBeats: number) => string;
+  moveArrangementBlock: (id: string, newPositionBeats: number) => void;
+  updateArrangementBlock: (id: string, updates: Partial<Omit<ArrangementBlock, 'id'>>) => void;
+  deleteArrangementBlock: (id: string) => void;
+  setLoopRegion: (start: number | undefined, end: number | undefined) => void;
+  getArrangement: () => Arrangement;
+
   // Hydration
   setHydrated: (hydrated: boolean) => void;
 }
@@ -524,6 +532,102 @@ export const useCompositionStore = create<CompositionState>()(
           }),
 
         getSections: () => get().composition?.sections || [],
+
+        // Arrangement management
+        addArrangementBlock: (sectionId, positionBeats) => {
+          const id = crypto.randomUUID();
+          const block: ArrangementBlock = {
+            id,
+            sectionId,
+            positionBeats,
+          };
+
+          set((state) => {
+            if (!state.composition) return state;
+            const currentArrangement = state.composition.arrangement || { blocks: [] };
+            return {
+              composition: {
+                ...state.composition,
+                arrangement: {
+                  ...currentArrangement,
+                  blocks: [...currentArrangement.blocks, block].sort(
+                    (a, b) => a.positionBeats - b.positionBeats
+                  ),
+                },
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          });
+          return id;
+        },
+
+        moveArrangementBlock: (id, newPositionBeats) =>
+          set((state) => {
+            if (!state.composition || !state.composition.arrangement) return state;
+            return {
+              composition: {
+                ...state.composition,
+                arrangement: {
+                  ...state.composition.arrangement,
+                  blocks: state.composition.arrangement.blocks
+                    .map((b) => (b.id === id ? { ...b, positionBeats: newPositionBeats } : b))
+                    .sort((a, b) => a.positionBeats - b.positionBeats),
+                },
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        updateArrangementBlock: (id, updates) =>
+          set((state) => {
+            if (!state.composition || !state.composition.arrangement) return state;
+            return {
+              composition: {
+                ...state.composition,
+                arrangement: {
+                  ...state.composition.arrangement,
+                  blocks: state.composition.arrangement.blocks.map((b) =>
+                    b.id === id ? { ...b, ...updates } : b
+                  ),
+                },
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        deleteArrangementBlock: (id) =>
+          set((state) => {
+            if (!state.composition || !state.composition.arrangement) return state;
+            return {
+              composition: {
+                ...state.composition,
+                arrangement: {
+                  ...state.composition.arrangement,
+                  blocks: state.composition.arrangement.blocks.filter((b) => b.id !== id),
+                },
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setLoopRegion: (start, end) =>
+          set((state) => {
+            if (!state.composition) return state;
+            const currentArrangement = state.composition.arrangement || { blocks: [] };
+            return {
+              composition: {
+                ...state.composition,
+                arrangement: {
+                  ...currentArrangement,
+                  loopStart: start,
+                  loopEnd: end,
+                },
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        getArrangement: () => get().composition?.arrangement || { blocks: [] },
 
         setHydrated: (hydrated) => set({ isHydrated: hydrated }),
       }),
