@@ -12,6 +12,7 @@ import type {
   Section,
   ArrangementBlock,
   Arrangement,
+  ViewMode,
 } from 'types';
 import { storage } from './storage';
 import { addElementToMeasure, removeElementFromMeasure, updateElementInMeasure } from './updateHelpers';
@@ -74,6 +75,9 @@ export interface CompositionState {
   setTrackPan: (trackId: string, pan: number) => void;
   setTrackMuted: (trackId: string, muted: boolean) => void;
   setTrackSolo: (trackId: string, solo: boolean) => void;
+
+  // View mode action
+  setTrackView: (trackId: string, viewMode: ViewMode) => void;
 
   // Hairpin actions
   addHairpinEvent: (hairpin: HairpinEvent) => void;
@@ -441,6 +445,20 @@ export const useCompositionStore = create<CompositionState>()(
                 ...state.composition,
                 tracks: state.composition.tracks.map((track) =>
                   track.id === trackId ? { ...track, solo } : track
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        setTrackView: (trackId, viewMode) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                tracks: state.composition.tracks.map((track) =>
+                  track.id === trackId ? { ...track, viewMode } : track
                 ),
                 updatedAt: new Date().toISOString(),
               },
