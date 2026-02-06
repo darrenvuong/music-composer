@@ -208,7 +208,9 @@ export async function svgToPdf(
   const contentX = margins.left;
   let contentY = margins.top;
   const contentWidth = pageWidth - margins.left - margins.right;
-  const contentHeight = pageHeight - margins.top - margins.bottom;
+  // Note: contentHeight is calculated but reserved for future multi-page support
+  const _contentHeight = pageHeight - margins.top - margins.bottom;
+  void _contentHeight; // Suppress unused variable warning
 
   // Add header if title or composer provided
   if (title || composer) {
