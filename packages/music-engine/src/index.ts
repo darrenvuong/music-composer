@@ -28,6 +28,9 @@ export * from './instruments';
 // Drum kits and pattern utilities
 export * from './drums';
 
+// Section management utilities
+export * from './sections';
+
 // Piano roll conversion utilities
 export * from './pianoRoll';
 
