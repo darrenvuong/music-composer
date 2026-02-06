@@ -1,0 +1,195 @@
+.drum-sequencer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #1a1a1a;
+  border-radius: 8px;
+  user-select: none;
+}
+
+.drum-sequencer-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.steps-selector {
+  padding: 6px 12px;
+  background: #333;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.steps-selector:hover {
+  background: #3a3a3a;
+}
+
+.pattern-info {
+  color: #888;
+  font-size: 14px;
+}
+
+.play-pattern-btn {
+  padding: 6px 16px;
+  background: #4a9eff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.play-pattern-btn:hover {
+  background: #3a8eef;
+}
+
+.play-pattern-btn:active {
+  background: #2a7edf;
+}
+
+.drum-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.grid-header,
+.drum-row {
+  display: flex;
+  gap: 2px;
+}
+
+.sound-label-header,
+.sound-label {
+  width: 40px;
+  min-width: 40px;
+  padding: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #aaa;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sound-label {
+  background: #252525;
+  border-radius: 3px;
+}
+
+.step-number {
+  width: 24px;
+  min-width: 24px;
+  height: 20px;
+  font-size: 10px;
+  color: #666;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-number.bar-start {
+  color: #888;
+  font-weight: 600;
+}
+
+.step-number.current {
+  color: #4a9eff;
+  font-weight: 700;
+}
+
+.drum-cell {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  background: #2a2a2a;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.1s, transform 0.1s;
+  position: relative;
+}
+
+.drum-cell:hover {
+  background: #3a3a3a;
+  transform: scale(1.05);
+}
+
+.drum-cell.active {
+  background: #4a9eff;
+  opacity: var(--velocity-opacity, 1);
+}
+
+.drum-cell.active:hover {
+  background: #5aafff;
+}
+
+.drum-cell.current {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+.drum-cell.current.active {
+  box-shadow: inset 0 0 0 2px #fff, 0 0 8px rgba(74, 158, 255, 0.5);
+}
+
+.drum-cell.bar-start {
+  border-left: 2px solid #555;
+  margin-left: 2px;
+}
+
+.drum-cell.beat-start:not(.bar-start) {
+  border-left: 1px solid #3a3a3a;
+}
+
+/* Kit selector styling (shared with KitSelector component) */
+.kit-selector {
+  padding: 6px 12px;
+  background: #333;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.kit-selector:hover {
+  background: #3a3a3a;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .drum-sequencer {
+    padding: 12px;
+  }
+
+  .drum-sequencer-controls {
+    gap: 8px;
+  }
+
+  .drum-cell {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+  }
+
+  .step-number {
+    width: 20px;
+    min-width: 20px;
+  }
+
+  .sound-label-header,
+  .sound-label {
+    width: 32px;
+    min-width: 32px;
+    font-size: 10px;
+  }
+}
