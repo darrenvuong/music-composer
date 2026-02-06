@@ -9,6 +9,9 @@ import type {
   Track,
   Measure,
   HairpinEvent,
+  Section,
+  ArrangementBlock,
+  Arrangement,
 } from 'types';
 import { storage } from './storage';
 import { addElementToMeasure, removeElementFromMeasure, updateElementInMeasure } from './updateHelpers';
@@ -76,6 +79,12 @@ export interface CompositionState {
   addHairpinEvent: (hairpin: HairpinEvent) => void;
   removeHairpinEvent: (startBeat: number, endBeat: number) => void;
 
+  // Section management
+  addSection: (name: string, startMeasure: number, lengthMeasures: number, color?: string) => string;
+  updateSection: (id: string, updates: Partial<Omit<Section, 'id'>>) => void;
+  deleteSection: (id: string) => void;
+  getSections: () => Section[];
+
   // Hydration
   setHydrated: (hydrated: boolean) => void;
 }
@@ -87,7 +96,7 @@ export interface CompositionState {
 export const useCompositionStore = create<CompositionState>()(
   temporal(
     persist(
-      (set) => ({
+      (set, get) => ({
         composition: null,
         isHydrated: false,
 
@@ -455,6 +464,66 @@ export const useCompositionStore = create<CompositionState>()(
               },
             };
           }),
+
+        // Section management
+        addSection: (name, startMeasure, lengthMeasures, color = '#4a9eff') => {
+          const id = crypto.randomUUID();
+          const section: Section = {
+            id,
+            name,
+            color,
+            startMeasure,
+            lengthMeasures,
+          };
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                sections: [...(state.composition.sections || []), section],
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          });
+          return id;
+        },
+
+        updateSection: (id, updates) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                sections: (state.composition.sections || []).map((s) =>
+                  s.id === id ? { ...s, ...updates } : s
+                ),
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        deleteSection: (id) =>
+          set((state) => {
+            if (!state.composition) return state;
+            return {
+              composition: {
+                ...state.composition,
+                sections: (state.composition.sections || []).filter((s) => s.id !== id),
+                // Also remove any arrangement blocks referencing this section
+                arrangement: state.composition.arrangement
+                  ? {
+                      ...state.composition.arrangement,
+                      blocks: state.composition.arrangement.blocks.filter(
+                        (b) => b.sectionId !== id
+                      ),
+                    }
+                  : undefined,
+                updatedAt: new Date().toISOString(),
+              },
+            };
+          }),
+
+        getSections: () => get().composition?.sections || [],
 
         setHydrated: (hydrated) => set({ isHydrated: hydrated }),
       }),
