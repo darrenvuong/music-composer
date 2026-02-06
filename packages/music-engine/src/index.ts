@@ -34,6 +34,9 @@ export * from './sections';
 // Piano roll conversion utilities
 export * from './pianoRoll';
 
+// Clipboard utilities
+export * from './clipboard';
+
 // Sound effects registry
 export {
   SOUND_EFFECTS,
