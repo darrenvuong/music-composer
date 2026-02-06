@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import 'svg2pdf.js';
+import opentype from 'opentype.js';
 import {
   PdfExportOptions,
   CompositionMetadata,
@@ -7,6 +8,155 @@ import {
   A4_DIMENSIONS,
   LETTER_DIMENSIONS,
 } from './types';
+
+// Cache for loaded fonts
+let bravuraFont: opentype.Font | null = null;
+let fontLoadPromise: Promise<opentype.Font> | null = null;
+
+/**
+ * Load the Bravura music font for text-to-path conversion.
+ * Uses a singleton pattern to avoid reloading.
+ */
+async function loadBravuraFont(): Promise<opentype.Font> {
+  if (bravuraFont) return bravuraFont;
+
+  if (fontLoadPromise) return fontLoadPromise;
+
+  fontLoadPromise = opentype.load('/fonts/Bravura.otf').then(font => {
+    bravuraFont = font;
+    return font;
+  });
+
+  return fontLoadPromise;
+}
+
+/**
+ * Get the computed font-family for an element, checking ancestors if needed.
+ */
+function getInheritedFontFamily(element: Element): string {
+  // Check direct attribute
+  let fontFamily = element.getAttribute('font-family');
+  if (fontFamily) return fontFamily;
+
+  // Check style attribute
+  const style = element.getAttribute('style');
+  if (style) {
+    const match = style.match(/font-family:\s*([^;]+)/i);
+    if (match) return match[1];
+  }
+
+  // Check ancestors
+  let parent = element.parentElement;
+  while (parent) {
+    fontFamily = parent.getAttribute('font-family');
+    if (fontFamily) return fontFamily;
+
+    const parentStyle = parent.getAttribute('style');
+    if (parentStyle) {
+      const match = parentStyle.match(/font-family:\s*([^;]+)/i);
+      if (match) return match[1];
+    }
+
+    parent = parent.parentElement;
+  }
+
+  return '';
+}
+
+/**
+ * Convert text elements using Bravura font to SVG paths.
+ * This ensures music glyphs render correctly in PDF regardless of font availability.
+ *
+ * @param svg - SVG element to process (will be cloned, not modified)
+ * @returns Cloned SVG with Bravura text converted to paths
+ */
+async function convertBravuraTextToPaths(svg: SVGElement): Promise<SVGElement> {
+  // Clone the SVG to avoid modifying the original
+  const clonedSvg = svg.cloneNode(true) as SVGElement;
+
+  // Find all text elements
+  const textElements = clonedSvg.querySelectorAll('text');
+  if (textElements.length === 0) return clonedSvg;
+
+  // Check if any use Bravura font (including inherited from parent groups)
+  const bravuraTexts = Array.from(textElements).filter(text => {
+    const fontFamily = getInheritedFontFamily(text);
+    return fontFamily.toLowerCase().includes('bravura');
+  });
+
+  console.log(`[PDF Export] Found ${textElements.length} text elements, ${bravuraTexts.length} use Bravura font`);
+
+  if (bravuraTexts.length === 0) return clonedSvg;
+
+  // Load font
+  let font: opentype.Font;
+  try {
+    font = await loadBravuraFont();
+  } catch (error) {
+    console.warn('Failed to load Bravura font for PDF export, music glyphs may not render:', error);
+    return clonedSvg;
+  }
+
+  // Convert each Bravura text element to path
+  for (const textEl of bravuraTexts) {
+    const text = textEl.textContent || '';
+    if (!text) continue;
+
+    // Get position and styling
+    const x = parseFloat(textEl.getAttribute('x') || '0');
+    const y = parseFloat(textEl.getAttribute('y') || '0');
+
+    // Get font-size, checking inherited values
+    let fontSizeStr = textEl.getAttribute('font-size');
+    if (!fontSizeStr) {
+      // Check ancestors for font-size
+      let parent = textEl.parentElement;
+      while (parent && !fontSizeStr) {
+        fontSizeStr = parent.getAttribute('font-size');
+        parent = parent.parentElement;
+      }
+    }
+    // Parse font-size, handling 'pt' suffix
+    const fontSize = parseFloat((fontSizeStr || '40').replace('pt', ''));
+
+    // Get fill color, checking inherited values
+    let fill = textEl.getAttribute('fill');
+    if (!fill) {
+      let parent = textEl.parentElement;
+      while (parent && !fill) {
+        fill = parent.getAttribute('fill');
+        parent = parent.parentElement;
+      }
+    }
+    fill = fill || 'black';
+
+    const transform = textEl.getAttribute('transform') || '';
+
+    // Get the SVG path for the text
+    const path = font.getPath(text, x, y, fontSize);
+    const pathData = path.toPathData(2);
+
+    // Create path element
+    const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pathEl.setAttribute('d', pathData);
+    pathEl.setAttribute('fill', fill);
+    if (transform) {
+      pathEl.setAttribute('transform', transform);
+    }
+
+    // Copy relevant attributes
+    const opacity = textEl.getAttribute('opacity') || textEl.style.opacity;
+    if (opacity) pathEl.setAttribute('opacity', opacity);
+
+    const fillOpacity = textEl.getAttribute('fill-opacity');
+    if (fillOpacity) pathEl.setAttribute('fill-opacity', fillOpacity);
+
+    // Replace text with path
+    textEl.parentNode?.replaceChild(pathEl, textEl);
+  }
+
+  return clonedSvg;
+}
 
 /**
  * Convert an SVG element to a PDF document
@@ -78,18 +228,23 @@ export async function svgToPdf(
   const svgRect = getSvgDimensions(svgElement);
 
   // Calculate scale to fit SVG in content area
-  const availableHeight = contentHeight - (contentY - margins.top);
+  // For sheet music, prioritize filling the page width
   const scaleX = contentWidth / svgRect.width;
-  const scaleY = availableHeight / svgRect.height;
-  const scale = Math.min(scaleX, scaleY, 1); // Don't scale up, only down
+  // Use width-based scaling for sheet music - fill the page width
+  const scale = scaleX;
 
   // Calculate centered position
   const scaledWidth = svgRect.width * scale;
   const scaledHeight = svgRect.height * scale;
   const centeredX = contentX + (contentWidth - scaledWidth) / 2;
 
+  // Convert Bravura music font text to paths for proper rendering
+  // svg2pdf.js doesn't have access to the Bravura font, so we convert
+  // music glyphs to SVG paths which render correctly in any PDF viewer
+  const processedSvg = await convertBravuraTextToPaths(svgElement);
+
   // Render SVG to PDF using svg2pdf.js
-  await doc.svg(svgElement, {
+  await doc.svg(processedSvg, {
     x: centeredX,
     y: contentY,
     width: scaledWidth,

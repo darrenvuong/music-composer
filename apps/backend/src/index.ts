@@ -5,17 +5,15 @@ import { exportRouter } from './routes/export';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// CORS configuration
-const corsOptions = {
-  origin: process.env.NODE_ENV === 'production'
-    ? process.env.CORS_ORIGIN || 'https://music-composer.app'
-    : ['http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173'],
+// CORS - allow all origins in development
+app.use(cors({
+  origin: true,
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   exposedHeaders: ['Content-Disposition', 'Content-Length'],
-};
+  credentials: true,
+}));
 
-app.use(cors(corsOptions));
 app.use(express.json({ limit: '50mb' })); // Increase limit for large compositions
 
 // Request logging middleware

@@ -1,10 +1,7 @@
 import { Composition } from 'types';
 import { compositionToMidi } from 'midi-exporter';
 import {
-  renderMidiToWav,
   convertWavToMp3,
-  initializeSynthesizer,
-  loadSoundfont,
   renderMidiWithSfizz,
   isSfizzAvailable,
   getSalamanderSfzPath,
@@ -26,47 +23,35 @@ export interface ExportResult {
 }
 
 // Renderer state
-let rendererType: 'sfizz' | 'fluidsynth' | null = null;
-let fluidSynthInitialized = false;
-let cachedSoundfontPath: string | null = null;
+let initialized = false;
 let cachedSfzPath: string | null = null;
 
 /**
  * Initialize the export service.
- * Prefers sfizz (SFZ format, best quality) if available,
- * falls back to FluidSynth (SF2 format) otherwise.
+ * Requires sfizz - fails fast if not available.
  */
 export async function initializeExportService(): Promise<void> {
-  if (rendererType !== null) {
-    return; // Already initialized
+  if (initialized) {
+    return;
   }
 
   // Check if sfizz is available (Docker container or native install)
   const sfizzAvailable = await isSfizzAvailable();
 
-  if (sfizzAvailable) {
-    // Use sfizz for best quality (SFZ + 48kHz 24bit samples)
-    cachedSfzPath = process.env.SALAMANDER_SFZ_PATH || getSalamanderSfzPath();
-    rendererType = 'sfizz';
-    console.log(`Export service initialized with sfizz (SFZ: ${cachedSfzPath})`);
-  } else {
-    // Fall back to FluidSynth (SF2 format)
-    const soundfontPath =
-      process.env.SOUNDFONT_PATH ||
-      './assets/soundfonts/Salamander-C5-Light.sf2';
-
-    await initializeSynthesizer();
-    await loadSoundfont(soundfontPath);
-    cachedSoundfontPath = soundfontPath;
-    fluidSynthInitialized = true;
-    rendererType = 'fluidsynth';
-    console.log(`Export service initialized with FluidSynth (SF2: ${soundfontPath})`);
+  if (!sfizzAvailable) {
+    throw new Error(
+      'sfizz_render is not available. Run the backend in Docker: docker-compose up backend'
+    );
   }
+
+  cachedSfzPath = process.env.SALAMANDER_SFZ_PATH || getSalamanderSfzPath();
+  initialized = true;
+  console.log(`Export service initialized with sfizz (SFZ: ${cachedSfzPath})`);
 }
 
 /**
  * Render a composition to audio in the specified format.
- * Uses sfizz if available for best quality, otherwise FluidSynth.
+ * Uses sfizz for high-quality rendering.
  *
  * @param composition - The composition to render
  * @param options - Export options (format, quality)
@@ -77,44 +62,32 @@ export async function renderCompositionToAudio(
   options: ExportOptions
 ): Promise<ExportResult> {
   // Ensure service is initialized
-  if (rendererType === null) {
+  if (!initialized) {
     await initializeExportService();
+  }
+
+  if (!cachedSfzPath) {
+    throw new Error('Export service not initialized');
   }
 
   // 1. Convert composition to MIDI
   const midiArrayBuffer = compositionToMidi(composition);
   const midiBuffer = Buffer.from(midiArrayBuffer);
 
-  // 2. Render MIDI to WAV (using best available renderer)
-  let wavBuffer: Buffer;
+  // 2. Render MIDI to WAV using sfizz
+  const result = await renderMidiWithSfizz(midiBuffer, {
+    sfzPath: cachedSfzPath,
+    quality: options.quality,
+  });
+  let wavBuffer = result.buffer;
 
-  if (rendererType === 'sfizz' && cachedSfzPath) {
-    // Use sfizz for highest quality
-    const result = await renderMidiWithSfizz(midiBuffer, {
-      sfzPath: cachedSfzPath,
-      quality: options.quality,
-    });
-    wavBuffer = result.buffer;
-  } else {
-    // Use FluidSynth fallback
-    const result = await renderMidiToWav(midiBuffer, {
-      quality: options.quality,
-      soundfontPath:
-        cachedSoundfontPath ||
-        process.env.SOUNDFONT_PATH ||
-        './assets/soundfonts/Salamander-C5-Light.sf2',
-    });
-    wavBuffer = result.buffer;
-  }
-
-  // 2b. Apply reverb to match frontend preview sound
-  // Uses same algorithm as frontend Web Audio API reverb
+  // 3. Apply reverb using ffmpeg (fast native processing)
   wavBuffer = await applyReverbToWav(wavBuffer, {
-    decay: 2.0, // Match frontend REVERB_DECAY
-    wetMix: 0.15, // Match frontend REVERB_WET_MIX (15% wet)
+    decay: 2.0,
+    wetMix: 0.15,
   });
 
-  // 3. Convert to requested format
+  // 4. Convert to requested format
   let finalBuffer: Buffer;
   let contentType: string;
 
@@ -140,18 +113,18 @@ export async function renderCompositionToAudio(
  * Check if the export service is initialized and ready.
  */
 export function isExportServiceReady(): boolean {
-  return rendererType !== null;
+  return initialized;
 }
 
 /**
  * Get information about the current renderer.
  */
 export function getRendererInfo(): {
-  type: 'sfizz' | 'fluidsynth' | null;
+  type: 'sfizz';
   path: string | null;
 } {
   return {
-    type: rendererType,
-    path: rendererType === 'sfizz' ? cachedSfzPath : cachedSoundfontPath,
+    type: 'sfizz',
+    path: cachedSfzPath,
   };
 }
