@@ -45,6 +45,7 @@ let currentInstrumentType: InstrumentType = 'piano';
 let isInitialized = false;
 let isLoading = false;
 let isLoadingInstrument = false;
+let initPromise: Promise<void> | null = null;
 
 // Reverb and output nodes
 let pianoOutput: GainNode | null = null;  // Piano connects here
@@ -236,10 +237,14 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
  * Initialize audio and load default piano soundfont.
  */
 export async function initAudio(): Promise<void> {
-  if (isInitialized || isLoading) return;
+  if (isInitialized) return;
+  // Return the pending promise if already loading (prevents infinite recursion)
+  if (isLoading && initPromise) return initPromise;
+
   isLoading = true;
 
-  try {
+  initPromise = (async () => {
+    try {
     // Create audio context (may need user interaction first)
     audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
 
@@ -305,9 +310,13 @@ export async function initAudio(): Promise<void> {
     console.log('[audio-bridge] Audio initialized');
   } catch (error) {
     isLoading = false;
+    initPromise = null;
     console.error('[audio-bridge] Failed to initialize audio:', error);
     throw error;
   }
+  })();
+
+  return initPromise;
 }
 
 /**
