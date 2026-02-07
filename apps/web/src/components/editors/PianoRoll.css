@@ -12,7 +12,8 @@
 .piano-roll-main {
   display: flex;
   flex: 1;
-  overflow: hidden;
+  overflow: auto;
+  position: relative;
 }
 
 /* Piano Keyboard Styles */
@@ -20,7 +21,9 @@
   flex-shrink: 0;
   background: #222;
   border-right: 1px solid #444;
-  overflow-y: auto;
+  position: sticky;
+  left: 0;
+  z-index: 10;
 }
 
 .piano-key {
@@ -48,18 +51,11 @@
   font-weight: 500;
 }
 
-/* Grid Scroll Container */
-.piano-roll-scroll {
-  flex: 1;
-  overflow: auto;
-  position: relative;
-}
-
 /* Grid Container */
 .piano-roll-grid {
   position: relative;
   background: #1e1e1e;
-  min-width: 100%;
+  flex-shrink: 0;
 }
 
 /* Row backgrounds for alternating key colors */

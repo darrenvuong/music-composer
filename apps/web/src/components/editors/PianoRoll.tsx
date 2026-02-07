@@ -64,6 +64,7 @@ export function PianoRoll({
   );
 
   const [isDragging, setIsDragging] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Calculate total measures needed
@@ -98,11 +99,13 @@ export function PianoRoll({
   // Handle grid click to create new note
   const handleGridClick = useCallback(
     (e: React.MouseEvent) => {
-      if (!gridRef.current || isDragging) return;
+      if (!gridRef.current || !scrollRef.current || isDragging) return;
 
+      // Get the grid's bounding rect (the click target)
       const rect = gridRef.current.getBoundingClientRect();
-      const x = e.clientX - rect.left + gridRef.current.scrollLeft;
-      const y = e.clientY - rect.top + gridRef.current.scrollTop;
+      // Position within the grid, accounting for scroll
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
 
       // Calculate beat and MIDI note from click position
       const startBeat = Math.floor(x / BEAT_WIDTH);
@@ -184,9 +187,9 @@ export function PianoRoll({
 
   return (
     <div className="piano-roll">
-      <div className="piano-roll-main">
-        {/* Piano keyboard */}
-        <div className="piano-keyboard" style={{ width: KEYBOARD_WIDTH }}>
+      <div className="piano-roll-main" ref={scrollRef}>
+        {/* Piano keyboard - sticky to left, scrolls vertically with grid */}
+        <div className="piano-keyboard" style={{ width: KEYBOARD_WIDTH, height: gridHeight }}>
           {keys.map(({ midi, name, isBlack }) => (
             <div
               key={midi}
@@ -202,61 +205,60 @@ export function PianoRoll({
         </div>
 
         {/* Note grid */}
-        <div className="piano-roll-scroll" ref={gridRef}>
-          <div
-            className="piano-roll-grid"
-            style={{ width: gridWidth, height: gridHeight }}
-            onClick={handleGridClick}
-          >
-            {/* Horizontal lines for each key */}
-            {keys.map(({ midi, isBlack }) => (
-              <div
-                key={`row-${midi}`}
-                className={`grid-row ${isBlack ? 'black-key' : 'white-key'}`}
-                style={{
-                  top: (MAX_MIDI - midi) * KEY_HEIGHT,
-                  height: KEY_HEIGHT,
-                  width: gridWidth,
-                }}
+        <div
+          ref={gridRef}
+          className="piano-roll-grid"
+          style={{ width: gridWidth, height: gridHeight }}
+          onClick={handleGridClick}
+        >
+          {/* Horizontal lines for each key */}
+          {keys.map(({ midi, isBlack }) => (
+            <div
+              key={`row-${midi}`}
+              className={`grid-row ${isBlack ? 'black-key' : 'white-key'}`}
+              style={{
+                top: (MAX_MIDI - midi) * KEY_HEIGHT,
+                height: KEY_HEIGHT,
+                width: gridWidth,
+              }}
+            />
+          ))}
+
+          {/* Vertical beat/measure lines */}
+          {Array.from({ length: totalBeats + 1 }).map((_, beat) => (
+            <div
+              key={`line-${beat}`}
+              className={`grid-line ${beat % beatsPerMeasure === 0 ? 'measure' : ''}`}
+              style={{ left: beat * BEAT_WIDTH }}
+            />
+          ))}
+
+          {/* Notes */}
+          {notes.map((note) => {
+            const y = (MAX_MIDI - note.midiNote) * KEY_HEIGHT;
+            const x = note.startBeat * BEAT_WIDTH;
+            const width = note.durationBeats * BEAT_WIDTH;
+
+            return (
+              <PianoRollNoteComponent
+                key={note.id}
+                note={note}
+                x={x}
+                y={y}
+                width={width}
+                height={KEY_HEIGHT}
+                beatWidth={BEAT_WIDTH}
+                isSelected={note.id === selectedNoteId}
+                onClick={(e) => handleNoteClick(note.id, e)}
+                onDelete={() => handleNoteDelete(note.id)}
+                onDurationChange={(durationBeats) =>
+                  handleNoteDurationChange(note.id, durationBeats)
+                }
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
               />
-            ))}
-
-            {/* Vertical beat/measure lines */}
-            {Array.from({ length: totalBeats + 1 }).map((_, beat) => (
-              <div
-                key={`line-${beat}`}
-                className={`grid-line ${beat % beatsPerMeasure === 0 ? 'measure' : ''}`}
-                style={{ left: beat * BEAT_WIDTH }}
-              />
-            ))}
-
-            {/* Notes */}
-            {notes.map((note) => {
-              const y = (MAX_MIDI - note.midiNote) * KEY_HEIGHT;
-              const x = note.startBeat * BEAT_WIDTH;
-              const width = note.durationBeats * BEAT_WIDTH;
-
-              return (
-                <PianoRollNoteComponent
-                  key={note.id}
-                  note={note}
-                  x={x}
-                  y={y}
-                  width={width}
-                  height={KEY_HEIGHT}
-                  beatWidth={BEAT_WIDTH}
-                  isSelected={note.id === selectedNoteId}
-                  onClick={(e) => handleNoteClick(note.id, e)}
-                  onDelete={() => handleNoteDelete(note.id)}
-                  onDurationChange={(durationBeats) =>
-                    handleNoteDurationChange(note.id, durationBeats)
-                  }
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                />
-              );
-            })}
-          </div>
+            );
+          })}
         </div>
       </div>
 
