@@ -55,6 +55,7 @@
   padding-right: 4px;
   border-bottom: 1px solid #333;
   box-sizing: border-box;
+  width: 100%;
 }
 
 .piano-key.white {
