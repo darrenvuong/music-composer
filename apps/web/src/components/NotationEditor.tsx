@@ -31,9 +31,11 @@ import {
   shiftPitchByStep,
   getElementBeatPosition,
   createEmptyPattern,
+  clearPersistedStorage,
 } from 'music-engine';
 import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
+import { getPlaybackPosition } from 'audio-bridge';
 import { DEMO_SONGS } from '../utils/demoSongs';
 import { getMultiTrackDemo } from '../utils/multiTrackDemo';
 import { getNewInstrumentsDemo } from '../utils/newInstrumentsDemo';
@@ -128,11 +130,45 @@ export function NotationEditor() {
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
 
-  // Get selected track and its view mode
+  // Playback position tracking for piano roll playhead
+  const [currentPlaybackBeat, setCurrentPlaybackBeat] = useState<number | undefined>(undefined);
+  const animationFrameRef = useRef<number | null>(null);
+
+  // Update playback beat during playback using animation frame
+  useEffect(() => {
+    if (isPlaying) {
+      const tempo = composition?.tempo ?? 120;
+      const beatsPerSecond = tempo / 60;
+
+      const updatePlayhead = () => {
+        const positionInSeconds = getPlaybackPosition();
+        const beat = positionInSeconds * beatsPerSecond;
+        setCurrentPlaybackBeat(beat);
+        animationFrameRef.current = requestAnimationFrame(updatePlayhead);
+      };
+
+      animationFrameRef.current = requestAnimationFrame(updatePlayhead);
+
+      return () => {
+        if (animationFrameRef.current !== null) {
+          cancelAnimationFrame(animationFrameRef.current);
+        }
+      };
+    } else {
+      // Clear playhead when not playing (unless paused)
+      if (!isPaused) {
+        setCurrentPlaybackBeat(undefined);
+      }
+    }
+  }, [isPlaying, isPaused, composition?.tempo]);
+
+  // Get selected track from composition
   const selectedTrack = useMemo(
     () => composition?.tracks.find((t) => t.id === selectedTrackId),
     [composition, selectedTrackId]
   );
+
+  // Get viewMode from the selected track (viewMode is part of the Track model)
   const viewMode = selectedTrack?.viewMode ?? 'notation';
 
   // Get measures for selected track (for piano roll)
@@ -292,25 +328,34 @@ export function NotationEditor() {
   // Poll notes played count during playback (replaces 2 manual useEffect hooks)
   usePlaybackCountPolling(isPlaying, isPaused, updatePlayedCount);
 
-  // Initialize composition on mount
+  // Initialize composition on mount - clear any stale persisted data first
   useEffect(() => {
-    const newComposition = createComposition('New Composition', {
-      timeSignature: { numerator: 4, denominator: 4 },
-      keySignature: { fifths: 0, mode: 'major' },
-    });
-    // Initialize with staves structure (new multi-track format)
-    // Piano has 2 staves (treble + bass), initialize ALL staves with empty measure
-    if (newComposition.tracks[0].staves && newComposition.tracks[0].staves.length > 0) {
-      newComposition.tracks[0].staves.forEach((stave) => {
-        stave.voices[0].measures = [createMeasure(1)];
+    const initFresh = async () => {
+      // Clear any persisted data to ensure clean state
+      await clearPersistedStorage();
+      // Reset track selection to avoid stale references
+      setSelectedTrack(null);
+
+      const newComposition = createComposition('New Composition', {
+        timeSignature: { numerator: 4, denominator: 4 },
+        keySignature: { fifths: 0, mode: 'major' },
       });
-    } else {
-      // Fallback to legacy parts structure
-      newComposition.tracks[0].parts[0].voices[0].measures = [createMeasure(1)];
-    }
-    setComposition(newComposition);
-    setIsInitialized(true);
-  }, [setComposition]);
+      // Initialize with staves structure (new multi-track format)
+      // Piano has 2 staves (treble + bass), initialize ALL staves with empty measure
+      if (newComposition.tracks[0].staves && newComposition.tracks[0].staves.length > 0) {
+        newComposition.tracks[0].staves.forEach((stave) => {
+          stave.voices[0].measures = [createMeasure(1)];
+        });
+      } else {
+        // Fallback to legacy parts structure
+        newComposition.tracks[0].parts[0].voices[0].measures = [createMeasure(1)];
+      }
+      setComposition(newComposition);
+      setIsInitialized(true);
+    };
+
+    initFresh();
+  }, [setComposition, setSelectedTrack]);
 
   // Auto-select first track on composition load if none selected
   useEffect(() => {
@@ -319,6 +364,22 @@ export function NotationEditor() {
       if (firstTrackId) {
         setSelectedTrack(firstTrackId);
       }
+    }
+  }, [composition, selectedTrackId, setSelectedTrack]);
+
+  // Sync selectedTrackId when composition changes (e.g., after refresh/HMR)
+  // This ensures we always point to a valid track
+  useEffect(() => {
+    if (!composition || !selectedTrackId) return;
+
+    const trackExists = composition.tracks.some(t => t.id === selectedTrackId);
+    if (!trackExists && composition.tracks.length > 0) {
+      // Track ID is stale - this is a bug indicator, log it clearly
+      console.warn('[NotationEditor] selectedTrackId points to non-existent track. Resetting to first track.', {
+        staleId: selectedTrackId,
+        availableIds: composition.tracks.map(t => t.id),
+      });
+      setSelectedTrack(composition.tracks[0].id);
     }
   }, [composition, selectedTrackId, setSelectedTrack]);
 
@@ -847,8 +908,10 @@ export function NotationEditor() {
       newComposition.tempo = song.tempo;
     }
 
+    // Reset track selection before setting new composition to avoid stale references
+    setSelectedTrack(null);
     setComposition(newComposition);
-  }, [setComposition]);
+  }, [setComposition, setSelectedTrack]);
 
   // Handle MIDI file import
   const handleMidiImport = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -859,6 +922,8 @@ export function NotationEditor() {
       const buffer = await file.arrayBuffer();
       const result = transcribeMidi(buffer);
       const imported = toComposition(result, file.name.replace(/\.mid$/i, '').replace(/\.midi$/i, ''));
+      // Reset track selection before setting new composition to avoid stale references
+      setSelectedTrack(null);
       setComposition(imported);
 
       if (result.warnings.length > 0) {
@@ -1037,6 +1102,7 @@ export function NotationEditor() {
         <button
           onClick={() => {
             const demo = getMultiTrackDemo();
+            setSelectedTrack(null); // Reset track selection to avoid stale references
             setComposition(demo);
             setShowTrackPanel(true); // Open track panel to see both tracks
           }}
@@ -1060,6 +1126,7 @@ export function NotationEditor() {
         <button
           onClick={() => {
             const demo = getNewInstrumentsDemo();
+            setSelectedTrack(null); // Reset track selection to avoid stale references
             setComposition(demo);
             setShowTrackPanel(true);
           }}
@@ -1155,6 +1222,8 @@ export function NotationEditor() {
             beatsPerMeasure={composition?.timeSignature?.numerator ?? 4}
             selectedNoteId={selectedElementId ?? undefined}
             onNoteSelect={setSelectedElementId}
+            currentBeat={currentPlaybackBeat}
+            playingNoteIds={sustainingElementIds}
           />
         )}
         {viewMode === 'drum-grid' && selectedTrack && (

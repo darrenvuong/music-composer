@@ -16,6 +16,7 @@
   flex: 1;
   overflow: hidden;
   position: relative;
+  align-items: stretch;
 }
 
 /* Piano Keyboard Container - fixed width, scrolls vertically */
@@ -41,35 +42,56 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 /* Grid Scroll Container */
 .piano-roll-scroll {
   flex: 1;
   overflow: auto;
+  margin: 0;
+  padding: 0;
 }
 
-.piano-key {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+/* Piano Roll Keys - unique class names to avoid conflict with PianoKeyboard.css */
+.piano-roll-key {
+  display: block;
+  text-align: right;
   padding-right: 4px;
-  border-bottom: 1px solid #333;
   box-sizing: border-box;
-  width: 100%;
+  width: 60px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
-.piano-key.white {
+.piano-roll-key--white {
   background: linear-gradient(to right, #f0f0f0 0%, #ddd 100%);
   color: #333;
 }
 
-.piano-key.black {
-  background: linear-gradient(to right, #333 0%, #222 100%);
+.piano-roll-key--white:hover {
+  background: linear-gradient(to right, #fff 0%, #eee 100%);
+}
+
+.piano-roll-key--white:active {
+  background: linear-gradient(to right, #ccc 0%, #bbb 100%);
+}
+
+.piano-roll-key--black {
+  background: linear-gradient(to right, #444 0%, #333 100%);
   color: #888;
 }
 
-.key-label {
+.piano-roll-key--black:hover {
+  background: linear-gradient(to right, #555 0%, #444 100%);
+}
+
+.piano-roll-key--black:active {
+  background: linear-gradient(to right, #333 0%, #222 100%);
+}
+
+.piano-roll-key-label {
   font-size: 9px;
   font-family: monospace;
   font-weight: 500;
@@ -80,6 +102,8 @@
   position: relative;
   background: #1e1e1e;
   flex-shrink: 0;
+  margin: 0;
+  padding: 0;
 }
 
 /* Row backgrounds for alternating key colors */
@@ -87,6 +111,7 @@
   position: absolute;
   left: 0;
   pointer-events: none;
+  box-sizing: border-box;
 }
 
 .grid-row.white-key {
@@ -112,6 +137,18 @@
   width: 2px;
 }
 
+/* Playhead - shows current playback position */
+.piano-roll-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ff5555;
+  box-shadow: 0 0 8px rgba(255, 85, 85, 0.6);
+  z-index: 20;
+  pointer-events: none;
+}
+
 /* Note Styles */
 .piano-roll-note {
   position: absolute;
@@ -131,6 +168,13 @@
   box-shadow: 0 0 0 2px #fff;
   z-index: 10;
   border-color: rgba(255, 255, 255, 0.5);
+}
+
+.piano-roll-note.playing {
+  background: linear-gradient(to bottom, #ffcc00 0%, #ffaa00 50%, #ff8800 100%);
+  box-shadow: 0 0 12px rgba(255, 200, 0, 0.8);
+  z-index: 15;
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
 .piano-roll-note:focus {

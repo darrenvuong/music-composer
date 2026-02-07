@@ -20,6 +20,8 @@ interface PianoRollNoteComponentProps {
   beatWidth: number;
   /** Whether this note is selected */
   isSelected: boolean;
+  /** Whether this note is currently playing */
+  isPlaying?: boolean;
   /** Click handler */
   onClick: (e: React.MouseEvent) => void;
   /** Delete handler */
@@ -46,6 +48,7 @@ export function PianoRollNoteComponent({
   height,
   beatWidth,
   isSelected,
+  isPlaying,
   onClick,
   onDelete,
   onDurationChange,
@@ -114,7 +117,7 @@ export function PianoRollNoteComponent({
 
   return (
     <div
-      className={`piano-roll-note ${isSelected ? 'selected' : ''}`}
+      className={`piano-roll-note ${isSelected ? 'selected' : ''} ${isPlaying ? 'playing' : ''}`}
       style={{
         left: x,
         top: y,

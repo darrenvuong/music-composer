@@ -9,8 +9,10 @@ import {
   compositionNotesToPianoRoll,
   pianoRollToCompositionNotes,
   midiToNoteName,
+  midiToPitch,
   type PianoRollNote,
 } from 'music-engine';
+import { playNote as audioPlayNote, initAudio, isAudioInitialized } from 'audio-bridge';
 import { PianoRollNoteComponent } from './PianoRollNote';
 import { VelocityLane } from './VelocityLane';
 import './PianoRoll.css';
@@ -28,6 +30,10 @@ interface PianoRollProps {
   selectedNoteId?: string;
   /** Callback when note selection changes */
   onNoteSelect?: (noteId: string | null) => void;
+  /** Current playback beat position (for playhead) */
+  currentBeat?: number;
+  /** Set of note IDs currently being played (for highlighting) */
+  playingNoteIds?: Set<string>;
 }
 
 // Piano key range (C2 to C7 = MIDI 36 to 96)
@@ -56,6 +62,8 @@ export function PianoRoll({
   beatsPerMeasure,
   selectedNoteId,
   onNoteSelect,
+  currentBeat,
+  playingNoteIds,
 }: PianoRollProps) {
   // Convert composition notes to piano roll format
   const notes = useMemo(
@@ -64,7 +72,8 @@ export function PianoRoll({
   );
 
   const [isDragging, setIsDragging] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const keyboardScrollRef = useRef<HTMLDivElement>(null);
+  const gridScrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Calculate total measures needed
@@ -99,7 +108,7 @@ export function PianoRoll({
   // Handle grid click to create new note
   const handleGridClick = useCallback(
     (e: React.MouseEvent) => {
-      if (!gridRef.current || !scrollRef.current || isDragging) return;
+      if (!gridRef.current || isDragging) return;
 
       // Get the grid's bounding rect (the click target)
       const rect = gridRef.current.getBoundingClientRect();
@@ -182,6 +191,22 @@ export function PianoRoll({
     setTimeout(() => setIsDragging(false), 0);
   }, []);
 
+  // Handle piano key click to preview note
+  const handleKeyClick = useCallback(async (midi: number) => {
+    // Ensure audio is initialized
+    if (!isAudioInitialized()) {
+      try {
+        await initAudio();
+      } catch (error) {
+        console.warn('Failed to initialize audio:', error);
+        return;
+      }
+    }
+    // Play a short preview note
+    const pitch = midiToPitch(midi);
+    audioPlayNote(pitch, { numerator: 1, denominator: 8 }, { tempo: 120 });
+  }, []);
+
   const gridWidth = totalBeats * BEAT_WIDTH;
   const gridHeight = TOTAL_KEYS * KEY_HEIGHT;
 
@@ -192,18 +217,25 @@ export function PianoRoll({
         <div
           className="piano-keyboard-container"
           style={{ width: KEYBOARD_WIDTH }}
-          ref={scrollRef}
+          ref={keyboardScrollRef}
+          onScroll={(e) => {
+            // Sync grid vertical scroll with keyboard
+            if (gridScrollRef.current) {
+              gridScrollRef.current.scrollTop = e.currentTarget.scrollTop;
+            }
+          }}
         >
           <div className="piano-keyboard" style={{ height: gridHeight }}>
             {keys.map(({ midi, name, isBlack }) => (
               <div
                 key={midi}
-                className={`piano-key ${isBlack ? 'black' : 'white'}`}
-                style={{ height: KEY_HEIGHT }}
+                className={`piano-roll-key ${isBlack ? 'piano-roll-key--black' : 'piano-roll-key--white'}`}
+                style={{ height: KEY_HEIGHT, cursor: 'pointer' }}
+                onClick={() => handleKeyClick(midi)}
               >
                 {/* Show label on C notes */}
                 {name.startsWith('C') && !isBlack && (
-                  <span className="key-label">{name}</span>
+                  <span className="piano-roll-key-label">{name}</span>
                 )}
               </div>
             ))}
@@ -213,10 +245,11 @@ export function PianoRoll({
         {/* Note grid - scrollable area */}
         <div
           className="piano-roll-scroll"
+          ref={gridScrollRef}
           onScroll={(e) => {
             // Sync keyboard vertical scroll with grid
-            if (scrollRef.current) {
-              scrollRef.current.scrollTop = e.currentTarget.scrollTop;
+            if (keyboardScrollRef.current) {
+              keyboardScrollRef.current.scrollTop = e.currentTarget.scrollTop;
             }
           }}
         >
@@ -248,6 +281,14 @@ export function PianoRoll({
             />
           ))}
 
+          {/* Playhead - shows current playback position */}
+          {currentBeat !== undefined && currentBeat >= 0 && (
+            <div
+              className="piano-roll-playhead"
+              style={{ left: currentBeat * BEAT_WIDTH }}
+            />
+          )}
+
           {/* Notes */}
           {notes.map((note) => {
             const y = (MAX_MIDI - note.midiNote) * KEY_HEIGHT;
@@ -264,6 +305,7 @@ export function PianoRoll({
                 height={KEY_HEIGHT}
                 beatWidth={BEAT_WIDTH}
                 isSelected={note.id === selectedNoteId}
+                isPlaying={playingNoteIds?.has(note.id)}
                 onClick={(e) => handleNoteClick(note.id, e)}
                 onDelete={() => handleNoteDelete(note.id)}
                 onDurationChange={(durationBeats) =>
