@@ -14,18 +14,38 @@
 .piano-roll-main {
   display: flex;
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
   position: relative;
 }
 
-/* Piano Keyboard Styles */
-.piano-keyboard {
+/* Piano Keyboard Container - fixed width, scrolls vertically */
+.piano-keyboard-container {
   flex-shrink: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #222;
   border-right: 1px solid #444;
-  position: sticky;
-  left: 0;
-  z-index: 10;
+}
+
+/* Hide scrollbar on keyboard container (synced with grid scroll) */
+.piano-keyboard-container::-webkit-scrollbar {
+  display: none;
+}
+.piano-keyboard-container {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Piano Keyboard */
+.piano-keyboard {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Grid Scroll Container */
+.piano-roll-scroll {
+  flex: 1;
+  overflow: auto;
 }
 
 .piano-key {

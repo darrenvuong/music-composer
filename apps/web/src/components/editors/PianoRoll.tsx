@@ -187,30 +187,45 @@ export function PianoRoll({
 
   return (
     <div className="piano-roll">
-      <div className="piano-roll-main" ref={scrollRef}>
-        {/* Piano keyboard - sticky to left, scrolls vertically with grid */}
-        <div className="piano-keyboard" style={{ width: KEYBOARD_WIDTH, height: gridHeight }}>
-          {keys.map(({ midi, name, isBlack }) => (
-            <div
-              key={midi}
-              className={`piano-key ${isBlack ? 'black' : 'white'}`}
-              style={{ height: KEY_HEIGHT }}
-            >
-              {/* Show label on C notes */}
-              {name.startsWith('C') && !isBlack && (
-                <span className="key-label">{name}</span>
-              )}
-            </div>
-          ))}
+      <div className="piano-roll-main">
+        {/* Piano keyboard - fixed on left, syncs scroll with grid */}
+        <div
+          className="piano-keyboard-container"
+          style={{ width: KEYBOARD_WIDTH }}
+          ref={scrollRef}
+        >
+          <div className="piano-keyboard" style={{ height: gridHeight }}>
+            {keys.map(({ midi, name, isBlack }) => (
+              <div
+                key={midi}
+                className={`piano-key ${isBlack ? 'black' : 'white'}`}
+                style={{ height: KEY_HEIGHT }}
+              >
+                {/* Show label on C notes */}
+                {name.startsWith('C') && !isBlack && (
+                  <span className="key-label">{name}</span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Note grid */}
+        {/* Note grid - scrollable area */}
         <div
-          ref={gridRef}
-          className="piano-roll-grid"
-          style={{ width: gridWidth, height: gridHeight }}
-          onClick={handleGridClick}
+          className="piano-roll-scroll"
+          onScroll={(e) => {
+            // Sync keyboard vertical scroll with grid
+            if (scrollRef.current) {
+              scrollRef.current.scrollTop = e.currentTarget.scrollTop;
+            }
+          }}
         >
+          <div
+            ref={gridRef}
+            className="piano-roll-grid"
+            style={{ width: gridWidth, height: gridHeight }}
+            onClick={handleGridClick}
+          >
           {/* Horizontal lines for each key */}
           {keys.map(({ midi, isBlack }) => (
             <div
@@ -259,6 +274,7 @@ export function PianoRoll({
               />
             );
           })}
+        </div>
         </div>
       </div>
 
