@@ -7,8 +7,8 @@
   --text-secondary: #aaa;
   --border-color: #444;
   --accent-color: #4fc3f7;
-  --danger-color: #f44336;
-  --success-color: #4caf50;
+  --danger-color: var(--color-danger);
+  --success-color: var(--color-success);
 
   background: var(--background-dark);
   border-radius: 12px;

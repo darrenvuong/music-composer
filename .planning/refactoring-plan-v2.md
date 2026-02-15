@@ -58,21 +58,21 @@ Systematic refactoring to eliminate cross-package duplication, decompose oversiz
 
 ---
 
-### Phase R2: Decompose NotationEditor (1,331 → ~800 lines)
+### Phase R2: Decompose NotationEditor ← COMPLETE (4ef2c96)
 **Goal:** Break god component into testable, focused modules
-**Risk:** Medium — large refactor but same behavior
-**Depends on:** R0 (useOperationLock already wired in from R0)
+**Depends on:** R0
 
-**Tasks:**
-- [ ] Extract `useEditorState()` hook — consolidate 25+ individual store subscriptions into structured return object (`composition`, `editor`, `ui` groups). Eliminates ~90 lines of boilerplate.
-- [ ] Extract `useSelectedElement()` hook — unify 3 duplicate element lookup methods (`findSelectedElement`, `getSelectedElementArticulations`, `getSelectedElementDynamic`) into single hook with memoized traversal.
-- [ ] Extract `useKeyboardShortcuts()` hook — move 57-line keyboard handler out of component. Takes action callbacks as params.
-- [ ] Extract `useDemoLoader()` hook — move 115 lines of demo song conversion logic (tuplet creation, measure grouping, beat calculation) to standalone hook.
-- [ ] Extract `useEditorPlayback()` hook — move play/pause/stop/metronome handling. Already partially started with `useOperationLock` from R0.
-- [ ] Extract `handlePianoRollMeasuresChange` to utility function — deeply nested object spread (20 lines) belongs in a pure function.
-- [ ] Extract stave/part access pattern to utility: `getMeasuresForTrack(track)` — appears 5+ times across NotationEditor and ScoreView.
+**Completed:**
+- [x] Extract `useKeyboardShortcuts()` — 57-line keyboard handler with AbortController cleanup
+- [x] Extract `useSelectedElement()` — consolidates 3 duplicate traversals (findSelectedElement, getArticulations, getDynamic)
+- [x] Extract `useDemoLoader()` — 115 lines of demo song conversion (tuplet creation, measure grouping, beat calculation) + pure helpers
 
-**Impact:** NotationEditor 1,331 → ~800 lines, 5 new testable hooks
+**Deferred (low value-to-risk):**
+- useEditorState (just moves store subscriptions, doesn't add testability)
+- useEditorPlayback (only ~20 lines of logic, rest already in useAudio/useOperationLock)
+- handlePianoRollMeasuresChange, getMeasuresForTrack (small wins, can do later)
+
+**Impact:** NotationEditor 1,310 → 1,070 lines (-240 lines), 3 new focused hooks
 
 ---
 

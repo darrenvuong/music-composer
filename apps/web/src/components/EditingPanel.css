@@ -142,7 +142,7 @@
 .edit-btn.delete-btn {
   width: 100%;
   background: #ffebee;
-  border-color: #f44336;
+  border-color: var(--color-danger);
   color: #c62828;
 }
 
@@ -152,7 +152,7 @@
 
 .hairpin-pending {
   background: #fff3e0;
-  border: 1px solid #ff9800;
+  border: 1px solid var(--color-warning);
   border-radius: 4px;
   padding: 8px;
   font-size: 12px;

@@ -30,7 +30,7 @@
 
 /* Quality colors */
 .quality-indicator.quality-excellent .quality-dot {
-  background-color: #4caf50;
+  background-color: var(--color-success);
 }
 
 .quality-indicator.quality-good .quality-dot {
@@ -42,12 +42,12 @@
 }
 
 .quality-indicator.quality-poor .quality-dot {
-  background-color: #ff9800;
+  background-color: var(--color-warning);
   animation: quality-pulse 1.5s ease-in-out infinite;
 }
 
 .quality-indicator.quality-very-poor .quality-dot {
-  background-color: #f44336;
+  background-color: var(--color-danger);
   animation: quality-pulse 1s ease-in-out infinite;
 }
 
@@ -79,7 +79,7 @@
 
 /* Message colors match quality */
 .quality-indicator.quality-excellent .quality-message {
-  color: #4caf50;
+  color: var(--color-success);
 }
 
 .quality-indicator.quality-good .quality-message {
@@ -91,9 +91,9 @@
 }
 
 .quality-indicator.quality-poor .quality-message {
-  color: #ff9800;
+  color: var(--color-warning);
 }
 
 .quality-indicator.quality-very-poor .quality-message {
-  color: #f44336;
+  color: var(--color-danger);
 }

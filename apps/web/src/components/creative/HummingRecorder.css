@@ -1,9 +1,9 @@
 /* Humming Recorder Component Styles */
 
 .humming-recorder {
-  --tuning-perfect: #4caf50;
-  --tuning-slight: #ff9800;
-  --tuning-off: #f44336;
+  --tuning-perfect: var(--color-success);
+  --tuning-slight: var(--color-warning);
+  --tuning-off: var(--color-danger);
   --recording-red: #e53935;
   --background-dark: #1a1a2e;
   --background-light: #2d2d44;

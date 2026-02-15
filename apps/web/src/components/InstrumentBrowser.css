@@ -5,11 +5,11 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--overlay-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000;
+  z-index: var(--z-modal);
 }
 
 /* Browser container */
@@ -57,8 +57,8 @@
 }
 
 .browser-tab.active {
-  color: #673ab7;
-  border-bottom-color: #673ab7;
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
 }
 
 .browser-close-btn {
@@ -105,7 +105,7 @@
 
 .browser-search input:focus {
   outline: none;
-  border-color: #673ab7;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 2px rgba(103, 58, 183, 0.1);
 }
 
@@ -135,8 +135,8 @@
 }
 
 .browser-library-toggle button.active {
-  background: #673ab7;
-  border-color: #673ab7;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: white;
 }
 
@@ -167,8 +167,8 @@
 }
 
 .browser-filters button.active {
-  background: #673ab7;
-  border-color: #673ab7;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: white;
 }
 
@@ -277,12 +277,12 @@
 }
 
 .browser-item-container .instrument-preview-btn.preview-loading {
-  border-color: #673ab7;
+  border-color: var(--color-primary);
 }
 
 .browser-item-container .instrument-preview-btn.preview-playing {
-  background: #673ab7;
-  border-color: #673ab7;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .browser-item-container .instrument-preview-btn.preview-playing .preview-icon {

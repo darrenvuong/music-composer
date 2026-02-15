@@ -21,7 +21,7 @@
 
 .effect-search input:focus {
   outline: none;
-  border-color: #673ab7;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 2px rgba(103, 58, 183, 0.1);
 }
 
@@ -164,7 +164,7 @@
 }
 
 .effect-preview-btn .preview-loading {
-  color: #673ab7;
+  color: var(--color-primary);
   animation: effectPulse 1s ease-in-out infinite;
 }
 

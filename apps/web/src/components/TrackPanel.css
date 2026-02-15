@@ -146,14 +146,14 @@
 }
 
 .control-btn.active {
-  background: #f44336;
-  border-color: #f44336;
+  background: var(--color-danger);
+  border-color: var(--color-danger);
   color: #fff;
 }
 
 .control-btn.solo.active {
-  background: #ff9800;
-  border-color: #ff9800;
+  background: var(--color-warning);
+  border-color: var(--color-warning);
   color: #fff;
 }
 
@@ -163,8 +163,8 @@
 
 .control-btn.remove:hover {
   background: #ffebee;
-  border-color: #f44336;
-  color: #f44336;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
 }
 
 .add-track-btn {
@@ -181,8 +181,8 @@
 }
 
 .add-track-btn:hover {
-  border-color: #673ab7;
-  color: #673ab7;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
   background: rgba(103, 58, 183, 0.05);
 }
 
