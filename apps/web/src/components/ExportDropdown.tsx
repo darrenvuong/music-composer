@@ -2,9 +2,11 @@
  * Export dropdown component with MIDI, PDF, and Audio export options.
  */
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import type { Composition } from 'types';
 import { useExport, type AudioQuality } from '../hooks/useExport';
+import { useClickOutside } from '../hooks/useClickOutside';
+import { useOperationLock } from '../hooks/useOperationLock';
 import { AudioPreview } from './AudioPreview';
 import { StemExportModal } from './StemExportModal';
 import './ExportDropdown.css';
@@ -20,12 +22,6 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
   const [audioFormat, setAudioFormat] = useState<'mp3' | 'wav'>('mp3');
   const [audioQuality, setAudioQuality] = useState<AudioQuality>('high');
   const dropdownRef = useRef<HTMLDivElement>(null);
-  // UI-level operation lock for defense-in-depth against rapid double-clicks
-  const isOperatingRef = useRef(false);
-  // Timestamp of last export to enforce minimum cooldown between operations
-  const lastExportTimeRef = useRef(0);
-  // Minimum time (ms) between export operations to prevent double-click issues
-  const EXPORT_COOLDOWN_MS = 500;
 
   const {
     isExporting,
@@ -39,53 +35,24 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
     clearPreview,
   } = useExport();
 
-  // Close dropdown on outside click - AbortController ensures cleanup on unmount
-  useEffect(() => {
-    const controller = new AbortController();
+  // Close dropdown on outside click
+  useClickOutside(dropdownRef, useCallback(() => setIsOpen(false), []));
 
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside, {
-      signal: controller.signal
-    });
-
-    return () => controller.abort();
-  }, []);
+  // UI-level operation lock with cooldown for defense-in-depth against rapid double-clicks
+  const { withLock } = useOperationLock({ cooldownMs: 500 });
 
   const handleMidiExport = () => {
-    const now = Date.now();
-    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
-    isOperatingRef.current = true;
-    lastExportTimeRef.current = now;
-    exportMidi(composition).finally(() => {
-      isOperatingRef.current = false;
-    });
+    withLock(() => exportMidi(composition));
   };
 
   const handlePdfExport = () => {
-    const now = Date.now();
-    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
     if (!svgRef.current) return;
-    isOperatingRef.current = true;
-    lastExportTimeRef.current = now;
-    exportPdf(svgRef.current, composition).finally(() => {
-      isOperatingRef.current = false;
-    });
+    withLock(() => exportPdf(svgRef.current!, composition));
   };
 
   const handleAudioExport = () => {
-    const now = Date.now();
-    if (isOperatingRef.current || now - lastExportTimeRef.current < EXPORT_COOLDOWN_MS) return;
-    isOperatingRef.current = true;
-    lastExportTimeRef.current = now;
     clearPreview();
-    exportAudio(composition, audioFormat, audioQuality).finally(() => {
-      isOperatingRef.current = false;
-    });
+    withLock(() => exportAudio(composition, audioFormat, audioQuality));
   };
 
   return (

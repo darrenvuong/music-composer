@@ -35,9 +35,7 @@ export {
 
 // Reverb processing
 export {
-  applyReverb,
   applyReverbToWav,
-  createReverbImpulse,
   DEFAULT_REVERB_DECAY,
   DEFAULT_WET_MIX,
   type ReverbOptions,

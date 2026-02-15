@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import { instrumentLoader, initAudio, isAudioInitialized } from 'audio-bridge';
 import type { LoadedInstrument } from 'audio-bridge';
+import { usePreviewPlayback } from '../hooks/usePreviewPlayback';
 
 interface InstrumentPreviewProps {
   instrumentId: string;
@@ -25,39 +26,23 @@ export function InstrumentPreview({
   onPreviewStart,
   shouldStop
 }: InstrumentPreviewProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
   const instrumentRef = useRef<LoadedInstrument | null>(null);
-  const playTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const { isLoading, isPlaying, startPreview, stopPreview } = usePreviewPlayback();
 
   // Stop playback when shouldStop changes to true
   useEffect(() => {
     if (shouldStop && isPlaying) {
-      stopPreview();
+      stopPreview(() => instrumentRef.current?.stop());
     }
-  }, [shouldStop, isPlaying]);
+  }, [shouldStop, isPlaying, stopPreview]);
 
-  // Cleanup on unmount
+  // Cleanup instrument on unmount
   useEffect(() => {
     return () => {
-      if (playTimeoutRef.current) {
-        clearTimeout(playTimeoutRef.current);
-      }
       if (instrumentRef.current) {
         instrumentRef.current.stop();
       }
     };
-  }, []);
-
-  const stopPreview = useCallback(() => {
-    if (playTimeoutRef.current) {
-      clearTimeout(playTimeoutRef.current);
-      playTimeoutRef.current = null;
-    }
-    if (instrumentRef.current) {
-      instrumentRef.current.stop();
-    }
-    setIsPlaying(false);
   }, []);
 
   const handleClick = useCallback(async (e: React.MouseEvent) => {
@@ -66,46 +51,34 @@ export function InstrumentPreview({
 
     // If currently playing, stop it
     if (isPlaying) {
-      stopPreview();
+      stopPreview(() => instrumentRef.current?.stop());
       return;
     }
 
     // Notify parent that this preview is starting (so others can stop)
     onPreviewStart?.();
 
-    setIsLoading(true);
-
-    try {
-      // Ensure audio is initialized
-      if (!isAudioInitialized()) {
-        await initAudio();
-      }
-
-      // Load the instrument (returns cached if already loaded)
-      const instrument = await instrumentLoader.load(instrumentId);
-      instrumentRef.current = instrument;
-
-      setIsLoading(false);
-      setIsPlaying(true);
-
-      // Play middle C for 1 second
-      instrument.play({
-        note: PREVIEW_NOTE,
-        velocity: 80,
-        duration: PREVIEW_DURATION,
-      });
-
-      // Set timeout to update playing state after duration
-      playTimeoutRef.current = setTimeout(() => {
-        setIsPlaying(false);
-        playTimeoutRef.current = null;
-      }, PREVIEW_DURATION * 1000);
-    } catch (error) {
-      console.error(`[InstrumentPreview] Failed to load ${instrumentId}:`, error);
-      setIsLoading(false);
-      setIsPlaying(false);
-    }
-  }, [instrumentId, isPlaying, onPreviewStart, stopPreview]);
+    await startPreview(
+      async () => {
+        // Ensure audio is initialized
+        if (!isAudioInitialized()) {
+          await initAudio();
+        }
+        // Load the instrument (returns cached if already loaded)
+        const instrument = await instrumentLoader.load(instrumentId);
+        instrumentRef.current = instrument;
+      },
+      () => {
+        // Play middle C for 1 second
+        instrumentRef.current!.play({
+          note: PREVIEW_NOTE,
+          velocity: 80,
+          duration: PREVIEW_DURATION,
+        });
+      },
+      PREVIEW_DURATION * 1000,
+    );
+  }, [instrumentId, isPlaying, onPreviewStart, stopPreview, startPreview]);
 
   // Determine button state class
   const stateClass = isLoading

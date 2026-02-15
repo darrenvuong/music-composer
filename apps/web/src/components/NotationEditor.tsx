@@ -8,6 +8,7 @@ import { TrackPanel } from './TrackPanel';
 import { DrumSequencer, PianoRoll, ArrangementView } from './editors';
 import { useContainerWidth } from '../hooks/useContainerWidth';
 import { useClipboard } from '../hooks/useClipboard';
+import { useOperationLock } from '../hooks/useOperationLock';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import {
   useCompositionStore,
@@ -36,11 +37,9 @@ import { useUIStore } from '../store/uiStore';
 import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
 import { getPlaybackPosition } from 'audio-bridge';
-import { DEMO_SONGS } from '../utils/demoSongs';
-import { getMultiTrackDemo } from '../utils/multiTrackDemo';
-import { getNewInstrumentsDemo } from '../utils/newInstrumentsDemo';
+import { DEMO_SONG_REGISTRY, COMPOSITION_DEMO_REGISTRY } from '../utils/demos';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
-import type { DemoElement, DemoTuplet } from '../utils/demoSongs';
+import type { DemoElement, DemoTuplet } from '../utils/demos';
 import type { Duration, Pitch, Measure, MeasureElement, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
 
@@ -122,8 +121,8 @@ export function NotationEditor() {
   // AbortController for keyboard listener cleanup
   const keyboardAbortRef = useRef<AbortController | null>(null);
 
-  // Track if a playback operation is in progress (defense-in-depth)
-  const isPlaybackOperatingRef = useRef(false);
+  // Lock to prevent re-entry during async playback operations (defense-in-depth)
+  const { withLock: withPlaybackLock } = useOperationLock();
 
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
@@ -782,11 +781,7 @@ export function NotationEditor() {
 
   // Handle play/pause toggle
   const handlePlayPause = useCallback(async () => {
-    // Prevent re-entry during async operations (defense-in-depth)
-    if (isPlaybackOperatingRef.current) return;
-    isPlaybackOperatingRef.current = true;
-
-    try {
+    await withPlaybackLock(async () => {
       if (isPlaying) {
         pausePlayback();
       } else if (isPaused) {
@@ -803,10 +798,8 @@ export function NotationEditor() {
           });
         }
       }
-    } finally {
-      isPlaybackOperatingRef.current = false;
-    }
-  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, metronomeEnabled]);
+    });
+  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, metronomeEnabled, withPlaybackLock]);
 
   // Handle stop (return to beginning)
   const handleStop = useCallback(() => {
@@ -855,9 +848,11 @@ export function NotationEditor() {
     return (item as DemoElement).duration.numerator / (item as DemoElement).duration.denominator;
   };
 
-  // Load a demo song
-  const loadDemoSong = useCallback((songKey: keyof typeof DEMO_SONGS) => {
-    const song = DEMO_SONGS[songKey];
+  // Load a demo song (async - data is loaded on demand via dynamic import)
+  const loadDemoSong = useCallback(async (demoId: string) => {
+    const entry = DEMO_SONG_REGISTRY.find(d => d.id === demoId);
+    if (!entry) return;
+    const song = await entry.loader();
     const newComposition = createComposition(song.title, {
       timeSignature: song.timeSignature,
       keySignature: song.keySignature,
@@ -1092,7 +1087,7 @@ export function NotationEditor() {
         <select
           onChange={(e) => {
             if (e.target.value) {
-              loadDemoSong(e.target.value as keyof typeof DEMO_SONGS);
+              loadDemoSong(e.target.value);
               e.target.value = ''; // Reset to placeholder
             }
           }}
@@ -1109,58 +1104,37 @@ export function NotationEditor() {
           title="Load a demo song"
         >
           <option value="" disabled>Demo Songs</option>
-          {Object.entries(DEMO_SONGS).map(([key, song]) => (
-            <option key={key} value={key}>{song.title}</option>
+          {DEMO_SONG_REGISTRY.map((entry) => (
+            <option key={entry.id} value={entry.id}>{entry.title}</option>
           ))}
         </select>
 
-        {/* Multi-Track Demo Button */}
-        <button
-          onClick={() => {
-            const demo = getMultiTrackDemo();
-            setSelectedTrack(null); // Reset track selection to avoid stale references
-            setComposition(demo);
-            setShowTrackPanel(true); // Open track panel to see both tracks
-          }}
-          style={{
-            marginLeft: 8,
-            padding: '6px 12px',
-            border: '1px solid #4caf50',
-            borderRadius: 4,
-            fontSize: 13,
-            cursor: 'pointer',
-            background: '#4caf50',
-            color: '#fff',
-            fontWeight: 'bold',
-          }}
-          title="Load multi-track demo (Piano + Cello)"
-        >
-          Multi-Track Demo
-        </button>
-
-        {/* New Instruments Demo Button - Phase 8.1 */}
-        <button
-          onClick={() => {
-            const demo = getNewInstrumentsDemo();
-            setSelectedTrack(null); // Reset track selection to avoid stale references
-            setComposition(demo);
-            setShowTrackPanel(true);
-          }}
-          style={{
-            marginLeft: 8,
-            padding: '6px 12px',
-            border: '1px solid #ff9800',
-            borderRadius: 4,
-            fontSize: 13,
-            cursor: 'pointer',
-            background: '#ff9800',
-            color: '#fff',
-            fontWeight: 'bold',
-          }}
-          title="Load new instruments demo (Guitar, Bass, Sax, Harp, Celesta)"
-        >
-          New Instruments
-        </button>
+        {/* Composition Demo Buttons (multi-track, new instruments, etc.) */}
+        {COMPOSITION_DEMO_REGISTRY.map((entry) => (
+          <button
+            key={entry.id}
+            onClick={async () => {
+              const demo = await entry.loader();
+              setSelectedTrack(null);
+              setComposition(demo);
+              setShowTrackPanel(true);
+            }}
+            style={{
+              marginLeft: 8,
+              padding: '6px 12px',
+              border: `1px solid ${entry.buttonColor}`,
+              borderRadius: 4,
+              fontSize: 13,
+              cursor: 'pointer',
+              background: entry.buttonColor,
+              color: '#fff',
+              fontWeight: 'bold',
+            }}
+            title={entry.buttonTitle}
+          >
+            {entry.title}
+          </button>
+        ))}
 
         {/* Creative Input toggle button */}
         <button

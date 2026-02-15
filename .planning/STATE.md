@@ -505,6 +505,23 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-02-07
-Stopped at: Completed 10-09-PLAN.md (Copy/Paste)
-Resume file: None
+Last session: 2026-02-15
+Stopped at: Refactoring plan v2 created, R0 ready to execute
+Resume file: .planning/refactoring-plan-v2.md
+
+### Active Refactoring (2026-02-15)
+
+**Context:** Deep codebase analysis identified 6 refactoring phases (R0-R6). Full plan at `.planning/refactoring-plan-v2.md`.
+
+**Uncommitted work exists** — 3 new hooks + demo lazy-loading registry written but not committed:
+- New hooks: `useClickOutside`, `useOperationLock`, `usePreviewPlayback` in `apps/web/src/hooks/`
+- Demo files copied to `utils/demos/` but old copies in `utils/` NOT YET DELETED
+- 5 components modified to consume new hooks
+- No tests have been run on the uncommitted changes
+
+**R0 (current):** Validate uncommitted work, delete old demo files, run tests, commit.
+**Then:** R1 (cross-package duplication), R2 (NotationEditor decomp), R3 (CSS tokens), R4 (hook splits), R5 (package boundaries), R6 (component consolidation).
+
+**Prior committed refactoring (same session, 2026-02-15):**
+- `f5908f4` — Consolidated duplicated utilities, extracted 4 pure functions from useCompositionActions
+- `938cc14` — Split compositionStore (691→167 LOC), moved uiStore to app level

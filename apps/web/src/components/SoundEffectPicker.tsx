@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   getAllSoundEffects,
   getSoundEffectsByCategory,
@@ -7,6 +7,7 @@ import {
 } from 'music-engine';
 import type { SoundEffectDefinition, SoundEffectCategory } from 'music-engine';
 import { soundEffectLoader, initAudio, isAudioInitialized } from 'audio-bridge';
+import { usePreviewPlayback } from '../hooks/usePreviewPlayback';
 import './SoundEffectPicker.css';
 
 interface SoundEffectPickerProps {
@@ -20,9 +21,14 @@ interface SoundEffectPickerProps {
 export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
   const [selectedCategory, setSelectedCategory] = useState<SoundEffectCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loadingEffect, setLoadingEffect] = useState<string | null>(null);
-  const [playingEffect, setPlayingEffect] = useState<string | null>(null);
-  const playTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Track which specific effect is loading/playing (by ID) for per-item UI
+  const [activeEffectId, setActiveEffectId] = useState<string | null>(null);
+  const { isLoading, isPlaying, startPreview, stopPreview } = usePreviewPlayback();
+
+  // Keep a ref to the active effect ID so the cleanup effect can read the
+  // latest value without re-subscribing.
+  const activeEffectIdRef = useRef(activeEffectId);
+  activeEffectIdRef.current = activeEffectId;
 
   // Get effects based on filter
   const effects = searchQuery
@@ -31,12 +37,9 @@ export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
       ? getAllSoundEffects()
       : getSoundEffectsByCategory(selectedCategory);
 
-  // Cleanup on unmount
+  // Cleanup sound effect loader on unmount
   useEffect(() => {
     return () => {
-      if (playTimeoutRef.current) {
-        clearTimeout(playTimeoutRef.current);
-      }
       soundEffectLoader.stopPreview();
     };
   }, []);
@@ -44,44 +47,31 @@ export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
   const handlePreview = useCallback(async (effect: SoundEffectDefinition, e: React.MouseEvent) => {
     e.stopPropagation();
 
-    if (loadingEffect === effect.id) return;
+    // If this effect is already loading, ignore
+    if (isLoading && activeEffectIdRef.current === effect.id) return;
 
     // Stop previous preview
-    soundEffectLoader.stopPreview();
-    if (playTimeoutRef.current) {
-      clearTimeout(playTimeoutRef.current);
-    }
+    stopPreview(() => soundEffectLoader.stopPreview());
 
-    setLoadingEffect(effect.id);
+    setActiveEffectId(effect.id);
 
-    try {
-      // Ensure audio system is initialized (sets up AudioContext)
-      if (!isAudioInitialized()) {
-        await initAudio();
-      }
-
-      // Load the GM soundfont instrument for this effect
-      await soundEffectLoader.load(effect.id, effect.soundfontId, effect.triggerNote);
-
-      setLoadingEffect(null);
-      setPlayingEffect(effect.id);
-
-      // Play preview
-      soundEffectLoader.playPreview(effect.id, { volume: 0.7 });
-
+    await startPreview(
+      async () => {
+        // Ensure audio system is initialized (sets up AudioContext)
+        if (!isAudioInitialized()) {
+          await initAudio();
+        }
+        // Load the GM soundfont instrument for this effect
+        await soundEffectLoader.load(effect.id, effect.soundfontId, effect.triggerNote);
+      },
+      () => {
+        // Play preview
+        soundEffectLoader.playPreview(effect.id, { volume: 0.7 });
+      },
       // Stop after duration (max 5 seconds for previews)
-      const previewDuration = Math.min(effect.duration, 5) * 1000;
-      playTimeoutRef.current = setTimeout(() => {
-        setPlayingEffect(null);
-        soundEffectLoader.stopPreview();
-      }, previewDuration);
-
-    } catch (error) {
-      console.error(`[SoundEffectPicker] Failed to preview ${effect.id}:`, error);
-      setLoadingEffect(null);
-      setPlayingEffect(null);
-    }
-  }, [loadingEffect]);
+      Math.min(effect.duration, 5) * 1000,
+    );
+  }, [isLoading, startPreview, stopPreview]);
 
   const handleSelect = useCallback((effect: SoundEffectDefinition) => {
     onSelect(effect.id);
@@ -127,42 +117,46 @@ export function SoundEffectPicker({ onSelect }: SoundEffectPickerProps) {
 
       {/* Effect list */}
       <div className="effect-list">
-        {effects.map(effect => (
-          <div key={effect.id} className="effect-item-container">
-            <button
-              className="effect-item"
-              onClick={() => handleSelect(effect)}
-              title={effect.description}
-            >
-              <div className="effect-info">
-                <span className="effect-name">{effect.name}</span>
-                <span className="effect-meta">
-                  {effect.loop && <span className="loop-indicator" title="Loops">&#8635;</span>}
-                  <span className="effect-duration">{formatDuration(effect.duration)}</span>
-                </span>
-              </div>
-              <div className="effect-tags">
-                {effect.tags.slice(0, 3).map(tag => (
-                  <span key={tag} className="effect-tag">{tag}</span>
-                ))}
-              </div>
-            </button>
-            <button
-              className="effect-preview-btn"
-              onClick={(e) => handlePreview(effect, e)}
-              disabled={loadingEffect === effect.id}
-              title={playingEffect === effect.id ? 'Playing...' : 'Preview'}
-            >
-              {loadingEffect === effect.id ? (
-                <span className="preview-loading">...</span>
-              ) : playingEffect === effect.id ? (
-                <span className="preview-playing">||</span>
-              ) : (
-                <span className="preview-icon">&#9654;</span>
-              )}
-            </button>
-          </div>
-        ))}
+        {effects.map(effect => {
+          const isThisLoading = isLoading && activeEffectId === effect.id;
+          const isThisPlaying = isPlaying && activeEffectId === effect.id;
+          return (
+            <div key={effect.id} className="effect-item-container">
+              <button
+                className="effect-item"
+                onClick={() => handleSelect(effect)}
+                title={effect.description}
+              >
+                <div className="effect-info">
+                  <span className="effect-name">{effect.name}</span>
+                  <span className="effect-meta">
+                    {effect.loop && <span className="loop-indicator" title="Loops">&#8635;</span>}
+                    <span className="effect-duration">{formatDuration(effect.duration)}</span>
+                  </span>
+                </div>
+                <div className="effect-tags">
+                  {effect.tags.slice(0, 3).map(tag => (
+                    <span key={tag} className="effect-tag">{tag}</span>
+                  ))}
+                </div>
+              </button>
+              <button
+                className="effect-preview-btn"
+                onClick={(e) => handlePreview(effect, e)}
+                disabled={isThisLoading}
+                title={isThisPlaying ? 'Playing...' : 'Preview'}
+              >
+                {isThisLoading ? (
+                  <span className="preview-loading">...</span>
+                ) : isThisPlaying ? (
+                  <span className="preview-playing">||</span>
+                ) : (
+                  <span className="preview-icon">&#9654;</span>
+                )}
+              </button>
+            </div>
+          );
+        })}
         {effects.length === 0 && (
           <div className="effect-empty">
             {searchQuery ? 'No effects match your search' : 'No effects in this category'}

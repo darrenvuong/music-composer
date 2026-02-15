@@ -1,10 +1,11 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import {
   getAllInstruments,
   getInstrumentsByFamily,
   INSTRUMENT_FAMILIES,
 } from 'music-engine';
 import type { InstrumentDefinition, InstrumentFamily } from 'types';
+import { useClickOutside } from '../hooks/useClickOutside';
 import { InstrumentPreview } from './InstrumentPreview';
 import { SoundEffectPicker } from './SoundEffectPicker';
 import './InstrumentBrowser.css';
@@ -41,6 +42,10 @@ export function InstrumentBrowser({
   const [searchQuery, setSearchQuery] = useState('');
   // Track which instrument is currently previewing (to stop others)
   const [previewingId, setPreviewingId] = useState<string | null>(null);
+  const browserRef = useRef<HTMLDivElement>(null);
+
+  // Close on click outside the browser panel
+  useClickOutside(browserRef, onClose);
 
   // Get instruments based on family selection
   const baseInstruments = useMemo(() => {
@@ -70,17 +75,11 @@ export function InstrumentBrowser({
     onClose();
   }, [onSelectInstrument, onClose]);
 
-  const handleOverlayClick = useCallback((e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  }, [onClose]);
-
   if (!isOpen) return null;
 
   return (
-    <div className="instrument-browser-overlay" onClick={handleOverlayClick}>
-      <div className="instrument-browser">
+    <div className="instrument-browser-overlay">
+      <div ref={browserRef} className="instrument-browser">
         {/* Header with tabs */}
         <div className="browser-header">
           <div className="browser-tabs">
