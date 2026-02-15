@@ -146,6 +146,7 @@ export function ScoreView({
             selectedTrackId,
             stavesRef.current,
             collectedNotes,
+            trackStaveInfo.length > 1,
             composition.tempo,
             composition.tempoEvents
           );
@@ -358,6 +359,7 @@ function renderTrackRow(
   selectedTrackId: string | null | undefined,
   stavesInfo: StaveInfo[],
   collectedNotes: CollectedNote[],
+  hasMultipleTracks: boolean,
   tempo?: number,
   tempoEvents?: TempoEvent[]
 ): Stave[] {
@@ -429,8 +431,9 @@ function renderTrackRow(
     }
 
     // Draw selection highlight for selected track (before drawing stave)
+    // Only show when multiple tracks exist — single track highlight is visual noise
     const isSelectedTrack = trackId === selectedTrackId;
-    if (isSelectedTrack) {
+    if (isSelectedTrack && hasMultipleTracks) {
       context.save();
       context.setFillStyle('rgba(25, 118, 210, 0.08)'); // Light blue
       const highlightPadding = 5;
@@ -453,7 +456,7 @@ function renderTrackRow(
     if (showTrackName && isFirstInRow) {
       context.save();
       // Draw selection indicator dot for selected track
-      if (isSelectedTrack) {
+      if (isSelectedTrack && hasMultipleTracks) {
         context.setFillStyle('#1976d2');
         context.beginPath();
         // @ts-expect-error VexFlow context has arc method
