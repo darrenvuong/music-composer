@@ -6,6 +6,7 @@
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+import { pitchToMidi, pitchToString, durationToSeconds } from 'music-engine';
 
 // Re-export ScheduledNote for backward compatibility
 export type { ScheduledNote };
@@ -131,42 +132,6 @@ function trackNoteForPanning(midi: number, duration: number): void {
     activeNotes.delete(id);
     updateStereoPan();
   }, duration * 1000 + 50);
-}
-
-/**
- * Convert Pitch to MIDI note number.
- */
-function pitchToMidi(pitch: Pitch): number {
-  const noteOffsets: Record<string, number> = {
-    'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11
-  };
-
-  const offset = noteOffsets[pitch.step] ?? 0;
-  const alter = pitch.alter ?? 0;
-
-  // MIDI note = 12 * (octave + 1) + semitone offset
-  return 12 * (pitch.octave + 1) + offset + alter;
-}
-
-/**
- * Convert Pitch to note string for soundfont (e.g., "C4", "F#5").
- */
-function pitchToNoteName(pitch: Pitch): string {
-  let note = pitch.step;
-  if (pitch.alter === 1) note += '#';
-  else if (pitch.alter === 2) note += '##';
-  else if (pitch.alter === -1) note += 'b';
-  else if (pitch.alter === -2) note += 'bb';
-  return `${note}${pitch.octave}`;
-}
-
-/**
- * Convert Duration to seconds based on tempo.
- */
-function durationToSeconds(duration: Duration, tempo: number = 120): number {
-  const quarterNoteSecs = 60 / tempo;
-  const wholeNoteSecs = quarterNoteSecs * 4;
-  return (duration.numerator / duration.denominator) * wholeNoteSecs;
 }
 
 /**
@@ -437,7 +402,7 @@ export function playNote(
 
   const midi = pitchToMidi(pitch);
   const durationSecs = durationToSeconds(duration, tempo);
-  const noteName = pitchToNoteName(pitch);
+  const noteName = pitchToString(pitch);
 
   // Play the note with SplendidGrandPiano
   // smplr uses velocity 0-127, convert from 0-1 range and clamp

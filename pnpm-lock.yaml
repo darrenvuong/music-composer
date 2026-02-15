@@ -293,6 +293,9 @@ importers:
       audiobuffer-to-wav:
         specifier: ^1.0.0
         version: 1.0.0
+      music-engine:
+        specifier: workspace:*
+        version: link:../music-engine
       smplr:
         specifier: ^0.16.4
         version: 0.16.4

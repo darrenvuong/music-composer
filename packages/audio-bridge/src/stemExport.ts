@@ -10,7 +10,8 @@
  */
 
 import audioBufferToWav from 'audiobuffer-to-wav';
-import type { Composition, Track, ScheduledNote, Duration, Pitch, Measure, Note, Chord, Tuplet } from 'types';
+import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord, Tuplet } from 'types';
+import { pitchToMidi, durationToSeconds } from 'music-engine';
 
 export interface StemExportOptions {
   format: 'wav' | 'mp3';
@@ -26,30 +27,6 @@ export interface ExportedStem {
 }
 
 const DEFAULT_SAMPLE_RATE = 44100;
-
-/**
- * Convert Duration to seconds based on tempo.
- */
-function durationToSeconds(duration: Duration, tempo: number): number {
-  const quarterNoteSecs = 60 / tempo;
-  const wholeNoteSecs = quarterNoteSecs * 4;
-  return (duration.numerator / duration.denominator) * wholeNoteSecs;
-}
-
-/**
- * Convert Pitch to MIDI note number.
- */
-function pitchToMidi(pitch: Pitch): number {
-  const noteOffsets: Record<string, number> = {
-    'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11
-  };
-
-  const offset = noteOffsets[pitch.step] ?? 0;
-  const alter = pitch.alter ?? 0;
-
-  // MIDI note = 12 * (octave + 1) + semitone offset
-  return 12 * (pitch.octave + 1) + offset + alter;
-}
 
 /**
  * Extract scheduled notes for a single track from a composition.

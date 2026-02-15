@@ -6,6 +6,7 @@
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+import { pitchToString, durationToSeconds } from 'music-engine';
 
 // Re-export ScheduledNote for backward compatibility
 export type { ScheduledNote };
@@ -17,27 +18,6 @@ export type InstrumentType = 'piano' | 'electric-piano' | 'organ' | 'strings' | 
 
 let isInitialized = false;
 let currentInstrumentType: InstrumentType = 'piano';
-
-/**
- * Convert Pitch to note string for logging.
- */
-function pitchToNote(pitch: Pitch): string {
-  let note = pitch.step;
-  if (pitch.alter === 1) note += '#';
-  else if (pitch.alter === 2) note += '##';
-  else if (pitch.alter === -1) note += 'b';
-  else if (pitch.alter === -2) note += 'bb';
-  return `${note}${pitch.octave}`;
-}
-
-/**
- * Convert Duration to seconds based on tempo.
- */
-function durationToSeconds(duration: Duration, tempo: number = 120): number {
-  const quarterNoteSecs = 60 / tempo;
-  const wholeNoteSecs = quarterNoteSecs * 4;
-  return (duration.numerator / duration.denominator) * wholeNoteSecs;
-}
 
 /**
  * Initialize audio (placeholder for native).
@@ -66,7 +46,7 @@ export function playNote(
   options: { tempo?: number; velocity?: number } = {}
 ): void {
   const { tempo = 120 } = options;
-  const note = pitchToNote(pitch);
+  const note = pitchToString(pitch);
   const durationSecs = durationToSeconds(duration, tempo);
 
   console.log(`[audio-bridge] [Native] Would play: ${note} for ${durationSecs.toFixed(2)}s`);
