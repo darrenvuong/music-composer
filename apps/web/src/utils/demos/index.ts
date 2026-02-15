@@ -11,7 +11,7 @@
 export type { DemoElement, DemoTuplet, DemoItem, DemoSong } from './demoSongs';
 
 import type { DemoSong } from './demoSongs';
-import type { Composition } from 'types';
+import type { Composition, DrumPattern } from 'types';
 
 /**
  * A single-track demo that uses the DemoSong format.
@@ -25,7 +25,17 @@ export interface DemoSongEntry {
 }
 
 /**
+ * Result from a composition demo loader that includes drum patterns.
+ */
+export interface CompositionDemoResult {
+  composition: Composition;
+  drumPatterns: Record<string, DrumPattern>;
+}
+
+/**
  * A multi-track demo that directly provides a Composition.
+ * Loader may return a plain Composition or a CompositionDemoResult
+ * (which includes drum patterns keyed by track ID).
  */
 export interface CompositionDemoEntry {
   type: 'composition';
@@ -34,10 +44,17 @@ export interface CompositionDemoEntry {
   description: string;
   buttonColor: string;
   buttonTitle: string;
-  loader: () => Promise<Composition>;
+  loader: () => Promise<Composition | CompositionDemoResult>;
 }
 
 export type DemoEntry = DemoSongEntry | CompositionDemoEntry;
+
+/** Type guard to check if a loader result includes drum patterns. */
+export function isDemoWithDrumPatterns(
+  result: Composition | CompositionDemoResult
+): result is CompositionDemoResult {
+  return 'drumPatterns' in result && 'composition' in result;
+}
 
 // ============================================
 // DEMO SONG REGISTRY (DemoSong format)
@@ -166,5 +183,14 @@ export const COMPOSITION_DEMO_REGISTRY: CompositionDemoEntry[] = [
     buttonColor: '#ff9800',
     buttonTitle: 'Load new instruments demo (Guitar, Bass, Sax, Harp, Celesta)',
     loader: () => import('./newInstrumentsDemo').then(m => m.getNewInstrumentsDemo()),
+  },
+  {
+    type: 'composition',
+    id: 'drumPatternDemo',
+    title: 'Drum Patterns',
+    description: 'Rock Beat (Acoustic Kit) + 808 Beat (Electronic)',
+    buttonColor: '#e91e63',
+    buttonTitle: 'Load drum pattern demo (Rock Beat + 808 Beat)',
+    loader: () => import('./drumPatternDemos').then(m => m.getDrumPatternDemo()),
   },
 ];

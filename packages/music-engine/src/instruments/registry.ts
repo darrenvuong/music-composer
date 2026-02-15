@@ -268,6 +268,19 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundfontLibrary: 'gm',
   },
 
+  // Drum Kit - uses smplr DrumMachine (TR-808)
+  'drum-kit': {
+    id: 'drum-kit',
+    name: 'Drum Kit',
+    nameShort: 'Drums',
+    family: 'percussion',
+    defaultClefs: ['percussion'],
+    transposition: 0,
+    writtenRange: { low: 'C2', high: 'G5' },
+    soundingRange: { low: 'C2', high: 'G5' },
+    soundfontId: 'drum-kit',
+  },
+
   // Pitched Percussion - All use VCSL
   timpani: {
     id: 'timpani',

@@ -30,13 +30,15 @@ import {
   shiftPitchByStep,
   getElementBeatPosition,
   createEmptyPattern,
+  drumPatternToScheduledNotes,
+  getDrumKit,
   clearPersistedStorage,
 } from 'music-engine';
 import { useUIStore } from '../store/uiStore';
 import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
 import { getPlaybackPosition } from 'audio-bridge';
-import { DEMO_SONG_REGISTRY, COMPOSITION_DEMO_REGISTRY } from '../utils/demos';
+import { DEMO_SONG_REGISTRY, COMPOSITION_DEMO_REGISTRY, isDemoWithDrumPatterns } from '../utils/demos';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
 import type { Duration, Pitch, Measure, MeasureElement, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
@@ -247,7 +249,7 @@ export function NotationEditor() {
         return drumPatterns[trackId];
       }
       // Create a new empty pattern
-      const newPattern = createEmptyPattern('acoustic-kit', 16, 1);
+      const newPattern = createEmptyPattern('acoustic', 16, 1);
       setDrumPatterns((prev) => ({ ...prev, [trackId]: newPattern }));
       return newPattern;
     },
@@ -665,10 +667,27 @@ export function NotationEditor() {
         await resumePlayback();
       } else {
         const notes = getScheduledNotes();
+        const tempo = composition?.tempo ?? 120;
+
+        // Convert drum patterns to scheduled notes and merge
+        for (const [trackId, pattern] of Object.entries(drumPatterns)) {
+          const kit = getDrumKit(pattern.kitId);
+          if (!kit) continue;
+          // Check if this track is muted
+          const track = composition?.tracks.find(t => t.id === trackId);
+          if (track?.muted) continue;
+          const drumNotes = drumPatternToScheduledNotes(pattern, kit, 0, tempo);
+          // Stamp trackId so audio system routes through drum-kit instrument
+          for (const n of drumNotes) {
+            n.trackId = trackId;
+          }
+          notes.push(...drumNotes);
+        }
+
         if (notes.length > 0) {
           const pedalEvents = getPedalEvents();
           await playComposition(notes, {
-            tempo: composition?.tempo ?? 120,
+            tempo,
             pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
             metronome: metronomeEnabled,
             timeSignature: composition?.timeSignature,
@@ -676,7 +695,7 @@ export function NotationEditor() {
         }
       }
     });
-  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, metronomeEnabled, withPlaybackLock]);
+  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, composition?.tracks, metronomeEnabled, withPlaybackLock, drumPatterns]);
 
   // Handle stop (return to beginning)
   const handleStop = useCallback(() => {
@@ -874,9 +893,14 @@ export function NotationEditor() {
           <button
             key={entry.id}
             onClick={async () => {
-              const demo = await entry.loader();
+              const result = await entry.loader();
               setSelectedTrack(null);
-              setComposition(demo);
+              if (isDemoWithDrumPatterns(result)) {
+                setComposition(result.composition);
+                setDrumPatterns(result.drumPatterns);
+              } else {
+                setComposition(result);
+              }
               setShowTrackPanel(true);
             }}
             style={{
@@ -997,6 +1021,16 @@ export function NotationEditor() {
             pattern={getOrCreateDrumPattern(selectedTrack.id)}
             onPatternChange={handleDrumPatternChange}
             tempo={composition?.tempo ?? 120}
+            onPlayPattern={(notes) => {
+              // Stamp trackId so audio routes through drum-kit instrument
+              for (const n of notes) {
+                n.trackId = selectedTrack.id;
+              }
+              playComposition(notes, {
+                tempo: composition?.tempo ?? 120,
+                timeSignature: composition?.timeSignature,
+              });
+            }}
           />
         )}
       </div>

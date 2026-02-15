@@ -11,7 +11,7 @@
  * reducing load times and improving reliability.
  */
 
-import { Soundfont, SplendidGrandPiano, CacheStorage, Versilian } from 'smplr';
+import { Soundfont, SplendidGrandPiano, CacheStorage, Versilian, DrumMachine } from 'smplr';
 
 /** Soundfont library type */
 export type SoundfontLibrary = 'vcsl' | 'gm';
@@ -100,6 +100,67 @@ const SOUNDFONT_MAP: Record<string, string> = {
   'electric-bass': 'electric_bass_finger',
   // Default fallback
   default: 'acoustic_grand_piano',
+};
+
+/**
+ * GM MIDI drum note → smplr DrumMachine group name mapping.
+ * Full General MIDI percussion map (notes 35-81) to TR-808 sample names.
+ */
+const MIDI_DRUM_MAP: Record<number, string> = {
+  // Bass Drums
+  35: 'kick',         // Acoustic Bass Drum
+  36: 'kick',         // Bass Drum 1
+  // Snare & Side Stick
+  37: 'rimshot',      // Side Stick
+  38: 'snare',        // Acoustic Snare
+  39: 'clap',         // Hand Clap
+  40: 'snare',        // Electric Snare
+  // Toms
+  41: 'tom-low',      // Low Floor Tom
+  43: 'tom-low',      // High Floor Tom
+  45: 'mid-tom',      // Low Tom
+  47: 'mid-tom',      // Low-Mid Tom
+  48: 'tom-hi',       // Hi-Mid Tom
+  50: 'tom-hi',       // High Tom
+  // Hi-Hats
+  42: 'hihat-close',  // Closed Hi-Hat
+  44: 'hihat-close',  // Pedal Hi-Hat
+  46: 'hihat-open',   // Open Hi-Hat
+  // Cymbals
+  49: 'cymbal',       // Crash Cymbal 1
+  51: 'cymbal',       // Ride Cymbal 1
+  52: 'cymbal',       // Chinese Cymbal
+  55: 'cymbal',       // Splash Cymbal
+  57: 'cymbal',       // Crash Cymbal 2
+  59: 'cymbal',       // Ride Cymbal 2
+  53: 'cymbal',       // Ride Bell
+  // Cowbell & Misc
+  56: 'cowbell',      // Cowbell
+  54: 'rimshot',      // Tambourine
+  58: 'maraca',       // Vibraslap
+  // Latin Percussion
+  60: 'conga-hi',     // Hi Bongo
+  61: 'conga-mid',    // Low Bongo
+  62: 'conga-hi',     // Mute Hi Conga
+  63: 'conga-mid',    // Open Hi Conga
+  64: 'conga-low',    // Low Conga
+  65: 'tom-hi',       // High Timbale
+  66: 'mid-tom',      // Low Timbale
+  67: 'cowbell',      // High Agogo
+  68: 'cowbell',      // Low Agogo
+  69: 'maraca',       // Cabasa
+  70: 'maraca',       // Maracas
+  71: 'rimshot',      // Short Whistle
+  72: 'rimshot',      // Long Whistle
+  73: 'rimshot',      // Short Guiro
+  74: 'rimshot',      // Long Guiro
+  75: 'clave',        // Claves
+  76: 'clave',        // Hi Wood Block
+  77: 'clave',        // Low Wood Block
+  78: 'snare',        // Mute Cuica
+  79: 'snare',        // Open Cuica
+  80: 'rimshot',      // Mute Triangle
+  81: 'rimshot',      // Open Triangle
 };
 
 /**
@@ -241,6 +302,43 @@ class InstrumentLoader {
           });
         },
         stop: () => piano.stop(),
+      };
+    }
+
+    // Use DrumMachine for drum kit (special case, ignores library)
+    if (instrumentId === 'drum-kit') {
+      const dmName = 'TR-808';
+      console.log(`[instrumentLoader] Loading DrumMachine: ${dmName}...`);
+
+      // Boost drum output — TR-808 samples are quieter than soundfont instruments
+      const drumGain = context.createGain();
+      drumGain.gain.value = 2.0;
+      drumGain.connect(dest);
+
+      const dm = new DrumMachine(context, {
+        instrument: dmName,
+        destination: drumGain,
+        storage,
+      });
+      await dm.load;
+      console.log(`[instrumentLoader] DrumMachine ${dmName} loaded. Groups: ${dm.getGroupNames().join(', ')}`);
+
+      return {
+        play: (note) => {
+          // Map MIDI note number to drum sample group name
+          const sampleName = MIDI_DRUM_MAP[note.note];
+          if (!sampleName) {
+            console.warn(`[instrumentLoader] No drum sample for MIDI note ${note.note}`);
+            return;
+          }
+          dm.start({
+            note: sampleName,
+            velocity: note.velocity ?? 80,
+            duration: note.duration,
+            time: note.time ?? context.currentTime,
+          });
+        },
+        stop: () => dm.stop({}),
       };
     }
 

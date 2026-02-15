@@ -267,8 +267,13 @@ export async function initAudio(): Promise<void> {
     // Configure soundEffectLoader to use the same AudioContext
     soundEffectLoader.setAudioContext(audioContext);
 
-    // Load default instrument (piano)
-    currentInstrument = await loadInstrumentByType(currentInstrumentType);
+    // Load default instrument (piano) in background — don't block init
+    // Track-specific instruments are loaded by useAudio via instrumentLoader
+    loadInstrumentByType(currentInstrumentType).then(instrument => {
+      currentInstrument = instrument;
+    }).catch(error => {
+      console.warn('[audio-bridge] Default instrument load failed (non-blocking):', error);
+    });
 
     isInitialized = true;
     isLoading = false;
@@ -804,12 +809,12 @@ export async function playComposition(
 ): Promise<void> {
   const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, _isResume } = options;
 
-  if (!currentInstrument || !audioContext) {
+  if (!audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
     await initAudio();
   }
 
-  if (!currentInstrument || !audioContext) {
+  if (!audioContext) {
     console.error('[audio-bridge] Failed to initialize audio for playback');
     return;
   }
@@ -912,14 +917,14 @@ export async function playComposition(
 
   // Capture references for the scheduler closure
   const ctx = audioContext;
-  const instrument = currentInstrument;
+  const instrument = currentInstrument; // May be null if default piano is still loading
 
   /**
    * Scheduler function - runs every SCHEDULE_INTERVAL ms.
    * Schedules all notes within the lookahead window onto the Web Audio timeline.
    */
   function scheduler() {
-    if (!isPlaying || !ctx || !instrument) return;
+    if (!isPlaying || !ctx) return;
 
     const currentTime = ctx.currentTime;
     const elapsedTime = currentTime - playbackStartTime;
@@ -991,7 +996,7 @@ export async function playComposition(
         const clampedVelocity = applyVelocityCurve(rawVelocity, getVelocityCurve());
 
         // Get the appropriate instrument for this note's track
-        let noteInstrument: InstrumentPlayer | LoadedInstrument = instrument;
+        let noteInstrument: InstrumentPlayer | LoadedInstrument | null = instrument;
         if (note.trackId && trackInstrumentMap.size > 0) {
           const trackSpecificInstrument = trackInstrumentMap.get(note.trackId);
           if (trackSpecificInstrument) {
@@ -999,6 +1004,14 @@ export async function playComposition(
           } else {
             console.warn(`[audio-bridge] No instrument found for trackId ${note.trackId?.slice(-8)}, using default`);
           }
+        }
+
+        // Skip note if no instrument available (default still loading)
+        if (!noteInstrument) {
+          notesSkippedCount++;
+          nextNoteIndex++;
+          currentNextNoteIndex = nextNoteIndex;
+          continue;
         }
 
         // Play using the appropriate instrument
