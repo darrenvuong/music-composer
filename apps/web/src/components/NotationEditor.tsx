@@ -5,7 +5,7 @@ import { DebugPanel } from 'ui';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { TrackPanel } from './TrackPanel';
-import { DrumSequencer, PianoRoll } from './editors';
+import { DrumSequencer, PianoRoll, ArrangementView } from './editors';
 import { useContainerWidth } from '../hooks/useContainerWidth';
 import { useClipboard } from '../hooks/useClipboard';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
@@ -84,6 +84,10 @@ export function NotationEditor() {
 
   // Track panel state (local - UI related)
   const [showTrackPanel, setShowTrackPanel] = useState(false);
+
+  // Arrangement view state
+  const [showArrangement, setShowArrangement] = useState(false);
+  const [selectedSectionId, setSelectedSectionId] = useState<string | undefined>(undefined);
 
   // Drum patterns state (keyed by track ID)
   const [drumPatterns, setDrumPatterns] = useState<Record<string, DrumPattern>>({});
@@ -1194,6 +1198,22 @@ export function NotationEditor() {
           Tracks
         </button>
 
+        {/* Arrange toggle button */}
+        <button
+          className={`sig-btn ${showArrangement ? 'active' : ''}`}
+          onClick={() => setShowArrangement(!showArrangement)}
+          style={{
+            marginLeft: 4,
+            background: showArrangement ? '#00897b' : '#e0e0e0',
+            color: showArrangement ? '#fff' : '#333',
+            border: 'none',
+            fontWeight: showArrangement ? 'bold' : 'normal',
+          }}
+          title="Open arrangement view (song sections)"
+        >
+          Arrange
+        </button>
+
         <span className="title">{composition?.title ?? 'New Composition'}</span>
       </div>
 
@@ -1235,7 +1255,14 @@ export function NotationEditor() {
         )}
       </div>
 
-      {/* Virtual Piano Keyboard */}
+      {/* Arrangement View */}
+      {showArrangement && (
+        <ArrangementView
+          selectedSectionId={selectedSectionId}
+          onSectionSelect={(id) => setSelectedSectionId(id ?? undefined)}
+        />
+      )}
+
       {/* Creative Input Panel */}
       <CreativeInputPanel
         isOpen={showCreativePanel}
