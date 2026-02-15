@@ -212,3 +212,20 @@ export function getEditingTarget(
     voiceId: voice.id,
   };
 }
+
+/**
+ * Find a voice within a track, trying staves first then falling back to parts.
+ * Consolidates the stave/part fallback pattern used in element operations.
+ */
+export function getVoiceFromTrack(
+  track: Track,
+  partId: string,
+  voiceId: string
+) {
+  const stave = track.staves?.find((s) => s.id === partId);
+  if (stave) {
+    return stave.voices.find((v) => v.id === voiceId);
+  }
+  const part = track.parts.find((p) => p.id === partId);
+  return part?.voices.find((v) => v.id === voiceId);
+}

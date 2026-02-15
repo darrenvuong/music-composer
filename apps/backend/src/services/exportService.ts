@@ -11,6 +11,15 @@ import {
 
 export type AudioFormat = 'mp3' | 'wav';
 
+export const VALID_FORMATS: readonly AudioFormat[] = ['mp3', 'wav'] as const;
+
+const CONTENT_TYPES: Record<AudioFormat, string> = {
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+};
+
+const DEFAULT_REVERB = { decay: 2.0, wetMix: 0.15 } as const;
+
 export interface ExportOptions {
   format: AudioFormat;
   quality: AudioQuality;
@@ -20,6 +29,17 @@ export interface ExportResult {
   buffer: Buffer;
   contentType: string;
   filename: string;
+}
+
+/**
+ * Sanitize a composition title for use as a filename.
+ */
+export function sanitizeFilename(title: string, extension: string): string {
+  const sanitized = title
+    .replace(/[^a-zA-Z0-9\s-]/g, '')
+    .replace(/\s+/g, '_')
+    .substring(0, 50);
+  return `${sanitized || 'composition'}.${extension}`;
 }
 
 // Renderer state
@@ -82,29 +102,15 @@ export async function renderCompositionToAudio(
   let wavBuffer = result.buffer;
 
   // 3. Apply reverb using ffmpeg (fast native processing)
-  wavBuffer = await applyReverbToWav(wavBuffer, {
-    decay: 2.0,
-    wetMix: 0.15,
-  });
+  wavBuffer = await applyReverbToWav(wavBuffer, DEFAULT_REVERB);
 
   // 4. Convert to requested format
-  let finalBuffer: Buffer;
-  let contentType: string;
+  const finalBuffer = options.format === 'mp3'
+    ? await convertWavToMp3(wavBuffer, options.quality)
+    : wavBuffer;
+  const contentType = CONTENT_TYPES[options.format];
 
-  if (options.format === 'mp3') {
-    finalBuffer = await convertWavToMp3(wavBuffer, options.quality);
-    contentType = 'audio/mpeg';
-  } else {
-    finalBuffer = wavBuffer;
-    contentType = 'audio/wav';
-  }
-
-  // Generate filename from composition title
-  const sanitizedTitle = composition.title
-    .replace(/[^a-zA-Z0-9\s-]/g, '')
-    .replace(/\s+/g, '_')
-    .substring(0, 50);
-  const filename = `${sanitizedTitle || 'composition'}.${options.format}`;
+  const filename = sanitizeFilename(composition.title, options.format);
 
   return { buffer: finalBuffer, contentType, filename };
 }

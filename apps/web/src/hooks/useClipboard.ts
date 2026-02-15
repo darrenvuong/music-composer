@@ -9,6 +9,7 @@ import {
   prepareMeasuresForPaste,
   prepareDrumPatternForPaste,
 } from 'music-engine';
+import type { ClipboardData } from 'music-engine';
 import type { MeasureElement, Measure, DrumPattern } from 'types';
 
 /**
@@ -45,51 +46,41 @@ export function useClipboard() {
   }, []);
 
   /**
-   * Copy elements (notes, rests, chords, tuplets) to clipboard.
+   * Shared clipboard write handler with error logging.
    */
-  const copyElements = useCallback(async (elements: MeasureElement[]): Promise<boolean> => {
-    if (elements.length === 0) return false;
+  const clipboardWrite = useCallback(async (data: ClipboardData, label: string): Promise<boolean> => {
     try {
-      const data = serializeForClipboard(elements);
       await copyToClipboard(data);
       setHasData(true);
       return true;
     } catch (error) {
-      console.error('Failed to copy elements:', error);
+      console.error(`Failed to copy ${label}:`, error);
       return false;
     }
   }, []);
+
+  /**
+   * Copy elements (notes, rests, chords, tuplets) to clipboard.
+   */
+  const copyElements = useCallback(async (elements: MeasureElement[]): Promise<boolean> => {
+    if (elements.length === 0) return false;
+    return clipboardWrite(serializeForClipboard(elements), 'elements');
+  }, [clipboardWrite]);
 
   /**
    * Copy complete measures to clipboard.
    */
   const copyMeasures = useCallback(async (measures: Measure[]): Promise<boolean> => {
     if (measures.length === 0) return false;
-    try {
-      const data = serializeMeasuresForClipboard(measures);
-      await copyToClipboard(data);
-      setHasData(true);
-      return true;
-    } catch (error) {
-      console.error('Failed to copy measures:', error);
-      return false;
-    }
-  }, []);
+    return clipboardWrite(serializeMeasuresForClipboard(measures), 'measures');
+  }, [clipboardWrite]);
 
   /**
    * Copy a drum pattern to clipboard.
    */
   const copyDrumPattern = useCallback(async (pattern: DrumPattern): Promise<boolean> => {
-    try {
-      const data = serializeDrumPatternForClipboard(pattern);
-      await copyToClipboard(data);
-      setHasData(true);
-      return true;
-    } catch (error) {
-      console.error('Failed to copy drum pattern:', error);
-      return false;
-    }
-  }, []);
+    return clipboardWrite(serializeDrumPatternForClipboard(pattern), 'drum pattern');
+  }, [clipboardWrite]);
 
   /**
    * Paste from clipboard.

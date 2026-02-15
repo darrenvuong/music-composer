@@ -30,6 +30,10 @@ export interface UseExportReturn extends ExportState {
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+function getExportErrorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.userMessage : 'An unexpected error occurred.';
+}
+
 export function useExport(): UseExportReturn {
   const [state, setState] = useState<ExportState>({
     isExporting: false,
@@ -38,13 +42,13 @@ export function useExport(): UseExportReturn {
     audioPreviewUrl: null,
   });
 
-  // Track URL object for proper cleanup (Pattern 4 from BUGS.md)
+  // Track URL object for proper cleanup
   const previewUrlRef = useRef<string | null>(null);
 
-  // Operation lock to prevent concurrent exports (Pattern 2 from BUGS.md)
+  // Operation lock to prevent concurrent exports
   const isExportingRef = useRef(false);
 
-  // AbortController for cancelling pending operations on unmount (Pattern 1 from BUGS.md)
+  // AbortController for cancelling pending operations on unmount
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Cleanup on unmount: abort pending operations and revoke URL
@@ -58,35 +62,36 @@ export function useExport(): UseExportReturn {
     };
   }, []);
 
-  const exportMidi = useCallback(async (composition: Composition) => {
-    // Prevent concurrent exports (fixes Bug #23)
+  /**
+   * Shared export wrapper handling lock, state transitions, and error reporting.
+   */
+  const executeExport = useCallback(async (name: string, fn: () => Promise<void>) => {
     if (isExportingRef.current) return;
     isExportingRef.current = true;
-
     setState(s => ({ ...s, isExporting: true, progress: 0, error: null }));
     try {
-      const blob = compositionToMidiBlob(composition);
-      const filename = `${composition.title || 'composition'}.mid`;
-      downloadBlob(blob, filename);
-      setState(s => ({ ...s, isExporting: false, progress: 100 }));
+      await fn();
     } catch (error) {
-      logger.error('MIDI export failed', error, { component: 'useExport', action: 'exportMidi' });
-      const message = error instanceof ApiError
-        ? error.userMessage
-        : 'An unexpected error occurred.';
-      setState(s => ({ ...s, isExporting: false, error: message }));
+      // Don't log or setState for intentional abort cancellation
+      if (error instanceof Error && error.name === 'AbortError') return;
+      logger.error(`${name} failed`, error, { component: 'useExport', action: name });
+      setState(s => ({ ...s, isExporting: false, error: getExportErrorMessage(error) }));
     } finally {
       isExportingRef.current = false;
     }
   }, []);
 
-  const exportPdf = useCallback(async (svgElement: SVGElement, composition: Composition) => {
-    // Prevent concurrent exports (fixes Bug #23)
-    if (isExportingRef.current) return;
-    isExportingRef.current = true;
+  const exportMidi = useCallback(async (composition: Composition) => {
+    await executeExport('exportMidi', async () => {
+      const blob = compositionToMidiBlob(composition);
+      const filename = `${composition.title || 'composition'}.mid`;
+      downloadBlob(blob, filename);
+      setState(s => ({ ...s, isExporting: false, progress: 100 }));
+    });
+  }, [executeExport]);
 
-    setState(s => ({ ...s, isExporting: true, progress: 0, error: null }));
-    try {
+  const exportPdf = useCallback(async (svgElement: SVGElement, composition: Composition) => {
+    await executeExport('exportPdf', async () => {
       const blob = await exportSheetMusicToPdf(svgElement, {
         title: composition.title,
         composer: composition.composer,
@@ -95,39 +100,27 @@ export function useExport(): UseExportReturn {
       const filename = `${composition.title || 'composition'}.pdf`;
       downloadBlob(blob, filename);
       setState(s => ({ ...s, isExporting: false, progress: 100 }));
-    } catch (error) {
-      logger.error('PDF export failed', error, { component: 'useExport', action: 'exportPdf' });
-      const message = error instanceof ApiError
-        ? error.userMessage
-        : 'An unexpected error occurred.';
-      setState(s => ({ ...s, isExporting: false, error: message }));
-    } finally {
-      isExportingRef.current = false;
-    }
-  }, []);
+    });
+  }, [executeExport]);
 
   const exportAudio = useCallback(async (
     composition: Composition,
     format: 'mp3' | 'wav',
     quality: AudioQuality
   ) => {
-    // Prevent concurrent exports (fixes Bug #23)
-    if (isExportingRef.current) return;
-    isExportingRef.current = true;
+    await executeExport('exportAudio', async () => {
+      // Abort any previous pending request
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = new AbortController();
+      const signal = abortControllerRef.current.signal;
 
-    // Abort any previous pending request
-    abortControllerRef.current?.abort();
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+      // Revoke old URL before creating new preview
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
 
-    // Revoke old URL before creating new preview
-    if (previewUrlRef.current) {
-      URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
-    }
-
-    setState(s => ({ ...s, isExporting: true, progress: 0, error: null, audioPreviewUrl: null }));
-    try {
+      setState(s => ({ ...s, audioPreviewUrl: null }));
       const blob = await fetchWithProgress(
         `${API_BASE}/api/export/audio`,
         {
@@ -137,14 +130,12 @@ export function useExport(): UseExportReturn {
           signal,
         },
         (loaded, total) => {
-          // Check if aborted before updating state (fixes Bug #24)
           if (signal.aborted) return;
           const pct = total > 0 ? Math.round((loaded / total) * 100) : 0;
           setState(s => ({ ...s, progress: pct }));
         }
       );
 
-      // Check if aborted before updating state (fixes Bug #24)
       if (signal.aborted) return;
 
       const previewUrl = URL.createObjectURL(blob);
@@ -155,20 +146,8 @@ export function useExport(): UseExportReturn {
         progress: 100,
         audioPreviewUrl: previewUrl,
       }));
-    } catch (error) {
-      // Don't log or setState for abort errors (intentional cancellation)
-      if (error instanceof Error && error.name === 'AbortError') {
-        return;
-      }
-      logger.error('Audio export failed', error, { component: 'useExport', action: 'exportAudio', format, quality });
-      const message = error instanceof ApiError
-        ? error.userMessage
-        : 'An unexpected error occurred.';
-      setState(s => ({ ...s, isExporting: false, error: message }));
-    } finally {
-      isExportingRef.current = false;
-    }
-  }, []);
+    });
+  }, [executeExport]);
 
   const downloadPreviewedAudio = useCallback((filename: string) => {
     if (state.audioPreviewUrl) {
@@ -180,7 +159,6 @@ export function useExport(): UseExportReturn {
   }, [state.audioPreviewUrl]);
 
   const clearPreview = useCallback(() => {
-    // Use ref for reliable URL revocation (fixes Bug #19 - stale URL reference)
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;

@@ -16,7 +16,7 @@ import type {
 } from 'types';
 import { storage } from './storage';
 import { createMetadataActions } from './metadataActions';
-import { createCompositionActions } from './compositionActions';
+import { createCompositionActions } from './actions';
 import { createTrackActions } from './trackActions';
 
 export interface CompositionState {
@@ -108,7 +108,7 @@ export interface CompositionState {
  *
  * Actions are organized into separate files for maintainability:
  * - metadataActions.ts: title, tempo, time/key signature
- * - compositionActions.ts: element CRUD, measures, hairpins, sections, arrangements
+ * - actions/: element CRUD, measures, hairpins, sections, arrangements (split by domain)
  * - trackActions.ts: track add/remove/reorder, volume/pan/mute/solo, view mode
  */
 export const useCompositionStore = create<CompositionState>()(
