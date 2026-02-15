@@ -71,10 +71,23 @@ export function DrumSequencer({
     [pattern, onPatternChange]
   );
 
+  const handleLoopToggle = useCallback(() => {
+    onPatternChange({ ...pattern, loop: pattern.loop === false ? true : false });
+  }, [pattern, onPatternChange]);
+
+  const handleLoopCountChange = useCallback(
+    (count: number) => {
+      const clamped = Math.max(1, Math.min(99, count));
+      onPatternChange({ ...pattern, loopCount: clamped });
+    },
+    [pattern, onPatternChange]
+  );
+
   // Generate scheduled notes for playback
   const handlePlayRequest = useCallback(() => {
     if (!onPlayPattern || !kit) return;
-    const notes = drumPatternToScheduledNotes(pattern, kit, 0, tempo);
+    const repeatCount = pattern.loop !== false ? (pattern.loopCount ?? 8) : 1;
+    const notes = drumPatternToScheduledNotes(pattern, kit, 0, tempo, repeatCount);
     onPlayPattern(notes);
   }, [pattern, kit, tempo, onPlayPattern]);
 
@@ -143,6 +156,24 @@ export function DrumSequencer({
           <button className="play-pattern-btn" onClick={handlePlayRequest}>
             Play Pattern
           </button>
+        )}
+        <button
+          className={`loop-btn ${pattern.loop !== false ? 'active' : ''}`}
+          onClick={handleLoopToggle}
+          title={pattern.loop !== false ? 'Loop enabled' : 'Loop disabled'}
+        >
+          Loop
+        </button>
+        {pattern.loop !== false && (
+          <input
+            type="number"
+            className="loop-count-input"
+            value={pattern.loopCount ?? 8}
+            min={1}
+            max={99}
+            onChange={(e) => handleLoopCountChange(parseInt(e.target.value) || 1)}
+            title="Number of repeats"
+          />
         )}
       </div>
 

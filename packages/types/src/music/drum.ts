@@ -49,4 +49,8 @@ export interface DrumPattern {
   grid: Record<string, Record<number, number>>;
   /** ID of the drum kit used */
   kitId: string;
+  /** Whether the pattern loops during playback (default: true) */
+  loop?: boolean;
+  /** Number of times to repeat when looping (default: 8) */
+  loopCount?: number;
 }

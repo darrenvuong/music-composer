@@ -8,37 +8,45 @@ import { midiToPitch } from '../pitchUtils';
  * @param kit - The drum kit (provides MIDI note mappings)
  * @param startBeat - Beat position where pattern starts
  * @param tempo - Tempo in BPM (needed for timing calculation)
+ * @param repeatCount - Number of times to repeat the pattern (default 1)
  * @returns Array of ScheduledNote for playback
  */
 export function drumPatternToScheduledNotes(
   pattern: DrumPattern,
   kit: DrumKit,
   startBeat: number,
-  tempo: number
+  tempo: number,
+  repeatCount: number = 1
 ): ScheduledNote[] {
   const notes: ScheduledNote[] = [];
   const totalSteps = pattern.stepsPerBar * pattern.bars;
   // Duration of one step in seconds
   const stepDuration = (60 / tempo) * (4 / pattern.stepsPerBar);
+  const patternDuration = totalSteps * stepDuration;
 
-  // Iterate through grid
-  for (const [soundId, steps] of Object.entries(pattern.grid)) {
-    const sound = kit.sounds.find((s) => s.id === soundId);
-    if (!sound) continue;
+  for (let rep = 0; rep < repeatCount; rep++) {
+    const repOffset = rep * patternDuration;
+    const idSuffix = rep > 0 ? `-rep${rep}` : '';
 
-    for (const [stepIndexStr, velocity] of Object.entries(steps)) {
-      const stepIndex = parseInt(stepIndexStr, 10);
-      if (velocity === 0 || stepIndex < 0 || stepIndex >= totalSteps) continue;
+    // Iterate through grid
+    for (const [soundId, steps] of Object.entries(pattern.grid)) {
+      const sound = kit.sounds.find((s) => s.id === soundId);
+      if (!sound) continue;
 
-      const noteStartTime = startBeat + stepIndex * stepDuration;
+      for (const [stepIndexStr, velocity] of Object.entries(steps)) {
+        const stepIndex = parseInt(stepIndexStr, 10);
+        if (velocity === 0 || stepIndex < 0 || stepIndex >= totalSteps) continue;
 
-      notes.push({
-        id: `${pattern.id}-${soundId}-${stepIndex}`,
-        pitch: midiToPitch(sound.midiNote),
-        startTime: noteStartTime,
-        duration: { numerator: 1, denominator: pattern.stepsPerBar },
-        velocity,
-      });
+        const noteStartTime = startBeat + repOffset + stepIndex * stepDuration;
+
+        notes.push({
+          id: `${pattern.id}-${soundId}-${stepIndex}${idSuffix}`,
+          pitch: midiToPitch(sound.midiNote),
+          startTime: noteStartTime,
+          duration: { numerator: 1, denominator: pattern.stepsPerBar },
+          velocity,
+        });
+      }
     }
   }
 
@@ -60,6 +68,7 @@ export function createEmptyPattern(
     bars,
     grid: {},
     kitId,
+    loop: true,
   };
 }
 

@@ -669,6 +669,9 @@ export function NotationEditor() {
         const notes = getScheduledNotes();
         const tempo = composition?.tempo ?? 120;
 
+        // Find the latest start time among notation notes to determine composition duration
+        const maxEndTime = notes.reduce((max, n) => Math.max(max, n.startTime), 0);
+
         // Convert drum patterns to scheduled notes and merge
         for (const [trackId, pattern] of Object.entries(drumPatterns)) {
           const kit = getDrumKit(pattern.kitId);
@@ -676,7 +679,21 @@ export function NotationEditor() {
           // Check if this track is muted
           const track = composition?.tracks.find(t => t.id === trackId);
           if (track?.muted) continue;
-          const drumNotes = drumPatternToScheduledNotes(pattern, kit, 0, tempo);
+
+          // Respect pattern loop settings
+          const patternDuration = pattern.bars * (240 / tempo);
+          let repeatCount: number;
+          if (pattern.loop === false) {
+            repeatCount = 1;
+          } else if (maxEndTime > 0) {
+            // Auto-calculate from composition duration, but respect loopCount as minimum
+            const autoCount = Math.ceil(maxEndTime / patternDuration);
+            repeatCount = Math.max(autoCount, 1);
+          } else {
+            repeatCount = pattern.loopCount ?? 8;
+          }
+
+          const drumNotes = drumPatternToScheduledNotes(pattern, kit, 0, tempo, repeatCount);
           // Stamp trackId so audio system routes through drum-kit instrument
           for (const n of drumNotes) {
             n.trackId = trackId;
