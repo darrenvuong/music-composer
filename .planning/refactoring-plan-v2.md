@@ -38,24 +38,23 @@ Systematic refactoring to eliminate cross-package duplication, decompose oversiz
 
 ---
 
-### Phase R1: Kill Cross-Package Duplication
+### Phase R1: Kill Cross-Package Duplication ← COMPLETE (4474c7b)
 **Goal:** Single source of truth for duration, pitch, and constant utilities
 **Risk:** Low — replacing private functions with imports from canonical locations
 **Depends on:** R0
 
-**Tasks:**
-- [ ] audio-bridge/notePlayer.web.ts: delete local `durationToSeconds`, import from music-engine
-- [ ] audio-bridge/notePlayer.ts: delete local `durationToSeconds`, import from music-engine
-- [ ] audio-bridge/stemExport.ts: delete local `durationToSeconds`, import from music-engine
-- [ ] audio-bridge/notePlayer.web.ts: delete local `pitchToMidi`, import from music-engine
-- [ ] audio-bridge/stemExport.ts: delete local `pitchToMidi`, import from music-engine
-- [ ] audio-bridge/notePlayer.web.ts: delete local `noteOffsets` constant, use STEP_SEMITONES from music-engine
-- [ ] creative-input/rhythm/rhythmQuantizer.ts: delete local `durationToBeats`, import from music-engine
-- [ ] midi-transcriber/toComposition.ts: evaluate replacing local PITCH_CLASS_MAP with music-engine lookup
-- [ ] Update audio-bridge package.json to declare music-engine as dependency (if not already)
-- [ ] Run full test suite to verify no behavior changes
+**Completed:**
+- [x] audio-bridge/notePlayer.web.ts: delete local `durationToSeconds`, `pitchToMidi`, `pitchToNoteName` → import from music-engine
+- [x] audio-bridge/notePlayer.ts: delete local `durationToSeconds`, `pitchToNote` → import from music-engine
+- [x] audio-bridge/stemExport.ts: delete local `durationToSeconds`, `pitchToMidi` → import from music-engine
+- [x] Update audio-bridge package.json to declare music-engine as dependency
+- [x] Run full test suite — 840 tests pass, web + backend build OK
 
-**Impact:** ~12 duplicate implementations eliminated, ~80 lines removed
+**Skipped (cyclic dependency):**
+- creative-input/rhythmQuantizer.ts: `durationToBeats` kept local (music-engine depends on creative-input, reverse dep would be cyclic)
+- midi-transcriber PITCH_CLASS_MAP: evaluated, not worth changing (different shape/purpose)
+
+**Impact:** 7 duplicate functions eliminated, -74 lines
 
 ---
 

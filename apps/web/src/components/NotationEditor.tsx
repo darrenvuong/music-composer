@@ -10,16 +10,15 @@ import { useContainerWidth } from '../hooks/useContainerWidth';
 import { useClipboard } from '../hooks/useClipboard';
 import { useOperationLock } from '../hooks/useOperationLock';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
+import { useSelectedElement } from '../hooks/useSelectedElement';
+import { useDemoLoader } from '../hooks/useDemoLoader';
 import {
   useCompositionStore,
   useEditorStore,
   useCompositionActions,
   createComposition,
   createMeasure,
-  createNote,
-  createRest,
-  createChord,
-  createTuplet,
   undo,
   redo,
   useCanUndo,
@@ -39,8 +38,7 @@ import { useAudio } from '../hooks/useAudio';
 import { getPlaybackPosition } from 'audio-bridge';
 import { DEMO_SONG_REGISTRY, COMPOSITION_DEMO_REGISTRY } from '../utils/demos';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
-import type { DemoElement, DemoTuplet } from '../utils/demos';
-import type { Duration, Pitch, Measure, MeasureElement, PedalEvent, TempoEvent, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
+import type { Duration, Pitch, Measure, MeasureElement, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
 
 export function NotationEditor() {
@@ -118,9 +116,6 @@ export function NotationEditor() {
   // SVG ref for PDF export
   const svgRef = useRef<SVGElement | null>(null);
 
-  // AbortController for keyboard listener cleanup
-  const keyboardAbortRef = useRef<AbortController | null>(null);
-
   // Lock to prevent re-entry during async playback operations (defense-in-depth)
   const { withLock: withPlaybackLock } = useOperationLock();
 
@@ -128,6 +123,9 @@ export function NotationEditor() {
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
   const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById, deleteElementById } = useCompositionActions();
   const { copyElements, copyDrumPattern, paste } = useClipboard();
+
+  // Demo song loading
+  const { loadDemoSong } = useDemoLoader(setComposition, setSelectedTrack);
 
   // Undo/redo state
   const canUndo = useCanUndo();
@@ -422,31 +420,8 @@ export function NotationEditor() {
     }
   }, [selectedElementId, composition, updateElementById, playNote, selectedDuration, selectedTrackId]);
 
-  // Find selected element in composition
-  const findSelectedElement = useCallback((): MeasureElement | null => {
-    if (!selectedElementId || !composition) return null;
-
-    for (const track of composition.tracks) {
-      const stave = track.staves?.[0];
-      const measures = stave?.voices[0]?.measures ?? track.parts[0]?.voices[0]?.measures ?? [];
-      for (const measure of measures) {
-        for (const element of measure.elements) {
-          if (element.id === selectedElementId) {
-            return element;
-          }
-          // Check inside tuplets
-          if (element.type === 'tuplet') {
-            for (const te of element.elements) {
-              if (te.id === selectedElementId) {
-                return te;
-              }
-            }
-          }
-        }
-      }
-    }
-    return null;
-  }, [selectedElementId, composition]);
+  // Selected element queries (consolidated traversal)
+  const { findSelectedElement, getArticulations: getSelectedElementArticulations, getDynamic: getSelectedElementDynamic } = useSelectedElement(selectedElementId, composition);
 
   // Handle copy (Ctrl+C)
   const handleCopy = useCallback(async () => {
@@ -511,64 +486,14 @@ export function NotationEditor() {
     setSelectedElementId(null);
   }, [selectedElementId, deleteElementById, setSelectedElementId]);
 
-  // Keyboard shortcuts for undo/redo and pitch editing
-  useEffect(() => {
-    // Create new AbortController for this effect
-    keyboardAbortRef.current = new AbortController();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept when typing in input/textarea
-      const active = document.activeElement;
-      const isEditable = active?.tagName === 'INPUT' ||
-                         active?.tagName === 'TEXTAREA' ||
-                         (active as HTMLElement)?.isContentEditable;
-      if (isEditable) return;
-
-      // Undo/redo
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          redo();
-        } else {
-          undo();
-        }
-      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
-        e.preventDefault();
-        redo();
-      }
-      // Copy (Ctrl+C)
-      else if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
-        e.preventDefault();
-        handleCopy();
-      }
-      // Paste (Ctrl+V)
-      else if ((e.ctrlKey || e.metaKey) && e.key === 'v') {
-        e.preventDefault();
-        handlePaste();
-      }
-      // Arrow keys for pitch editing (when element is selected)
-      else if (e.key === 'ArrowUp' && selectedElementId) {
-        e.preventDefault();
-        handlePitchShift(1);
-      } else if (e.key === 'ArrowDown' && selectedElementId) {
-        e.preventDefault();
-        handlePitchShift(-1);
-      }
-      // Delete/Backspace to remove selected note
-      else if ((e.key === 'Backspace' || e.key === 'Delete') && selectedElementId) {
-        e.preventDefault();
-        handleDeleteSelected();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown, {
-      signal: keyboardAbortRef.current.signal
-    });
-
-    return () => {
-      keyboardAbortRef.current?.abort();
-    };
-  }, [selectedElementId, handlePitchShift, handleCopy, handlePaste, handleDeleteSelected]);
+  // Keyboard shortcuts for undo/redo, copy/paste, pitch editing, delete
+  useKeyboardShortcuts({
+    selectedElementId,
+    onPitchShift: handlePitchShift,
+    onCopy: handleCopy,
+    onPaste: handlePaste,
+    onDelete: handleDeleteSelected,
+  });
 
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {
@@ -651,30 +576,6 @@ export function NotationEditor() {
     setNotesRenderedCount(count);
   }, []);
 
-  // Get current articulations of selected element
-  const getSelectedElementArticulations = useCallback((): ArticulationType[] => {
-    if (!selectedElementId || !composition) return [];
-
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.id === selectedElementId && 'articulations' in element) {
-          return element.articulations ?? [];
-        }
-        // Check inside tuplets
-        if (element.type === 'tuplet') {
-          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-          for (const te of tuplet.elements) {
-            if (te.id === selectedElementId && 'articulations' in te) {
-              return te.articulations ?? [];
-            }
-          }
-        }
-      }
-    }
-    return [];
-  }, [selectedElementId, composition]);
-
   // Toggle articulation on selected element
   const handleToggleArticulation = useCallback((articulation: ArticulationType) => {
     if (!selectedElementId) return;
@@ -698,30 +599,6 @@ export function NotationEditor() {
       }
     });
   }, [selectedElementId, updateElementById]);
-
-  // Get current dynamic of selected element
-  const getSelectedElementDynamic = useCallback((): Dynamic | null => {
-    if (!selectedElementId || !composition) return null;
-
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.id === selectedElementId && 'dynamic' in element) {
-          return element.dynamic ?? null;
-        }
-        // Check inside tuplets
-        if (element.type === 'tuplet') {
-          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-          for (const te of tuplet.elements) {
-            if (te.id === selectedElementId && 'dynamic' in te) {
-              return te.dynamic ?? null;
-            }
-          }
-        }
-      }
-    }
-    return null;
-  }, [selectedElementId, composition]);
 
   // Set dynamic on selected element
   const handleSelectDynamic = useCallback((dynamic: Dynamic | null) => {
@@ -806,123 +683,6 @@ export function NotationEditor() {
     stopPlayback();
     resetPlayedCount(); // Reset debug counter
   }, [stopPlayback, resetPlayedCount]);
-
-  // Helper to create a note element from DemoElement
-  const createNoteElement = (element: DemoElement): NoteElement => {
-    if (element.pitches.length === 0) {
-      // Rest - empty pitches array
-      return createRest(element.duration, {
-        dynamic: element.dynamic,
-      });
-    } else if (element.pitches.length === 1) {
-      return createNote(element.pitches[0], element.duration, {
-        velocity: element.velocity,
-        dynamic: element.dynamic,
-        articulations: element.articulations,
-        startBeat: element.startBeat,
-        tieStart: element.tieStart,
-        tieEnd: element.tieEnd,
-        graceNotes: element.graceNotes,
-      });
-    } else {
-      return createChord(element.pitches.map(p => ({ pitch: p })), element.duration, {
-        velocity: element.velocity,
-        dynamic: element.dynamic,
-        articulations: element.articulations,
-        startBeat: element.startBeat,
-      });
-    }
-  };
-
-  // Calculate duration of an element (handling tuplets)
-  const getElementDuration = (item: DemoElement | DemoTuplet): number => {
-    if ('isTuplet' in item && item.isTuplet) {
-      // Tuplet duration = sum of written durations * (normal/actual)
-      // e.g., triplet of 3 eighths: 3 * (1/8) * (2/3) = 2/8 = 1/4
-      const tuplet = item as DemoTuplet;
-      const writtenDuration = tuplet.elements.reduce(
-        (sum, el) => sum + el.duration.numerator / el.duration.denominator, 0
-      );
-      return writtenDuration * (tuplet.ratio.normal / tuplet.ratio.actual);
-    }
-    return (item as DemoElement).duration.numerator / (item as DemoElement).duration.denominator;
-  };
-
-  // Load a demo song (async - data is loaded on demand via dynamic import)
-  const loadDemoSong = useCallback(async (demoId: string) => {
-    const entry = DEMO_SONG_REGISTRY.find(d => d.id === demoId);
-    if (!entry) return;
-    const song = await entry.loader();
-    const newComposition = createComposition(song.title, {
-      timeSignature: song.timeSignature,
-      keySignature: song.keySignature,
-    });
-
-    // Group elements into measures based on time signature
-    const beatsPerMeasure = song.timeSignature.numerator / song.timeSignature.denominator;
-    const measures: Measure[] = [];
-    let currentMeasure: Measure = createMeasure(1);
-    let currentDuration = 0;
-
-    song.elements.forEach((item) => {
-      const elementDuration = getElementDuration(item);
-
-      // Check if adding this element would exceed measure capacity
-      if (currentDuration + elementDuration > beatsPerMeasure + 0.001) {
-        measures.push(currentMeasure);
-        currentMeasure = createMeasure(measures.length + 1);
-        currentDuration = 0;
-      }
-
-      // Check if it's a tuplet or regular element
-      if ('isTuplet' in item && item.isTuplet) {
-        // Create tuplet with inner note elements
-        const tuplet = item as DemoTuplet;
-        const tupletNotes = tuplet.elements.map(el => createNoteElement(el));
-        currentMeasure.elements.push(createTuplet(tupletNotes, tuplet.ratio));
-      } else {
-        // Regular note or chord
-        const element = item as DemoElement;
-        currentMeasure.elements.push(createNoteElement(element));
-      }
-      currentDuration += elementDuration;
-
-      // If measure is full, start new one
-      if (currentDuration >= beatsPerMeasure - 0.001) {
-        measures.push(currentMeasure);
-        currentMeasure = createMeasure(measures.length + 1);
-        currentDuration = 0;
-      }
-    });
-
-    // Add any remaining elements
-    if (currentMeasure.elements.length > 0) {
-      measures.push(currentMeasure);
-    }
-
-    // Populate the new staves structure (used by getScheduledNotes)
-    // createTrack always creates at least one stave with one voice
-    newComposition.tracks[0].staves![0].voices[0].measures = measures;
-
-    // Add pedal events if present
-    if ('pedalEvents' in song && song.pedalEvents) {
-      newComposition.pedalEvents = song.pedalEvents as PedalEvent[];
-    }
-
-    // Add tempo events if present
-    if ('tempoEvents' in song && song.tempoEvents) {
-      newComposition.tempoEvents = song.tempoEvents as TempoEvent[];
-    }
-
-    // Set tempo if specified
-    if (song.tempo) {
-      newComposition.tempo = song.tempo;
-    }
-
-    // Reset track selection before setting new composition to avoid stale references
-    setSelectedTrack(null);
-    setComposition(newComposition);
-  }, [setComposition, setSelectedTrack]);
 
   // Handle MIDI file import
   const handleMidiImport = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
