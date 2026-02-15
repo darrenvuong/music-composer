@@ -1,6 +1,10 @@
 /**
  * Hook providing composition manipulation actions.
  * Shared between web and mobile apps.
+ *
+ * Pure business logic (articulation effects, hairpin interpolation, tempo mapping,
+ * editing target resolution) lives in ../compositionUtils.ts for testability
+ * and reuse in non-React contexts.
  */
 import { useCallback } from 'react';
 import { useCompositionStore, useEditorStore } from '../store';
@@ -8,6 +12,12 @@ import { createNote, createRest, createChord, createMeasure } from '../factories
 import { addDurations, durationToSeconds } from '../duration';
 import { DYNAMIC_TO_VELOCITY } from '../constants';
 import { getChordPitches, isMeasureFull } from '../musicTheory';
+import {
+  applyArticulations,
+  applyHairpinVelocity,
+  buildBeatToTimeConverter,
+  getEditingTarget,
+} from '../compositionUtils';
 import type { ChordType } from '../musicTheory';
 import type {
   Pitch,
@@ -15,220 +25,16 @@ import type {
   Note,
   Chord,
   Dynamic,
-  ArticulationType,
   PedalEvent,
   VolumeEvent,
+  HairpinEvent,
   NoteElement,
   GraceNote,
   MeasureElement,
   Measure,
   Tuplet,
-  TempoEvent,
-  HairpinEvent,
   ScheduledNote,
-  Track,
 } from 'types';
-
-/**
- * Apply articulation effects to duration and velocity.
- * Returns multipliers for duration and velocity adjustment.
- */
-function applyArticulations(
-  articulations: ArticulationType[] | undefined
-): { durationMultiplier: number; velocityBoost: number } {
-  if (!articulations || articulations.length === 0) {
-    return { durationMultiplier: 1.0, velocityBoost: 0 };
-  }
-
-  let durationMultiplier = 1.0;
-  let velocityBoost = 0;
-
-  for (const art of articulations) {
-    switch (art) {
-      case 'staccato':
-        durationMultiplier = Math.min(durationMultiplier, 0.5);
-        break;
-      case 'staccatissimo':
-        durationMultiplier = Math.min(durationMultiplier, 0.25);
-        break;
-      case 'accent':
-        velocityBoost = Math.max(velocityBoost, 20);
-        break;
-      case 'tenuto':
-        // Full duration, slight emphasis
-        durationMultiplier = Math.max(durationMultiplier, 1.0);
-        velocityBoost = Math.max(velocityBoost, 5);
-        break;
-      case 'marcato':
-        // Accent + staccato
-        durationMultiplier = Math.min(durationMultiplier, 0.5);
-        velocityBoost = Math.max(velocityBoost, 25);
-        break;
-      case 'fermata':
-        // Hold longer
-        durationMultiplier = Math.max(durationMultiplier, 1.5);
-        break;
-    }
-  }
-
-  return { durationMultiplier, velocityBoost };
-}
-
-/**
- * Apply hairpin velocity interpolation.
- * Returns adjusted velocity if note is within a hairpin range.
- */
-function applyHairpinVelocity(
-  noteBeat: number,
-  baseVelocity: number,
-  hairpinEvents: HairpinEvent[] | undefined,
-  dynamicToVelocity: Record<Dynamic, number>
-): number {
-  if (!hairpinEvents || hairpinEvents.length === 0) return baseVelocity;
-
-  // Find hairpin covering this note
-  for (const hairpin of hairpinEvents) {
-    if (noteBeat >= hairpin.startBeat && noteBeat <= hairpin.endBeat) {
-      // Calculate interpolation position: 0.0 (start) to 1.0 (end)
-      const duration = hairpin.endBeat - hairpin.startBeat;
-      if (duration <= 0) continue;
-
-      const position = (noteBeat - hairpin.startBeat) / duration;
-
-      if (hairpin.direction === 'crescendo') {
-        // Crescendo: start at baseVelocity, increase to target
-        const targetVelocity = hairpin.targetDynamic
-          ? dynamicToVelocity[hairpin.targetDynamic]
-          : Math.min(127, baseVelocity + 40); // Default: increase by 40
-        return Math.round(baseVelocity + (targetVelocity - baseVelocity) * position);
-      } else {
-        // Diminuendo: start at baseVelocity, decrease to target
-        const targetVelocity = hairpin.targetDynamic
-          ? dynamicToVelocity[hairpin.targetDynamic]
-          : Math.max(20, baseVelocity - 40); // Default: decrease by 40
-        return Math.round(baseVelocity + (targetVelocity - baseVelocity) * position);
-      }
-    }
-  }
-
-  return baseVelocity;
-}
-
-/**
- * Build a tempo map for converting beats to time.
- * Returns a function that converts beat position to time in seconds.
- */
-function buildBeatToTimeConverter(
-  baseTempo: number,
-  tempoEvents: TempoEvent[] = []
-): (beat: number) => number {
-  // Sort tempo events by beat
-  const sortedEvents = [...tempoEvents]
-    .filter(e => e.tempo !== undefined)
-    .sort((a, b) => a.beat - b.beat);
-
-  if (sortedEvents.length === 0) {
-    // No tempo changes - use simple calculation
-    return (beat: number) => (beat * 60) / baseTempo;
-  }
-
-  // Build tempo segments: each segment has a start beat, start time, and tempo
-  interface TempoSegment {
-    startBeat: number;
-    startTime: number;
-    tempo: number;
-  }
-
-  const segments: TempoSegment[] = [
-    { startBeat: 0, startTime: 0, tempo: baseTempo }
-  ];
-
-  let currentTime = 0;
-  let currentBeat = 0;
-  let currentTempo = baseTempo;
-
-  for (const event of sortedEvents) {
-    // Calculate time elapsed from previous segment to this tempo change
-    const beatDelta = event.beat - currentBeat;
-    const timeDelta = (beatDelta * 60) / currentTempo;
-    currentTime += timeDelta;
-    currentBeat = event.beat;
-    currentTempo = event.tempo!;
-
-    segments.push({
-      startBeat: currentBeat,
-      startTime: currentTime,
-      tempo: currentTempo,
-    });
-  }
-
-  // Return converter function
-  return (beat: number): number => {
-    // Find the segment this beat falls into
-    let segment = segments[0];
-    for (let i = segments.length - 1; i >= 0; i--) {
-      if (beat >= segments[i].startBeat) {
-        segment = segments[i];
-        break;
-      }
-    }
-
-    // Calculate time within this segment
-    const beatInSegment = beat - segment.startBeat;
-    const timeInSegment = (beatInSegment * 60) / segment.tempo;
-    return segment.startTime + timeInSegment;
-  };
-}
-
-/**
- * Get the editing target for operations based on selected track and composition state.
- * Returns track, part, and voice IDs for the current editing context.
- */
-function getEditingTarget(
-  composition: ReturnType<typeof useCompositionStore.getState>['composition'],
-  selectedTrackId: string | null,
-  selectedStaveIndex: number,
-  selectedVoiceIndex: number
-): {
-  track: Track;
-  partId: string;
-  voiceId: string;
-} | null {
-  if (!composition) return null;
-
-  // Resolve track - use selected or default to first
-  // Also fall back to first track if selected track no longer exists
-  let track = selectedTrackId
-    ? composition.tracks.find((t) => t.id === selectedTrackId)
-    : null;
-  if (!track) {
-    track = composition.tracks[0];
-  }
-  if (!track) return null;
-
-  // Try staves first (new structure), fallback to parts (legacy)
-  if (track.staves && track.staves.length > 0) {
-    const stave = track.staves[selectedStaveIndex] ?? track.staves[0];
-    const voice = stave.voices[selectedVoiceIndex] ?? stave.voices[0];
-    return {
-      track,
-      partId: stave.id, // Use stave ID in place of part ID for new structure
-      voiceId: voice.id,
-    };
-  }
-
-  // Legacy parts structure
-  const part = track.parts[0];
-  if (!part) return null;
-  const voice = part.voices[selectedVoiceIndex] ?? part.voices[0];
-  if (!voice) return null;
-
-  return {
-    track,
-    partId: part.id,
-    voiceId: voice.id,
-  };
-}
 
 /**
  * Hook providing composition manipulation actions.

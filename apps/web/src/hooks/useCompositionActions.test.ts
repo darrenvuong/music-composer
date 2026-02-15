@@ -1,22 +1,23 @@
 /**
- * Tests for useCompositionActions hook.
+ * Tests for useCompositionActions hook and its extracted pure utilities.
+ *
+ * Pure business logic (applyArticulations, applyHairpinVelocity,
+ * buildBeatToTimeConverter, getEditingTarget) now lives in
+ * music-engine/src/compositionUtils.ts and is imported directly.
  */
 
 import { describe, it, expect } from 'vitest';
+import {
+  applyArticulations,
+  applyHairpinVelocity,
+  buildBeatToTimeConverter,
+  DYNAMIC_TO_VELOCITY,
+  durationToSeconds,
+} from 'music-engine';
+import type { ArticulationType } from 'types';
 
 describe('useCompositionActions', () => {
   describe('Dynamic to Velocity Mapping', () => {
-    const DYNAMIC_TO_VELOCITY: Record<string, number> = {
-      ppp: 16,
-      pp: 33,
-      p: 49,
-      mp: 64,
-      mf: 80,
-      f: 96,
-      ff: 112,
-      fff: 127,
-    };
-
     it('maps ppp to lowest velocity', () => {
       expect(DYNAMIC_TO_VELOCITY.ppp).toBe(16);
     });
@@ -30,7 +31,7 @@ describe('useCompositionActions', () => {
     });
 
     it('has monotonically increasing velocities', () => {
-      const dynamics = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'];
+      const dynamics = ['ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff'] as const;
       for (let i = 0; i < dynamics.length - 1; i++) {
         expect(DYNAMIC_TO_VELOCITY[dynamics[i]]).toBeLessThan(
           DYNAMIC_TO_VELOCITY[dynamics[i + 1]]
@@ -39,40 +40,19 @@ describe('useCompositionActions', () => {
     });
   });
 
-  describe('Articulation Effects', () => {
-    const applyArticulations = (articulations: string[]) => {
-      let durationMultiplier = 1.0;
-      let velocityBoost = 0;
-
-      for (const art of articulations) {
-        switch (art) {
-          case 'staccato':
-            durationMultiplier = Math.min(durationMultiplier, 0.5);
-            break;
-          case 'accent':
-            velocityBoost = Math.max(velocityBoost, 20);
-            break;
-          case 'tenuto':
-            durationMultiplier = Math.max(durationMultiplier, 1.0);
-            velocityBoost = Math.max(velocityBoost, 5);
-            break;
-        }
-      }
-      return { durationMultiplier, velocityBoost };
-    };
-
+  describe('Articulation Effects (applyArticulations)', () => {
     it('staccato shortens duration', () => {
-      const result = applyArticulations(['staccato']);
+      const result = applyArticulations(['staccato'] as ArticulationType[]);
       expect(result.durationMultiplier).toBe(0.5);
     });
 
     it('accent increases velocity', () => {
-      const result = applyArticulations(['accent']);
+      const result = applyArticulations(['accent'] as ArticulationType[]);
       expect(result.velocityBoost).toBe(20);
     });
 
     it('tenuto maintains full duration', () => {
-      const result = applyArticulations(['tenuto']);
+      const result = applyArticulations(['tenuto'] as ArticulationType[]);
       expect(result.durationMultiplier).toBe(1.0);
     });
 
@@ -81,41 +61,85 @@ describe('useCompositionActions', () => {
       expect(result.durationMultiplier).toBe(1.0);
       expect(result.velocityBoost).toBe(0);
     });
+
+    it('undefined articulations returns defaults', () => {
+      const result = applyArticulations(undefined);
+      expect(result.durationMultiplier).toBe(1.0);
+      expect(result.velocityBoost).toBe(0);
+    });
+
+    it('staccatissimo shortens duration more than staccato', () => {
+      const result = applyArticulations(['staccatissimo'] as ArticulationType[]);
+      expect(result.durationMultiplier).toBe(0.25);
+    });
+
+    it('marcato combines short duration and velocity boost', () => {
+      const result = applyArticulations(['marcato'] as ArticulationType[]);
+      expect(result.durationMultiplier).toBe(0.5);
+      expect(result.velocityBoost).toBe(25);
+    });
+
+    it('fermata lengthens duration', () => {
+      const result = applyArticulations(['fermata'] as ArticulationType[]);
+      expect(result.durationMultiplier).toBe(1.5);
+    });
   });
 
-  describe('Tempo Calculation', () => {
+  describe('Hairpin Velocity (applyHairpinVelocity)', () => {
+    it('returns base velocity when no hairpin events', () => {
+      expect(applyHairpinVelocity(2, 80, undefined, DYNAMIC_TO_VELOCITY)).toBe(80);
+      expect(applyHairpinVelocity(2, 80, [], DYNAMIC_TO_VELOCITY)).toBe(80);
+    });
+
+    it('interpolates crescendo velocity', () => {
+      const hairpins = [{ type: 'hairpin' as const, startBeat: 0, endBeat: 4, direction: 'crescendo' as const }];
+      // At midpoint (beat 2), velocity should be halfway between 80 and 80+40=120
+      const result = applyHairpinVelocity(2, 80, hairpins, DYNAMIC_TO_VELOCITY);
+      expect(result).toBe(100); // 80 + (120-80) * 0.5 = 100
+    });
+
+    it('interpolates diminuendo velocity', () => {
+      const hairpins = [{ type: 'hairpin' as const, startBeat: 0, endBeat: 4, direction: 'diminuendo' as const }];
+      // At midpoint (beat 2), velocity should be halfway between 80 and 80-40=40
+      const result = applyHairpinVelocity(2, 80, hairpins, DYNAMIC_TO_VELOCITY);
+      expect(result).toBe(60); // 80 + (40-80) * 0.5 = 60
+    });
+
+    it('returns base velocity when note is outside hairpin range', () => {
+      const hairpins = [{ type: 'hairpin' as const, startBeat: 0, endBeat: 4, direction: 'crescendo' as const }];
+      expect(applyHairpinVelocity(5, 80, hairpins, DYNAMIC_TO_VELOCITY)).toBe(80);
+    });
+  });
+
+  describe('Tempo Calculation (buildBeatToTimeConverter)', () => {
     it('calculates beat to time at 60 BPM', () => {
-      const tempo = 60;
-      const beat = 1;
-      const time = (beat * 60) / tempo;
-      expect(time).toBe(1); // 1 second per beat
+      const convert = buildBeatToTimeConverter(60);
+      expect(convert(1)).toBe(1); // 1 second per beat
     });
 
     it('calculates beat to time at 120 BPM', () => {
-      const tempo = 120;
-      const beat = 1;
-      const time = (beat * 60) / tempo;
-      expect(time).toBe(0.5); // 0.5 seconds per beat
+      const convert = buildBeatToTimeConverter(120);
+      expect(convert(1)).toBe(0.5); // 0.5 seconds per beat
     });
 
     it('calculates beat to time at 180 BPM', () => {
-      const tempo = 180;
-      const beat = 1;
-      const time = (beat * 60) / tempo;
-      expect(time).toBeCloseTo(0.333, 2);
+      const convert = buildBeatToTimeConverter(180);
+      expect(convert(1)).toBeCloseTo(0.333, 2);
+    });
+
+    it('handles tempo change events', () => {
+      // Start at 120 BPM, change to 60 BPM at beat 4
+      const convert = buildBeatToTimeConverter(120, [
+        { type: 'tempo', changeType: 'immediate', beat: 4, tempo: 60 },
+      ]);
+      // Beat 0-4: 120 BPM -> 4 beats * 0.5s/beat = 2s
+      expect(convert(4)).toBe(2);
+      // Beat 5: 1 beat at 60 BPM after tempo change = 1s -> 2 + 1 = 3s
+      expect(convert(5)).toBe(3);
     });
   });
 
   describe('Duration Calculation', () => {
-    const durationToSeconds = (
-      duration: { numerator: number; denominator: number },
-      tempo: number
-    ) => {
-      const quarterNoteSecs = 60 / tempo;
-      const wholeNoteSecs = quarterNoteSecs * 4;
-      return (duration.numerator / duration.denominator) * wholeNoteSecs;
-    };
-
     it('calculates quarter note at 120 BPM', () => {
       const duration = { numerator: 1, denominator: 4 };
       const result = durationToSeconds(duration, 120);

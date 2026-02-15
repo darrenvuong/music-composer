@@ -57,6 +57,14 @@ export { getElementBeatPosition } from './utilities/beatCalculation';
 // Duration conversion utilities (ms <-> Duration)
 export { msToDuration, durationToMs } from './utilities/durationUtils';
 
+// Composition utilities (pure functions extracted from useCompositionActions)
+export {
+  applyArticulations,
+  applyHairpinVelocity,
+  buildBeatToTimeConverter,
+  getEditingTarget,
+} from './compositionUtils';
+
 // Hooks
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';

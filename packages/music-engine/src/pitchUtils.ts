@@ -132,6 +132,44 @@ export function shiftPitchByStep(
   return candidate;
 }
 
+/**
+ * Shift a pitch by diatonic steps without any range clamping.
+ * Positive steps = higher pitch, negative = lower pitch.
+ * Does not preserve accidentals — returned pitch always has alter 0.
+ */
+export function shiftPitchDiatonic(pitch: Pitch, steps: number): Pitch {
+  const currentIndex = STEPS.indexOf(pitch.step);
+  let newIndex = currentIndex + steps;
+  let octaveAdjust = 0;
+
+  while (newIndex < 0) {
+    newIndex += 7;
+    octaveAdjust--;
+  }
+  while (newIndex >= 7) {
+    newIndex -= 7;
+    octaveAdjust++;
+  }
+
+  return {
+    step: STEPS[newIndex],
+    octave: pitch.octave + octaveAdjust,
+    alter: 0,
+  };
+}
+
+/**
+ * Calculate diatonic step distance between two pitches.
+ * Returns positive if pitch2 is higher than pitch1.
+ * Ignores accidentals — only considers step and octave.
+ */
+export function diatonicDistance(pitch1: Pitch, pitch2: Pitch): number {
+  const index1 = STEPS.indexOf(pitch1.step);
+  const index2 = STEPS.indexOf(pitch2.step);
+  const octaveDiff = pitch2.octave - pitch1.octave;
+  return octaveDiff * 7 + (index2 - index1);
+}
+
 // ============================================================================
 // Clef-specific pitch utilities
 // ============================================================================

@@ -8,6 +8,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "music-engine": "workspace:*",
     "types": "workspace:*"
   },
   "peerDependencies": {

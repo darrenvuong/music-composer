@@ -1,8 +1,6 @@
 import type { Stave } from 'vexflow';
 import type { Pitch } from 'types';
-
-// Pitch step order for calculations
-const STEPS: Array<Pitch['step']> = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+import { shiftPitchDiatonic, diatonicDistance } from 'music-engine/pitchUtils';
 
 /**
  * Result of converting touch Y to pitch.
@@ -78,7 +76,7 @@ export function lineToPitch(line: number, clef: 'treble' | 'bass'): Pitch {
   // line 0 = base, line 0.5 = one step down, line 1 = two steps down
   const stepsDown = Math.round(line * 2); // Convert to half-steps for lines AND spaces
 
-  return adjustPitchBySteps(basePitch, -stepsDown);
+  return shiftPitchDiatonic(basePitch, -stepsDown);
 }
 
 /**
@@ -91,49 +89,10 @@ export function pitchToLine(pitch: Pitch, clef: 'treble' | 'bass'): number {
   const basePitch = clef === 'treble' ? trebleTop : bassTop;
 
   // Calculate steps from base to pitch
-  const steps = pitchDifference(basePitch, pitch);
+  const steps = diatonicDistance(basePitch, pitch);
 
   // Convert steps to line number
   return -steps / 2;
-}
-
-/**
- * Adjust a pitch by a number of diatonic steps.
- * Positive steps = higher pitch, negative = lower pitch.
- */
-function adjustPitchBySteps(pitch: Pitch, steps: number): Pitch {
-  const currentIndex = STEPS.indexOf(pitch.step);
-  let newIndex = currentIndex + steps;
-  let octaveAdjust = 0;
-
-  // Handle octave wrapping
-  while (newIndex < 0) {
-    newIndex += 7;
-    octaveAdjust--;
-  }
-  while (newIndex >= 7) {
-    newIndex -= 7;
-    octaveAdjust++;
-  }
-
-  return {
-    step: STEPS[newIndex],
-    octave: pitch.octave + octaveAdjust,
-  };
-}
-
-/**
- * Calculate diatonic step difference between two pitches.
- * Returns positive if pitch2 is higher than pitch1.
- */
-function pitchDifference(pitch1: Pitch, pitch2: Pitch): number {
-  const index1 = STEPS.indexOf(pitch1.step);
-  const index2 = STEPS.indexOf(pitch2.step);
-
-  const octaveDiff = pitch2.octave - pitch1.octave;
-  const stepDiff = index2 - index1;
-
-  return octaveDiff * 7 + stepDiff;
 }
 
 /**

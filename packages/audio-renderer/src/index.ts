@@ -43,10 +43,10 @@ export {
   type ReverbOptions,
 } from './reverb';
 
-// Velocity curve utilities (same algorithm as audio-bridge for consistency)
+// Velocity curve utilities (canonical source: audio-bridge)
 export {
   applyVelocityCurve,
   getVelocityCurve,
   setVelocityCurve,
-} from './velocityCurve';
-export type { VelocityCurve } from './velocityCurve';
+} from 'audio-bridge';
+export type { VelocityCurve } from 'audio-bridge';
