@@ -287,35 +287,39 @@ export function PianoKeyboard({
             }}
           >
             {/* White keys */}
-            {whiteKeys.map((key, index) => (
-              <button
-                key={key.midi}
-                className={`piano-key white ${pressedKey === key.midi ? 'pressed' : ''}`}
-                style={{ left: `${index * WHITE_KEY_WIDTH}px` }}
-                onMouseDown={() => handleKeyPress(key.midi)}
-                onMouseUp={handleKeyRelease}
-                onMouseLeave={handleKeyRelease}
-                onTouchStart={(e) => {
-                  e.preventDefault();
-                  handleKeyPress(key.midi);
-                }}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  handleKeyRelease();
-                }}
-                disabled={disabled}
-                aria-label={`${key.name} key`}
-              >
-                {showLabels && key.name === 'C' && (
-                  <span className="key-label">C{Math.floor(key.midi / 12) - 1}</span>
-                )}
-              </button>
-            ))}
+            {whiteKeys.map((key, index) => {
+              const octave = Math.floor(key.midi / 12) - 1;
+              return (
+                <button
+                  key={key.midi}
+                  className={`piano-key white ${pressedKey === key.midi ? 'pressed' : ''}`}
+                  style={{ left: `${index * WHITE_KEY_WIDTH}px` }}
+                  onMouseDown={() => handleKeyPress(key.midi)}
+                  onMouseUp={handleKeyRelease}
+                  onMouseLeave={handleKeyRelease}
+                  onTouchStart={(e) => {
+                    e.preventDefault();
+                    handleKeyPress(key.midi);
+                  }}
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    handleKeyRelease();
+                  }}
+                  disabled={disabled}
+                  aria-label={`${key.name}${octave}`}
+                >
+                  {showLabels && key.name === 'C' && (
+                    <span className="key-label">C{octave}</span>
+                  )}
+                </button>
+              );
+            })}
 
             {/* Black keys */}
             {blackKeys.map((key) => {
               const noteIndex = key.midi % 12;
-              const octaveNum = Math.floor(key.midi / 12) - 1 - minOctave;
+              const octave = Math.floor(key.midi / 12) - 1;
+              const octaveNum = octave - minOctave;
               const position = getBlackKeyPosition(noteIndex) + octaveNum * KEYS_PER_OCTAVE;
 
               return (
@@ -335,7 +339,32 @@ export function PianoKeyboard({
                     handleKeyRelease();
                   }}
                   disabled={disabled}
-                  aria-label={`${key.name} key`}
+                  aria-label={`${key.name}${octave}`}
+                />
+              );
+            })}
+
+            {/* White key click targets — exposed bottom portion above black keys in z-order */}
+            {whiteKeys.map((key, index) => {
+              const octave = Math.floor(key.midi / 12) - 1;
+              return (
+                <div
+                  key={`target-${key.midi}`}
+                  className="piano-key-target"
+                  style={{ left: `${index * WHITE_KEY_WIDTH}px` }}
+                  onMouseDown={() => handleKeyPress(key.midi)}
+                  onMouseUp={handleKeyRelease}
+                  onMouseLeave={handleKeyRelease}
+                  onTouchStart={(e) => {
+                    e.preventDefault();
+                    handleKeyPress(key.midi);
+                  }}
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    handleKeyRelease();
+                  }}
+                  role="button"
+                  aria-label={`${key.name}${octave}`}
                 />
               );
             })}
