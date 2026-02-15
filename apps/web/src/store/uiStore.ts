@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 
 /**
- * UI visibility state shared between web and mobile apps.
+ * UI visibility state for the web app.
  * Controls which pickers, panels, and modals are visible.
+ *
+ * Moved from music-engine to the web app because these are
+ * app-specific UI concerns (editing panel, creative panel, debug panel, etc.).
  */
 export interface UIState {
   // Picker visibility

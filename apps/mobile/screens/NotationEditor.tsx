@@ -21,7 +21,6 @@ import {
 import {
   useCompositionStore,
   useEditorStore,
-  useUIStore,
   createComposition,
   createNote,
   createRest,
@@ -31,6 +30,7 @@ import {
   getChordPitches,
   type ChordType,
 } from 'music-engine';
+import { useUIStore } from '../store/uiStore';
 import {
   initAudio,
   playNote,

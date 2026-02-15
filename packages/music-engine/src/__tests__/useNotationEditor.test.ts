@@ -3,13 +3,12 @@
  */
 import { renderHook, act } from '@testing-library/react';
 import { useNotationEditor } from '../hooks/useNotationEditor';
-import { useCompositionStore, useEditorStore, useUIStore } from '../store';
+import { useCompositionStore, useEditorStore } from '../store';
 
 // Reset stores before each test
 beforeEach(() => {
   useCompositionStore.getState().setComposition(null);
   useEditorStore.getState().reset();
-  useUIStore.getState().reset();
 });
 
 describe('useNotationEditor', () => {

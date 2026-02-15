@@ -12,7 +12,6 @@ import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackS
 import {
   useCompositionStore,
   useEditorStore,
-  useUIStore,
   useCompositionActions,
   createComposition,
   createMeasure,
@@ -33,6 +32,7 @@ import {
   createEmptyPattern,
   clearPersistedStorage,
 } from 'music-engine';
+import { useUIStore } from '../store/uiStore';
 import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
 import { getPlaybackPosition } from 'audio-bridge';
