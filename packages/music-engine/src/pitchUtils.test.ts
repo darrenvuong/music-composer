@@ -5,6 +5,8 @@ import {
   shiftPitchBySemitones,
   shiftPitchByStep,
   isPitchInRange,
+  parseNoteName,
+  parsePitchRange,
 } from './pitchUtils';
 import type { Pitch } from 'types';
 
@@ -197,6 +199,64 @@ describe('pitchUtils', () => {
       };
       expect(isPitchInRange({ step: 'C', octave: 4, alter: 0 }, customRange)).toBe(true);
       expect(isPitchInRange({ step: 'D', octave: 5, alter: 0 }, customRange)).toBe(false);
+    });
+  });
+
+  describe('parseNoteName', () => {
+    it('parses simple note names', () => {
+      expect(parseNoteName('C4')).toEqual({ step: 'C', octave: 4, alter: 0 });
+      expect(parseNoteName('A3')).toEqual({ step: 'A', octave: 3, alter: 0 });
+      expect(parseNoteName('G7')).toEqual({ step: 'G', octave: 7, alter: 0 });
+    });
+
+    it('parses sharps', () => {
+      expect(parseNoteName('F#5')).toEqual({ step: 'F', octave: 5, alter: 1 });
+      expect(parseNoteName('C##4')).toEqual({ step: 'C', octave: 4, alter: 2 });
+    });
+
+    it('parses flats', () => {
+      expect(parseNoteName('Bb3')).toEqual({ step: 'B', octave: 3, alter: -1 });
+      expect(parseNoteName('Ebb2')).toEqual({ step: 'E', octave: 2, alter: -2 });
+    });
+
+    it('parses edge octaves', () => {
+      expect(parseNoteName('A0')).toEqual({ step: 'A', octave: 0, alter: 0 });
+      expect(parseNoteName('C8')).toEqual({ step: 'C', octave: 8, alter: 0 });
+    });
+
+    it('returns null for invalid input', () => {
+      expect(parseNoteName('')).toBeNull();
+      expect(parseNoteName('X4')).toBeNull();
+      expect(parseNoteName('C')).toBeNull();
+      expect(parseNoteName('4C')).toBeNull();
+      expect(parseNoteName('hello')).toBeNull();
+    });
+  });
+
+  describe('parsePitchRange', () => {
+    it('parses a valid range to MIDI numbers', () => {
+      const range = parsePitchRange({ low: 'C4', high: 'C7' });
+      expect(range).toEqual({ low: 60, high: 96 });
+    });
+
+    it('parses bass clef range', () => {
+      const range = parsePitchRange({ low: 'C1', high: 'C4' });
+      expect(range).toEqual({ low: 24, high: 60 });
+    });
+
+    it('handles accidentals in range', () => {
+      const range = parsePitchRange({ low: 'Bb3', high: 'F#6' });
+      expect(range).not.toBeNull();
+      expect(range!.low).toBe(pitchToMidi({ step: 'B', octave: 3, alter: -1 }));
+      expect(range!.high).toBe(pitchToMidi({ step: 'F', octave: 6, alter: 1 }));
+    });
+
+    it('returns null for invalid low note', () => {
+      expect(parsePitchRange({ low: 'invalid', high: 'C4' })).toBeNull();
+    });
+
+    it('returns null for invalid high note', () => {
+      expect(parsePitchRange({ low: 'C4', high: 'invalid' })).toBeNull();
     });
   });
 });

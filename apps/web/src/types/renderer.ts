@@ -57,6 +57,8 @@ export interface StaveInfo {
   trackIndex: number;
   /** Stave index within track (for multi-stave instruments) */
   staveIndex: number;
+  /** Optional pitch range (MIDI) for clamping click input */
+  pitchRange?: { low: number; high: number };
 }
 
 // ============================================================================

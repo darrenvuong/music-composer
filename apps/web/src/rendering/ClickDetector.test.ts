@@ -454,6 +454,103 @@ describe('getPitchFromClick', () => {
       expect(bassResult).toEqual({ step: 'D', octave: 3, alter: 0 });
     });
   });
+
+  describe('pitch range clamping', () => {
+    it('returns pitch when within stave pitchRange', () => {
+      // Treble stave with range C4-C7 (MIDI 60-96)
+      const stave = createStaveInfo({
+        topLineY: 100,
+        clef: 'treble',
+        pitchRange: { low: 60, high: 96 },
+      });
+      // Middle line B4 (MIDI 71) is within range
+      const result = getPitchFromClick(120, [stave]);
+      expect(result).toEqual({ step: 'B', octave: 4, alter: 0 });
+    });
+
+    it('returns null when pitch is below stave pitchRange', () => {
+      // Treble stave with range C4-C7 (MIDI 60-96)
+      const stave = createStaveInfo({
+        topLineY: 100,
+        clef: 'treble',
+        pitchRange: { low: 60, high: 96 },
+      });
+      // Click far below staff to get a pitch below C4
+      // Position 5.5 = B3 (MIDI 59), which is below C4 (MIDI 60)
+      const clickY = 100 + 10 * 5.5; // 155
+      const result = getPitchFromClick(clickY, [stave]);
+      expect(result).toBeNull();
+    });
+
+    it('returns null when pitch is above stave pitchRange', () => {
+      // Bass stave with range C1-C4 (MIDI 24-60)
+      const stave = createStaveInfo({
+        topLineY: 100,
+        clef: 'bass',
+        pitchRange: { low: 24, high: 60 },
+      });
+      // Click far above staff to get a pitch above C4
+      // Position -1.5 in bass clef = C4 is at position -5, so -5.5 = D4
+      // Actually bass top line (pos 0) = A3, pos -1 = B3, pos -1.5 = C4
+      // pos -2 = D4 (MIDI 62), above C4 (MIDI 60)
+      const clickY = 100 + 10 * -2; // 80
+      const result = getPitchFromClick(clickY, [stave]);
+      expect(result).toBeNull();
+    });
+
+    it('returns pitch at range boundaries', () => {
+      // Treble stave with range C4-C7 (MIDI 60-96)
+      const stave = createStaveInfo({
+        topLineY: 100,
+        clef: 'treble',
+        pitchRange: { low: 60, high: 96 },
+      });
+      // C4 is at line position 5 in treble clef (MIDI 60, the low boundary)
+      const clickY = 100 + 10 * 5; // 150
+      const result = getPitchFromClick(clickY, [stave]);
+      expect(result).toEqual({ step: 'C', octave: 4, alter: 0 });
+    });
+
+    it('does not clamp when pitchRange is undefined', () => {
+      // Stave without pitchRange (single-staff instrument like violin)
+      const stave = createStaveInfo({
+        topLineY: 100,
+        clef: 'treble',
+        // No pitchRange
+      });
+      // Click on ledger line below staff — should still return pitch
+      const clickY = 100 + 10 * 6; // 160, which is A3
+      const result = getPitchFromClick(clickY, [stave]);
+      expect(result).toEqual({ step: 'A', octave: 3, alter: 0 });
+    });
+
+    it('clamps each stave independently in grand staff', () => {
+      const trebleStave = createStaveInfo({
+        topLineY: 100,
+        clef: 'treble',
+        trackId: 'piano',
+        staveIndex: 0,
+        pitchRange: { low: 60, high: 96 }, // C4-C7
+      });
+      const bassStave = createStaveInfo({
+        topLineY: 250,
+        clef: 'bass',
+        trackId: 'piano',
+        staveIndex: 1,
+        pitchRange: { low: 24, high: 60 }, // C1-C4
+      });
+      const staves = [trebleStave, bassStave];
+
+      // Treble middle line B4 — within range
+      expect(getPitchFromClick(120, staves)).toEqual({ step: 'B', octave: 4, alter: 0 });
+
+      // Bass middle line D3 — within range
+      expect(getPitchFromClick(270, staves)).toEqual({ step: 'D', octave: 3, alter: 0 });
+
+      // Treble below range: B3 at position 5.5 = 100 + 55 = 155
+      expect(getPitchFromClick(155, staves)).toBeNull();
+    });
+  });
 });
 
 describe('DefaultClickDetector', () => {

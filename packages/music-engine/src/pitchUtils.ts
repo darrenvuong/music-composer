@@ -395,3 +395,40 @@ export function pitchToString(pitch: Pitch): string {
   else if (pitch.alter === -2) note += 'bb';
   return `${note}${pitch.octave}`;
 }
+
+/**
+ * Parse a note name string (e.g., "C4", "F#5", "Bb3") into a Pitch object.
+ */
+export function parseNoteName(name: string): Pitch | null {
+  const match = name.match(/^([A-G])(#{1,2}|b{1,2})?(\d+)$/);
+  if (!match) return null;
+
+  const step = match[1] as Pitch['step'];
+  const accidental = match[2] ?? '';
+  const octave = parseInt(match[3], 10);
+
+  let alter: Pitch['alter'] = 0;
+  if (accidental === '#') alter = 1;
+  else if (accidental === '##') alter = 2;
+  else if (accidental === 'b') alter = -1;
+  else if (accidental === 'bb') alter = -2;
+
+  return { step, octave, alter };
+}
+
+/** Pitch range as MIDI note numbers for fast comparison. */
+export interface MidiPitchRange {
+  low: number;
+  high: number;
+}
+
+/**
+ * Parse a string-based pitch range into MIDI numbers.
+ * Returns null if either note name is invalid.
+ */
+export function parsePitchRange(range: { low: string; high: string }): MidiPitchRange | null {
+  const low = parseNoteName(range.low);
+  const high = parseNoteName(range.high);
+  if (!low || !high) return null;
+  return { low: pitchToMidi(low), high: pitchToMidi(high) };
+}

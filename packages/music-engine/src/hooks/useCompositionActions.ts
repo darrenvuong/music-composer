@@ -240,9 +240,10 @@ export function useCompositionActions() {
   const addMeasure = useCompositionStore((state) => state.addMeasure);
 
   // Get editing context from editor store
+  // Note: We read trackId via hook for dependency tracking, but stave/voice
+  // are read directly from the store inside appendElement to avoid stale
+  // closures when the stave changes and a note is added in the same click.
   const selectedTrackId = useEditorStore((state) => state.selectedTrackId);
-  const selectedStaveIndex = useEditorStore((state) => state.selectedStaveIndex);
-  const selectedVoiceIndex = useEditorStore((state) => state.selectedVoiceIndex);
 
   /**
    * Add a note, rest, or chord to the end of the composition.
@@ -258,6 +259,11 @@ export function useCompositionActions() {
       if (!composition) return;
 
       const { isRest = false, chordType = 'none' } = options;
+
+      // Read stave/voice indices directly from the store to get the latest
+      // values, avoiding stale closures when stave selection and note addition
+      // happen in the same click event.
+      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
 
       // Get editing target based on selected track
       const target = getEditingTarget(
@@ -308,7 +314,7 @@ export function useCompositionActions() {
 
       addElement(track.id, partId, voiceId, measure.id, element);
     },
-    [composition, addElement, addMeasure, selectedTrackId, selectedStaveIndex, selectedVoiceIndex]
+    [composition, addElement, addMeasure, selectedTrackId]
   );
 
   /**
@@ -609,6 +615,8 @@ export function useCompositionActions() {
     (elementId: string, updater: (element: MeasureElement) => MeasureElement) => {
       if (!composition) return;
 
+      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
+
       // Get editing target based on selected track
       const target = getEditingTarget(
         composition,
@@ -669,7 +677,7 @@ export function useCompositionActions() {
         }
       }
     },
-    [composition, updateElement, selectedTrackId, selectedStaveIndex, selectedVoiceIndex]
+    [composition, updateElement, selectedTrackId]
   );
 
   return {

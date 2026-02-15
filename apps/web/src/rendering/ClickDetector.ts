@@ -6,7 +6,7 @@
  */
 import type { Pitch, NoteElement } from 'types';
 import type { ClickDetector, ClickTarget, StaveInfo } from '../types/renderer';
-import { linePositionToPitch } from 'music-engine';
+import { linePositionToPitch, pitchToMidi } from 'music-engine';
 import { LAYOUT } from './vexflowHelpers';
 
 /**
@@ -89,7 +89,17 @@ export function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | 
   const linePosition = (clickY - stave.topLineY) / stave.lineSpacing;
 
   // Use the stave's clef for pitch conversion
-  return linePositionToPitch(linePosition, stave.clef);
+  const pitch = linePositionToPitch(linePosition, stave.clef);
+
+  // Clamp to stave's pitch range if defined
+  if (stave.pitchRange) {
+    const midi = pitchToMidi(pitch);
+    if (midi < stave.pitchRange.low || midi > stave.pitchRange.high) {
+      return null;
+    }
+  }
+
+  return pitch;
 }
 
 /**

@@ -6,7 +6,8 @@
  */
 import type { Composition, MeasureElement, Track, ClefType } from 'types';
 import type { LayoutEngine, LayoutConfig, ScoreLayout, RowLayout } from '../types/renderer';
-import { getInstrument } from 'music-engine';
+import { getInstrument, parsePitchRange } from 'music-engine';
+import type { MidiPitchRange } from 'music-engine';
 import { LAYOUT, calculateMeasureWidth as calculateWidth } from './vexflowHelpers';
 
 /**
@@ -29,6 +30,8 @@ export const DEFAULT_LAYOUT_CONFIG: LayoutConfig = {
 export interface TrackStaveInfo {
   name: string;
   clefs: ClefType[];
+  /** Per-stave MIDI pitch ranges (same index as clefs). Undefined entries = no clamping. */
+  pitchRanges: (MidiPitchRange | undefined)[];
 }
 
 /**
@@ -49,20 +52,36 @@ export function getTrackStaveInfo(tracks: Track[]): TrackStaveInfo[] {
       clefs = ['treble'];
     }
 
+    // Build per-stave pitch ranges from instrument definition
+    const pitchRanges: (MidiPitchRange | undefined)[] = clefs.map((_, i) => {
+      const rangeStr = instrument?.staveRanges?.[i];
+      return rangeStr ? parsePitchRange(rangeStr) ?? undefined : undefined;
+    });
+
     return {
       name: track.name,
       clefs,
+      pitchRanges,
     };
   });
 }
 
 /**
  * Get measures from a track, supporting both legacy parts and new staves structure.
+ * For multi-stave tracks, returns the stave with the most measures so the layout
+ * accounts for notes on any stave (e.g., bass clef may have more measures than treble).
  */
 export function getTrackMeasures(track: Track): { elements: MeasureElement[] }[] {
   // Try new staves structure first
   if (track.staves && track.staves.length > 0) {
-    return track.staves[0]?.voices?.[0]?.measures ?? [];
+    let longest: { elements: MeasureElement[] }[] = [];
+    for (const stave of track.staves) {
+      const measures = stave.voices?.[0]?.measures ?? [];
+      if (measures.length > longest.length) {
+        longest = measures;
+      }
+    }
+    return longest;
   }
   // Fall back to legacy parts structure
   if (track.parts && track.parts.length > 0) {

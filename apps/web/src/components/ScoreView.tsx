@@ -32,6 +32,7 @@ interface StaveInfo {
   trackId: string;     // Which track this stave belongs to
   trackIndex: number;  // Index of the track
   staveIndex: number;  // Which stave within the track (for multi-stave instruments)
+  pitchRange?: { low: number; high: number }; // MIDI range for click clamping
 }
 
 interface ScoreViewProps {
@@ -148,7 +149,8 @@ export function ScoreView({
             collectedNotes,
             trackStaveInfo.length > 1,
             composition.tempo,
-            composition.tempoEvents
+            composition.tempoEvents,
+            trackInfo.pitchRanges[staveIndex]
           );
 
           // Group staves by measure index for connector drawing
@@ -282,8 +284,8 @@ export function ScoreView({
     const clickedStave = findStaveAtPosition(clickY, stavesRef.current);
 
     if (clickedStave) {
-      // Notify track selection if different from current
-      if (onTrackSelect && clickedStave.trackId !== selectedTrackId) {
+      // Notify track/stave selection (always update so stave index tracks correctly)
+      if (onTrackSelect) {
         onTrackSelect(clickedStave.trackId, clickedStave.staveIndex);
       }
 
@@ -361,7 +363,8 @@ function renderTrackRow(
   collectedNotes: CollectedNote[],
   hasMultipleTracks: boolean,
   tempo?: number,
-  tempoEvents?: TempoEvent[]
+  tempoEvents?: TempoEvent[],
+  pitchRange?: { low: number; high: number }
 ): Stave[] {
   let x = LAYOUT.MARGIN;
   const beatsPerMeasure = timeSignature.numerator;
@@ -450,7 +453,7 @@ function renderTrackRow(
     const topLineY = stave.getYForLine(0);
     const bottomLineY = stave.getYForLine(4);
     const lineSpacing = (bottomLineY - topLineY) / 4;
-    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackId, trackIndex, staveIndex });
+    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackId, trackIndex, staveIndex, pitchRange });
 
     // Draw track name at start of first system
     if (showTrackName && isFirstInRow) {

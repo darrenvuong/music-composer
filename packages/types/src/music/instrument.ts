@@ -44,6 +44,13 @@ export interface InstrumentDefinition {
   soundfontLibrary?: 'vcsl' | 'gm';
   /** Optional icon identifier for UI display */
   iconName?: string;
+  /**
+   * Per-stave pitch ranges for click input clamping.
+   * Array index corresponds to stave index (0 = first stave, 1 = second, etc.).
+   * If omitted, the full written range is used for all staves.
+   * Uses note name strings like "C4", "G3".
+   */
+  staveRanges?: { low: string; high: string }[];
 }
 
 /**

@@ -20,6 +20,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     writtenRange: { low: 'A0', high: 'C8' },
     soundingRange: { low: 'A0', high: 'C8' },
     soundfontId: 'piano',
+    staveRanges: [
+      { low: 'C4', high: 'C7' },  // Treble: middle C up
+      { low: 'C1', high: 'C4' },  // Bass: up to middle C
+    ],
   },
   harpsichord: {
     id: 'harpsichord',
@@ -32,6 +36,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'F1', high: 'F6' },
     soundfontId: 'harpsichord',
     soundfontLibrary: 'vcsl',
+    staveRanges: [
+      { low: 'C4', high: 'F6' },
+      { low: 'F1', high: 'C4' },
+    ],
   },
   'pipe-organ': {
     id: 'pipe-organ',
@@ -44,6 +52,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'C2', high: 'C7' },
     soundfontId: 'pipe-organ',
     soundfontLibrary: 'vcsl',
+    staveRanges: [
+      { low: 'C4', high: 'C7' },
+      { low: 'C2', high: 'C4' },
+    ],
   },
 
   // Strings - Use GM (VCSL doesn't have orchestral strings)
@@ -316,6 +328,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'A2', high: 'C7' },
     soundfontId: 'marimba',
     soundfontLibrary: 'vcsl',
+    staveRanges: [
+      { low: 'C4', high: 'C7' },
+      { low: 'A2', high: 'C4' },
+    ],
   },
   'tubular-bells': {
     id: 'tubular-bells',
@@ -340,6 +356,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'C5', high: 'C9' },
     soundfontId: 'celesta',
     soundfontLibrary: 'gm',
+    staveRanges: [
+      { low: 'C5', high: 'C8' },
+      { low: 'C4', high: 'C5' },
+    ],
   },
 
   // Plucked - Use VCSL for harp, GM for guitars/bass
@@ -354,6 +374,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'C1', high: 'G7' },
     soundfontId: 'harp',
     soundfontLibrary: 'vcsl',
+    staveRanges: [
+      { low: 'C4', high: 'G7' },
+      { low: 'C1', high: 'C4' },
+    ],
   },
   'acoustic-guitar-nylon': {
     id: 'acoustic-guitar-nylon',
@@ -458,6 +482,10 @@ export const INSTRUMENTS: Record<string, InstrumentDefinition> = {
     soundingRange: { low: 'A2', high: 'C7' },
     soundfontId: 'marimba',
     soundfontLibrary: 'gm',
+    staveRanges: [
+      { low: 'C4', high: 'C7' },
+      { low: 'A2', high: 'C4' },
+    ],
   },
 };
 

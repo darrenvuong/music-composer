@@ -79,6 +79,45 @@ describe('getTrackStaveInfo', () => {
     expect(result[0].name).toBe('Piano');
     expect(result[1].name).toBe('Bass');
   });
+
+  it('includes pitch ranges for piano (instrument with staveRanges)', () => {
+    const track = createTrack({
+      instrumentId: 'piano',
+      staves: [
+        { id: 's1', clef: 'treble', voices: [] },
+        { id: 's2', clef: 'bass', voices: [] },
+      ],
+    });
+    const result = getTrackStaveInfo([track]);
+
+    expect(result[0].pitchRanges).toHaveLength(2);
+    // Treble: C4 (MIDI 60) to C7 (MIDI 96)
+    expect(result[0].pitchRanges[0]).toEqual({ low: 60, high: 96 });
+    // Bass: C1 (MIDI 24) to C4 (MIDI 60)
+    expect(result[0].pitchRanges[1]).toEqual({ low: 24, high: 60 });
+  });
+
+  it('returns undefined pitch ranges for single-staff instruments', () => {
+    const track = createTrack({
+      instrumentId: 'violin',
+      staves: [{ id: 's1', clef: 'treble', voices: [] }],
+    });
+    const result = getTrackStaveInfo([track]);
+
+    expect(result[0].pitchRanges).toHaveLength(1);
+    expect(result[0].pitchRanges[0]).toBeUndefined();
+  });
+
+  it('returns undefined pitch ranges for unknown instruments', () => {
+    const track = createTrack({
+      instrumentId: undefined,
+      staves: [{ id: 's1', clef: 'treble', voices: [] }],
+    });
+    const result = getTrackStaveInfo([track]);
+
+    expect(result[0].pitchRanges).toHaveLength(1);
+    expect(result[0].pitchRanges[0]).toBeUndefined();
+  });
 });
 
 describe('getTrackMeasures', () => {
@@ -114,6 +153,82 @@ describe('getTrackMeasures', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0].elements).toHaveLength(4);
+  });
+
+  it('returns stave with most measures in multi-stave track', () => {
+    const track = createTrack({
+      staves: [
+        {
+          id: 's-treble',
+          clef: 'treble',
+          voices: [{
+            id: 'v1',
+            measures: [createMeasure(2, 0)],
+          }],
+        },
+        {
+          id: 's-bass',
+          clef: 'bass',
+          voices: [{
+            id: 'v2',
+            measures: [createMeasure(2, 0), createMeasure(3, 1), createMeasure(1, 2)],
+          }],
+        },
+      ],
+    });
+    const result = getTrackMeasures(track);
+
+    // Bass has 3 measures, treble has 1 — should return 3
+    expect(result).toHaveLength(3);
+  });
+
+  it('returns treble measures when treble has more than bass', () => {
+    const track = createTrack({
+      staves: [
+        {
+          id: 's-treble',
+          clef: 'treble',
+          voices: [{
+            id: 'v1',
+            measures: [createMeasure(2, 0), createMeasure(2, 1)],
+          }],
+        },
+        {
+          id: 's-bass',
+          clef: 'bass',
+          voices: [{
+            id: 'v2',
+            measures: [createMeasure(2, 0)],
+          }],
+        },
+      ],
+    });
+    const result = getTrackMeasures(track);
+
+    expect(result).toHaveLength(2);
+  });
+
+  it('handles stave with empty voices', () => {
+    const track = createTrack({
+      staves: [
+        {
+          id: 's-treble',
+          clef: 'treble',
+          voices: [{
+            id: 'v1',
+            measures: [createMeasure(2, 0)],
+          }],
+        },
+        {
+          id: 's-bass',
+          clef: 'bass',
+          voices: [],
+        },
+      ],
+    });
+    const result = getTrackMeasures(track);
+
+    expect(result).toHaveLength(1);
   });
 });
 
@@ -175,14 +290,14 @@ describe('groupMeasuresIntoRows', () => {
 
 describe('calculateSystemHeight', () => {
   it('calculates height for single track with one stave', () => {
-    const trackInfo = [{ name: 'Track', clefs: ['treble' as const] }];
+    const trackInfo = [{ name: 'Track', clefs: ['treble' as const], pitchRanges: [undefined] }];
     const result = calculateSystemHeight(trackInfo);
 
     expect(result).toBe(DEFAULT_LAYOUT_CONFIG.staveHeight);
   });
 
   it('adds grand staff spacing for multi-stave track', () => {
-    const trackInfo = [{ name: 'Piano', clefs: ['treble' as const, 'bass' as const] }];
+    const trackInfo = [{ name: 'Piano', clefs: ['treble' as const, 'bass' as const], pitchRanges: [undefined, undefined] }];
     const result = calculateSystemHeight(trackInfo);
 
     expect(result).toBe(
@@ -192,8 +307,8 @@ describe('calculateSystemHeight', () => {
 
   it('adds track gap between multiple tracks', () => {
     const trackInfo = [
-      { name: 'Track 1', clefs: ['treble' as const] },
-      { name: 'Track 2', clefs: ['treble' as const] },
+      { name: 'Track 1', clefs: ['treble' as const], pitchRanges: [undefined] },
+      { name: 'Track 2', clefs: ['treble' as const], pitchRanges: [undefined] },
     ];
     const result = calculateSystemHeight(trackInfo);
 
