@@ -76,30 +76,24 @@ Systematic refactoring to eliminate cross-package duplication, decompose oversiz
 
 ---
 
-### Phase R3: CSS Design Tokens & Shared Classes
-**Goal:** Replace 32 hardcoded colors, deduplicate 20+ component patterns
-**Risk:** Low — visual-only changes, easy to verify
-**Depends on:** None (independent of R0-R2)
+### Phase R3: CSS Design Tokens ← COMPLETE (42444ba)
+**Goal:** Replace hardcoded colors with design tokens
+**Depends on:** None
 
-**Tasks:**
-- [ ] Create `apps/web/src/styles/variables.css` with design tokens:
-  - Colors: `--color-primary` (#673ab7), `--color-success` (#4caf50), `--color-warning` (#ff9800), `--color-danger` (#f44336), neutrals
-  - Spacing: `--space-xs` (4px), `--space-sm` (8px), `--space-md` (12px), `--space-lg` (16px)
-  - Radius: `--radius-sm` (4px), `--radius-md` (6px), `--radius-lg` (8px), `--radius-circle` (50%)
-  - Z-index: `--z-base` (100), `--z-panel` (1000), `--z-modal` (2000)
-  - Transitions: `--transition-fast` (all 0.15s ease)
-  - Shadows: `--shadow-sm`, `--shadow-md`, `--shadow-lg`
-- [ ] Import variables.css in app entry point
-- [ ] Replace hardcoded hex colors across 20 CSS files (32 instances of #673ab7 alone)
-- [ ] Extract shared `.modal-overlay` class (replaces 3 duplicate overlay patterns)
-- [ ] Extract shared `.preview-btn` class (replaces 3 duplicate 36px circle button patterns)
-- [ ] Extract shared `.filter-pill` class (replaces 4 duplicate pill button patterns)
+**Completed:**
+- [x] Add design tokens to :root in index.css (colors, radius, z-index, shadows, overlay, transition)
+- [x] Replace 43 hardcoded color instances across 10 CSS files with var() references
+- [x] Replace overlay backgrounds with var(--overlay-bg), z-indices with var(--z-modal/--z-panel)
 
-**Impact:** Themeable, ~20-30% CSS reduction through deduplication
+**Deferred (diminishing returns):**
+- Shared .modal-overlay, .preview-btn, .filter-pill classes (would require JSX class changes too)
+- Spacing tokens (not enough repetition to justify)
+
+**Impact:** App is themeable via single :root block. Zero hardcoded primary/danger/warning/success colors.
 
 ---
 
-### Phase R4: Split Oversized Hooks
+### Phase R4: Split Oversized Hooks ← PARTIAL (cleanup done)
 **Goal:** Break 3 largest hooks into focused, testable modules
 **Risk:** Medium — touches core logic but no behavior changes
 **Depends on:** R0 (useOperationLock and usePreviewPlayback already extracted)
@@ -124,8 +118,8 @@ Systematic refactoring to eliminate cross-package duplication, decompose oversiz
 - [ ] Extract `usePitchRecorder()` — recording state management, pitch tracking, timing
 
 **R4c: Clean up useAudio (345 lines)**
-- [ ] Replace manual `isOperatingRef` with `useOperationLock` (hook exists from R0)
-- [ ] Remove debug `console.log` statements (lines 181, 194, 219-225)
+- [x] Remove debug `console.log` statements (3 instances removed)
+- [ ] Replace manual `isOperatingRef` with `useOperationLock` (complex multi-path usage, deferred)
 - [ ] Memoize `trackVolumes` Map construction
 - [ ] Extract grace note scheduling to utility function
 

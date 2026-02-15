@@ -177,9 +177,6 @@ export function useAudio(): UseAudioReturn {
         return activeTrackIds.has(note.trackId);
       });
 
-      // Debug: Log track volumes
-      console.log('[useAudio] Track volumes:', Object.fromEntries(trackVolumes));
-
       // Apply track volume to each note's velocity
       const adjustedNotes = filteredNotes.map(note => {
         const trackVolume = note.trackId ? (trackVolumes.get(note.trackId) ?? 1) : 1;
@@ -191,7 +188,6 @@ export function useAudio(): UseAudioReturn {
       });
 
       if (adjustedNotes.length === 0) {
-        console.log('[useAudio] No notes to play after filtering');
         isOperatingRef.current = false;
         return;
       }
@@ -214,15 +210,6 @@ export function useAudio(): UseAudioReturn {
       for (const track of activeTracks) {
         trackInstruments[track.id] = track.instrumentId ?? 'piano';
       }
-
-      // Debug: Log multi-track playback info
-      console.log('[useAudio] Multi-track playback:', {
-        activeTracks: activeTracks.map(t => ({ id: t.id.slice(-8), name: t.name, instrumentId: t.instrumentId })),
-        trackInstruments,
-        notesWithTrackIds: adjustedNotes.filter(n => n.trackId).length,
-        notesWithoutTrackIds: adjustedNotes.filter(n => !n.trackId).length,
-        uniqueTrackIds: [...new Set(adjustedNotes.map(n => n.trackId).filter(Boolean))],
-      });
 
       setIsPlaying(true);
       setIsPaused(false);
