@@ -237,6 +237,7 @@ export function useCompositionActions() {
   const composition = useCompositionStore((state) => state.composition);
   const addElement = useCompositionStore((state) => state.addElement);
   const updateElement = useCompositionStore((state) => state.updateElement);
+  const removeElement = useCompositionStore((state) => state.removeElement);
   const addMeasure = useCompositionStore((state) => state.addMeasure);
 
   // Get editing context from editor store
@@ -680,6 +681,71 @@ export function useCompositionActions() {
     [composition, updateElement, selectedTrackId]
   );
 
+  /**
+   * Delete an element by its ID.
+   * Searches through all measures in the selected track to find and remove the element.
+   */
+  const deleteElementById = useCallback(
+    (elementId: string) => {
+      if (!composition) return;
+
+      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
+
+      const target = getEditingTarget(
+        composition,
+        selectedTrackId,
+        selectedStaveIndex,
+        selectedVoiceIndex
+      );
+      if (!target) return;
+
+      const { track, partId, voiceId } = target;
+
+      let voice;
+      const stave = track.staves?.find((s) => s.id === partId);
+      if (stave) {
+        voice = stave.voices.find((v) => v.id === voiceId);
+      } else {
+        const part = track.parts.find((p) => p.id === partId);
+        voice = part?.voices.find((v) => v.id === voiceId);
+      }
+      if (!voice) return;
+
+      for (const measure of voice.measures) {
+        const found = measure.elements.some((el) => el.id === elementId);
+        if (found) {
+          removeElement(track.id, partId, voiceId, measure.id, elementId);
+          return;
+        }
+        // Also check inside tuplets
+        for (const el of measure.elements) {
+          if (el.type === 'tuplet') {
+            const tuplet = el as Tuplet;
+            if (tuplet.elements.some((te) => te.id === elementId)) {
+              // Remove the note from the tuplet by updating it
+              updateElement(
+                track.id,
+                partId,
+                voiceId,
+                measure.id,
+                el.id,
+                (tupletEl): MeasureElement => {
+                  const t = tupletEl as Tuplet;
+                  return {
+                    ...t,
+                    elements: t.elements.filter((te) => te.id !== elementId),
+                  } as Tuplet;
+                }
+              );
+              return;
+            }
+          }
+        }
+      }
+    },
+    [composition, removeElement, updateElement, selectedTrackId]
+  );
+
   return {
     composition,
     appendElement,
@@ -688,5 +754,6 @@ export function useCompositionActions() {
     getVolumeEvents,
     getHairpinEvents,
     updateElementById,
+    deleteElementById,
   };
 }

@@ -127,7 +127,7 @@ export function NotationEditor() {
 
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
-  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById } = useCompositionActions();
+  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById, deleteElementById } = useCompositionActions();
   const { copyElements, copyDrumPattern, paste } = useClipboard();
 
   // Undo/redo state
@@ -505,6 +505,13 @@ export function NotationEditor() {
     }
   }, [paste, viewMode, selectedTrackId, appendElement]);
 
+  // Handle delete selected note
+  const handleDeleteSelected = useCallback(() => {
+    if (!selectedElementId) return;
+    deleteElementById(selectedElementId);
+    setSelectedElementId(null);
+  }, [selectedElementId, deleteElementById, setSelectedElementId]);
+
   // Keyboard shortcuts for undo/redo and pitch editing
   useEffect(() => {
     // Create new AbortController for this effect
@@ -548,6 +555,11 @@ export function NotationEditor() {
         e.preventDefault();
         handlePitchShift(-1);
       }
+      // Delete/Backspace to remove selected note
+      else if ((e.key === 'Backspace' || e.key === 'Delete') && selectedElementId) {
+        e.preventDefault();
+        handleDeleteSelected();
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown, {
@@ -557,7 +569,7 @@ export function NotationEditor() {
     return () => {
       keyboardAbortRef.current?.abort();
     };
-  }, [selectedElementId, handlePitchShift, handleCopy, handlePaste]);
+  }, [selectedElementId, handlePitchShift, handleCopy, handlePaste, handleDeleteSelected]);
 
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {
@@ -1305,6 +1317,7 @@ export function NotationEditor() {
         onInstrumentChange={changeInstrument}
         isInstrumentLoading={isInstrumentLoading}
         isPlaying={isPlaying}
+        onDelete={handleDeleteSelected}
       />
 
       {/* Debug Panel */}
