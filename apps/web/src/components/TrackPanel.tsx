@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import {
   useCompositionStore,
   useEditorStore,
@@ -8,6 +8,7 @@ import {
   initAudio,
   loadInstrument,
 } from 'audio-bridge';
+import { useOperationLock } from '../hooks/useOperationLock';
 import { InstrumentBrowser } from './InstrumentBrowser';
 import { TrackViewToggle } from './TrackViewToggle';
 import './TrackPanel.css';
@@ -20,9 +21,7 @@ interface TrackPanelProps {
 export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
   const [showInstrumentBrowser, setShowInstrumentBrowser] = useState(false);
   const [loadingInstruments, setLoadingInstruments] = useState<Set<string>>(new Set());
-
-  // Ref-based lock to prevent concurrent track additions
-  const isAddingTrackRef = useRef(false);
+  const { withLock } = useOperationLock();
 
   // Composition state
   const composition = useCompositionStore(state => state.composition);
@@ -37,36 +36,33 @@ export function TrackPanel({ isOpen, onClose }: TrackPanelProps) {
   const setSelectedTrack = useEditorStore(state => state.setSelectedTrack);
 
   const handleAddTrack = useCallback(async (instrumentId: string) => {
-    // Prevent concurrent track additions using ref-based lock
-    if (isAddingTrackRef.current) return;
-    isAddingTrackRef.current = true;
+    await withLock(async () => {
+      // Mark instrument as loading (for UI)
+      setLoadingInstruments(prev => new Set(prev).add(instrumentId));
 
-    // Mark instrument as loading (for UI)
-    setLoadingInstruments(prev => new Set(prev).add(instrumentId));
+      try {
+        // Ensure audio is initialized (sets up AudioContext for instrumentLoader)
+        await initAudio();
+        // Preload the instrument soundfont before adding track
+        await loadInstrument(instrumentId);
+      } catch (error) {
+        console.error('Failed to load instrument:', error);
+        // Continue anyway - will fallback to piano during playback
+      } finally {
+        // Always remove from loading set
+        setLoadingInstruments(prev => {
+          const next = new Set(prev);
+          next.delete(instrumentId);
+          return next;
+        });
+      }
 
-    try {
-      // Ensure audio is initialized (sets up AudioContext for instrumentLoader)
-      await initAudio();
-      // Preload the instrument soundfont before adding track
-      await loadInstrument(instrumentId);
-    } catch (error) {
-      console.error('Failed to load instrument:', error);
-      // Continue anyway - will fallback to piano during playback
-    } finally {
-      // Always remove from loading set
-      setLoadingInstruments(prev => {
-        const next = new Set(prev);
-        next.delete(instrumentId);
-        return next;
-      });
-      isAddingTrackRef.current = false;
-    }
-
-    // Add the track (outside try/catch so it happens even if load fails)
-    const trackId = addTrackWithInstrument(instrumentId);
-    setSelectedTrack(trackId);
-    setShowInstrumentBrowser(false);
-  }, [addTrackWithInstrument, setSelectedTrack]);
+      // Add the track (outside try/catch so it happens even if load fails)
+      const trackId = addTrackWithInstrument(instrumentId);
+      setSelectedTrack(trackId);
+      setShowInstrumentBrowser(false);
+    });
+  }, [withLock, addTrackWithInstrument, setSelectedTrack]);
 
   const handleRemoveTrack = useCallback((trackId: string) => {
     if (!composition || composition.tracks.length <= 1) {

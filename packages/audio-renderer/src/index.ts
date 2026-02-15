@@ -41,10 +41,5 @@ export {
   type ReverbOptions,
 } from './reverb';
 
-// Velocity curve utilities (canonical source: audio-bridge)
-export {
-  applyVelocityCurve,
-  getVelocityCurve,
-  setVelocityCurve,
-} from 'audio-bridge';
-export type { VelocityCurve } from 'audio-bridge';
+// Note: velocity curve utilities live in audio-bridge (their canonical home)
+// Import directly from 'audio-bridge' if needed.
