@@ -167,8 +167,8 @@ describe('drumPatternToScheduledNotes', () => {
 
     expect(notes).toHaveLength(2);
     // Notes are sorted by startTime
-    const kickNote = notes.find((n) => n.id.includes('kick'));
-    const snareNote = notes.find((n) => n.id.includes('snare'));
+    const kickNote = notes.find((n) => n.id!.includes('kick'));
+    const snareNote = notes.find((n) => n.id!.includes('snare'));
     expect(kickNote?.velocity).toBe(100);
     expect(snareNote?.velocity).toBe(80);
   });

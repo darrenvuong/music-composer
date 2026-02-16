@@ -267,13 +267,14 @@ export async function initAudio(): Promise<void> {
     // Configure soundEffectLoader to use the same AudioContext
     soundEffectLoader.setAudioContext(audioContext);
 
-    // Load default instrument (piano) in background — don't block init
-    // Track-specific instruments are loaded by useAudio via instrumentLoader
-    loadInstrumentByType(currentInstrumentType).then(instrument => {
-      currentInstrument = instrument;
-    }).catch(error => {
-      console.warn('[audio-bridge] Default instrument load failed (non-blocking):', error);
-    });
+    // Load default instrument (piano) — await so callers can rely on
+    // currentInstrument being set once initAudio() resolves.
+    try {
+      currentInstrument = await loadInstrumentByType(currentInstrumentType);
+    } catch (error) {
+      console.warn('[audio-bridge] Default instrument load failed:', error);
+      // Audio chain is still usable (e.g. for multi-track via instrumentLoader)
+    }
 
     isInitialized = true;
     isLoading = false;
@@ -396,7 +397,6 @@ export function playNote(
 
   if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
-    initAudio().then(() => playNote(pitch, duration, options));
     return;
   }
 
