@@ -448,7 +448,7 @@ export function stopAllNotes(): void {
 // Lookahead scheduling constants
 const LOOKAHEAD_TIME = 0.25;   // Schedule 250ms ahead (increased for dense MIDIs)
 const SCHEDULE_INTERVAL = 15;  // Check every 15ms (more frequent for better timing)
-const LATE_NOTE_TOLERANCE = 0.1; // Allow notes up to 100ms in the past (scheduler can fall behind)
+const LATE_NOTE_TOLERANCE = 1.0; // Allow notes up to 1s in the past (Web Audio plays them immediately)
 
 // Playback state
 let isPlaying = false;

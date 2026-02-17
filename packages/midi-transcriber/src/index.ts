@@ -22,3 +22,6 @@ export {
 
 // Composition converter
 export { toComposition, ticksToDuration, midiToPitch } from './toComposition';
+
+// GM instrument mapping
+export { gmProgramToInstrumentId } from './gmInstrumentMap';

@@ -118,6 +118,8 @@ export interface ParsedMIDI {
   trackCount: number;
   /** Track names from MIDI file (if available) */
   trackNames: string[];
+  /** Instrument info per track (GM program number, name, family, channel) */
+  trackInstruments: Array<{ programNumber: number; name: string; family: string; channel: number }>;
 }
 
 /**

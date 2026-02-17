@@ -3,7 +3,7 @@
  * Displays notes on a grid with piano keyboard on left and time extending right.
  * Supports click to place notes, drag to resize duration, and velocity editing.
  */
-import { useState, useCallback, useRef, useMemo } from 'react';
+import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import type { Measure } from 'types';
 import {
   compositionNotesToPianoRoll,
@@ -30,8 +30,14 @@ interface PianoRollProps {
   selectedNoteId?: string;
   /** Callback when note selection changes */
   onNoteSelect?: (noteId: string | null) => void;
-  /** Current playback beat position (for playhead) */
-  currentBeat?: number;
+  /** Whether playback is currently active */
+  isPlaying?: boolean;
+  /** Whether playback is paused */
+  isPaused?: boolean;
+  /** Get current playback position in seconds */
+  getPlaybackPosition?: () => number;
+  /** Tempo in BPM */
+  tempo?: number;
   /** Set of note IDs currently being played (for highlighting) */
   playingNoteIds?: Set<string>;
 }
@@ -62,7 +68,10 @@ export function PianoRoll({
   beatsPerMeasure,
   selectedNoteId,
   onNoteSelect,
-  currentBeat,
+  isPlaying,
+  isPaused,
+  getPlaybackPosition,
+  tempo,
   playingNoteIds,
 }: PianoRollProps) {
   // Convert composition notes to piano roll format
@@ -75,6 +84,28 @@ export function PianoRoll({
   const keyboardScrollRef = useRef<HTMLDivElement>(null);
   const gridScrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+
+  // Animate playhead via direct DOM manipulation — no React state updates
+  useEffect(() => {
+    if (!isPlaying || !getPlaybackPosition) return;
+
+    const beatsPerSecond = (tempo ?? 120) / 60;
+    let rafId: number;
+
+    const updatePlayhead = () => {
+      if (playheadRef.current) {
+        const positionInSeconds = getPlaybackPosition();
+        const beat = positionInSeconds * beatsPerSecond;
+        playheadRef.current.style.left = `${beat * BEAT_WIDTH}px`;
+        playheadRef.current.style.display = beat >= 0 ? '' : 'none';
+      }
+      rafId = requestAnimationFrame(updatePlayhead);
+    };
+
+    rafId = requestAnimationFrame(updatePlayhead);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, isPaused, getPlaybackPosition, tempo]);
 
   // Calculate total measures needed
   const totalMeasures = useMemo(
@@ -281,13 +312,12 @@ export function PianoRoll({
             />
           ))}
 
-          {/* Playhead - shows current playback position */}
-          {currentBeat !== undefined && currentBeat >= 0 && (
-            <div
-              className="piano-roll-playhead"
-              style={{ left: currentBeat * BEAT_WIDTH }}
-            />
-          )}
+          {/* Playhead - position updated via ref, no re-renders */}
+          <div
+            ref={playheadRef}
+            className="piano-roll-playhead"
+            style={{ display: 'none' }}
+          />
 
           {/* Notes */}
           {notes.map((note) => {

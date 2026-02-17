@@ -4,7 +4,7 @@
  * Extracts playback state from NotationEditor to reduce component complexity
  * and enable reuse in alternative editor views.
  */
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { setInstrument, getNotesPlayedCount } from 'audio-bridge';
 import type { InstrumentType } from 'audio-bridge';
 import { useOperationLock } from './useOperationLock';
@@ -81,24 +81,23 @@ export function usePlaybackState(): UsePlaybackStateReturn {
 }
 
 /**
- * Hook for polling notes played count during playback.
- * Automatically updates the count while isPlaying is true.
+ * Hook for updating notes played count when playback finishes.
+ * Only updates once when playback stops (not during playback) to avoid
+ * re-rendering the parent component on every poll tick.
  */
 export function usePlaybackCountPolling(
   isPlaying: boolean,
   isPaused: boolean,
   onCountUpdate: () => void
 ): void {
-  useEffect(() => {
-    if (!isPlaying) return;
+  const wasPlayingRef = useRef(false);
 
-    const interval = setInterval(onCountUpdate, 100);
-    return () => clearInterval(interval);
-  }, [isPlaying, onCountUpdate]);
-
-  // Update count when playback stops
   useEffect(() => {
-    if (!isPlaying && !isPaused) {
+    if (isPlaying) {
+      wasPlayingRef.current = true;
+    } else if (wasPlayingRef.current && !isPaused) {
+      // Playback just stopped — update the count once
+      wasPlayingRef.current = false;
       onCountUpdate();
     }
   }, [isPlaying, isPaused, onCountUpdate]);

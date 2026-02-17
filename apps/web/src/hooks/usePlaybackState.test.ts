@@ -2,7 +2,7 @@
  * Tests for usePlaybackState and usePlaybackCountPolling hooks.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { usePlaybackState, usePlaybackCountPolling } from './usePlaybackState';
 
@@ -227,106 +227,25 @@ describe('usePlaybackState', () => {
 });
 
 describe('usePlaybackCountPolling', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('polls onCountUpdate when isPlaying is true', () => {
+  it('does not call onCountUpdate during playback', () => {
     const onCountUpdate = vi.fn();
 
     renderHook(() => usePlaybackCountPolling(true, false, onCountUpdate));
 
-    // Fast-forward time
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalledTimes(1);
-
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalledTimes(2);
-
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalledTimes(3);
+    // Should not call during playback (no polling)
+    expect(onCountUpdate).not.toHaveBeenCalled();
   });
 
-  it('does not poll when isPlaying is false', () => {
+  it('does not call onCountUpdate when initially not playing', () => {
     const onCountUpdate = vi.fn();
 
     renderHook(() => usePlaybackCountPolling(false, false, onCountUpdate));
 
-    // Fast-forward time
-    vi.advanceTimersByTime(500);
-
-    // onCountUpdate should be called once for the "playback stopped" effect
-    // but not for polling
-    expect(onCountUpdate).toHaveBeenCalledTimes(1);
-  });
-
-  it('calls onCountUpdate when playback stops', () => {
-    const onCountUpdate = vi.fn();
-
-    const { rerender } = renderHook(
-      ({ isPlaying, isPaused }) => usePlaybackCountPolling(isPlaying, isPaused, onCountUpdate),
-      { initialProps: { isPlaying: true, isPaused: false } }
-    );
-
-    // Clear any calls from initial mount
-    onCountUpdate.mockClear();
-
-    // Stop playback (isPlaying false, isPaused false)
-    rerender({ isPlaying: false, isPaused: false });
-
-    // Should call onCountUpdate when playback stops
-    expect(onCountUpdate).toHaveBeenCalled();
-  });
-
-  it('does not call onCountUpdate when pausing (isPaused true)', () => {
-    const onCountUpdate = vi.fn();
-
-    const { rerender } = renderHook(
-      ({ isPlaying, isPaused }) => usePlaybackCountPolling(isPlaying, isPaused, onCountUpdate),
-      { initialProps: { isPlaying: true, isPaused: false } }
-    );
-
-    // Clear calls from polling
-    vi.advanceTimersByTime(100);
-    onCountUpdate.mockClear();
-
-    // Pause playback (isPlaying false, isPaused true)
-    rerender({ isPlaying: false, isPaused: true });
-
-    // Should NOT call onCountUpdate when pausing
+    // wasPlayingRef is false, so no update
     expect(onCountUpdate).not.toHaveBeenCalled();
   });
 
-  it('cleans up interval when isPlaying changes to false', () => {
-    const onCountUpdate = vi.fn();
-
-    const { rerender } = renderHook(
-      ({ isPlaying }) => usePlaybackCountPolling(isPlaying, false, onCountUpdate),
-      { initialProps: { isPlaying: true } }
-    );
-
-    // Verify polling is happening
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalledTimes(1);
-
-    // Stop playback - this triggers the "playback stopped" effect
-    rerender({ isPlaying: false });
-
-    // Record count after stop (includes the stop effect call)
-    const countAfterStop = onCountUpdate.mock.calls.length;
-
-    // Advance more time - no more polling should happen
-    vi.advanceTimersByTime(500);
-
-    // Count should not increase after stop (polling cleaned up)
-    expect(onCountUpdate).toHaveBeenCalledTimes(countAfterStop);
-  });
-
-  it('restarts polling when playback resumes', () => {
+  it('calls onCountUpdate once when playback stops', () => {
     const onCountUpdate = vi.fn();
 
     const { rerender } = renderHook(
@@ -334,43 +253,48 @@ describe('usePlaybackCountPolling', () => {
       { initialProps: { isPlaying: true, isPaused: false } }
     );
 
-    // Verify initial polling
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalled();
     onCountUpdate.mockClear();
+
+    // Stop playback
+    rerender({ isPlaying: false, isPaused: false });
+
+    expect(onCountUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call onCountUpdate when pausing', () => {
+    const onCountUpdate = vi.fn();
+
+    const { rerender } = renderHook(
+      ({ isPlaying, isPaused }) => usePlaybackCountPolling(isPlaying, isPaused, onCountUpdate),
+      { initialProps: { isPlaying: true, isPaused: false } }
+    );
+
+    onCountUpdate.mockClear();
+
+    // Pause (isPaused = true)
+    rerender({ isPlaying: false, isPaused: true });
+
+    expect(onCountUpdate).not.toHaveBeenCalled();
+  });
+
+  it('calls onCountUpdate when resuming then stopping', () => {
+    const onCountUpdate = vi.fn();
+
+    const { rerender } = renderHook(
+      ({ isPlaying, isPaused }) => usePlaybackCountPolling(isPlaying, isPaused, onCountUpdate),
+      { initialProps: { isPlaying: true, isPaused: false } }
+    );
 
     // Pause
     rerender({ isPlaying: false, isPaused: true });
-    vi.advanceTimersByTime(300);
     onCountUpdate.mockClear();
 
     // Resume
     rerender({ isPlaying: true, isPaused: false });
-    vi.advanceTimersByTime(100);
 
-    // Polling should resume
-    expect(onCountUpdate).toHaveBeenCalled();
-  });
+    // Stop
+    rerender({ isPlaying: false, isPaused: false });
 
-  it('polls at 100ms intervals', () => {
-    const onCountUpdate = vi.fn();
-
-    renderHook(() => usePlaybackCountPolling(true, false, onCountUpdate));
-
-    // At 50ms - no calls yet (haven't reached first 100ms interval)
-    vi.advanceTimersByTime(50);
-    expect(onCountUpdate).toHaveBeenCalledTimes(0);
-
-    // At 100ms - first call
-    vi.advanceTimersByTime(50);
     expect(onCountUpdate).toHaveBeenCalledTimes(1);
-
-    // At 200ms - second call
-    vi.advanceTimersByTime(100);
-    expect(onCountUpdate).toHaveBeenCalledTimes(2);
-
-    // At 1000ms - should have 10 calls
-    vi.advanceTimersByTime(800);
-    expect(onCountUpdate).toHaveBeenCalledTimes(10);
   });
 });

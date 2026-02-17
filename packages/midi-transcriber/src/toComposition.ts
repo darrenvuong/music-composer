@@ -27,6 +27,7 @@ import type {
   VolumeEvent,
 } from 'types';
 import { createTrack } from 'music-engine';
+import { gmProgramToInstrumentId } from './gmInstrumentMap';
 
 // Generate unique IDs
 let idCounter = 0;
@@ -537,7 +538,7 @@ function buildMeasuresFromNotes(
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
   const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
-  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount: _trackCount, trackNames } = parsed;
+  const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount: _trackCount, trackNames, trackInstruments } = parsed;
 
   // Convert MIDI tempo events to core TempoEvent format
   // Skip the first tempo (used as base tempo) and include all changes
@@ -598,49 +599,87 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
   const isSingleTrack = sortedTrackIndices.length === 1;
 
   if (isSingleTrack) {
-    // Single-track piano: split notes by pitch into treble and bass staves
-    const allTrackNotes = notesByTrack.get(sortedTrackIndices[0])!;
-    const trackName = trackNames[sortedTrackIndices[0]] || 'Piano';
+    const trackIdx = sortedTrackIndices[0];
+    const allTrackNotes = notesByTrack.get(trackIdx)!;
+    const trackName = trackNames[trackIdx] || 'Piano';
 
-    // Split notes by pitch: middle C (MIDI 60) is the dividing line
-    const MIDDLE_C = 60;
-    const trebleNotes = allTrackNotes.filter(n => n.midi >= MIDDLE_C);
-    const bassNotes = allTrackNotes.filter(n => n.midi < MIDDLE_C);
+    // Detect instrument from GM program
+    const { programNumber, channel } = trackInstruments?.[trackIdx] ?? { programNumber: 0, channel: 0 };
+    const instrumentId = gmProgramToInstrumentId(programNumber, channel);
 
-    // Build measures for each stave
-    const trebleMeasures = buildMeasuresFromNotes(
-      trebleNotes,
-      notes,
-      ppq,
-      timeSignature,
-      tieStarts,
-      tieEnds,
-      dynamicsMap,
-      tupletMap,
-      measureBoundaries
-    );
+    // Piano-like instruments (GM 0-7) get grand staff with treble/bass split
+    const useGrandStaff = programNumber <= 7 && channel !== 9;
 
-    const bassMeasures = buildMeasuresFromNotes(
-      bassNotes,
-      notes,
-      ppq,
-      timeSignature,
-      tieStarts,
-      tieEnds,
-      dynamicsMap,
-      tupletMap,
-      measureBoundaries
-    );
+    if (useGrandStaff) {
+      // Split notes by pitch: middle C (MIDI 60) is the dividing line
+      const MIDDLE_C = 60;
+      const trebleNotes = allTrackNotes.filter(n => n.midi >= MIDDLE_C);
+      const bassNotes = allTrackNotes.filter(n => n.midi < MIDDLE_C);
 
-    // Create piano track with grand staff
-    const track = createTrack('piano', trackName);
+      // Build measures for each stave
+      const trebleMeasures = buildMeasuresFromNotes(
+        trebleNotes,
+        notes,
+        ppq,
+        timeSignature,
+        tieStarts,
+        tieEnds,
+        dynamicsMap,
+        tupletMap,
+        measureBoundaries
+      );
 
-    if (track.staves && track.staves.length >= 2) {
-      track.staves[0].voices[0].measures = trebleMeasures; // Treble clef
-      track.staves[1].voices[0].measures = bassMeasures;   // Bass clef
+      const bassMeasures = buildMeasuresFromNotes(
+        bassNotes,
+        notes,
+        ppq,
+        timeSignature,
+        tieStarts,
+        tieEnds,
+        dynamicsMap,
+        tupletMap,
+        measureBoundaries
+      );
+
+      // Create piano track with grand staff
+      const track = createTrack(instrumentId, trackName);
+
+      if (track.staves && track.staves.length >= 2) {
+        track.staves[0].voices[0].measures = trebleMeasures; // Treble clef
+        track.staves[1].voices[0].measures = bassMeasures;   // Bass clef
+      }
+
+      tracks.push(track);
+    } else {
+      // Non-piano single-track: single stave
+      const measures = buildMeasuresFromNotes(
+        allTrackNotes,
+        notes,
+        ppq,
+        timeSignature,
+        tieStarts,
+        tieEnds,
+        dynamicsMap,
+        tupletMap,
+        measureBoundaries
+      );
+
+      const track = createTrack(instrumentId, trackName);
+      const pitches = allTrackNotes.map(n => n.midi);
+      const avgPitch = pitches.reduce((a, b) => a + b, 0) / pitches.length;
+      const clef = avgPitch >= 60 ? 'treble' : 'bass';
+
+      if (track.staves && track.staves.length > 0) {
+        track.staves[0].clef = clef;
+        track.staves[0].voices[0].measures = measures;
+        // Use only first stave for single-stave instruments
+        if (track.staves.length > 1) {
+          track.staves = [track.staves[0]];
+        }
+      }
+
+      tracks.push(track);
     }
-
-    tracks.push(track);
   } else {
     // Multi-track MIDI: each track becomes a separate app track
     for (const trackIdx of sortedTrackIndices) {
@@ -660,13 +699,16 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
         measureBoundaries
       );
 
-      // Create track - for multi-track, use single stave per track
+      // Detect instrument from GM program
+      const { programNumber, channel } = trackInstruments?.[trackIdx] ?? { programNumber: 0, channel: 0 };
+      const instrumentId = gmProgramToInstrumentId(programNumber, channel);
+
       // Determine clef based on pitch range
       const pitches = trackNotes.map(n => n.midi);
       const avgPitch = pitches.reduce((a, b) => a + b, 0) / pitches.length;
       const clef = avgPitch >= 60 ? 'treble' : 'bass';
 
-      const track = createTrack('piano', trackName);
+      const track = createTrack(instrumentId, trackName);
 
       // For multi-track, only use the first stave with appropriate clef
       if (track.staves && track.staves.length > 0) {

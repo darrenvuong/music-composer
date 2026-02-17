@@ -48,6 +48,7 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
   // Extract all notes from all tracks, preserving track information
   const notes: MIDINote[] = [];
   const trackNames: string[] = [];
+  const trackInstruments: Array<{ programNumber: number; name: string; family: string; channel: number }> = [];
   const tracksWithNotes = new Set<number>();
   let noteIndex = 0;
 
@@ -55,6 +56,16 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     const track = midi.tracks[trackIndex];
     const trackName = track.name || `Track ${trackIndex + 1}`;
     trackNames.push(trackName);
+
+    // Extract GM instrument info from @tonejs/midi track
+    // track.instrument is always present — parsed from program change events
+    // track.channel is the MIDI channel (0-15; channel 9 = drums)
+    trackInstruments.push({
+      programNumber: track.instrument.number,
+      name: track.instrument.name,
+      family: track.instrument.family,
+      channel: track.channel,
+    });
 
     for (const note of track.notes) {
       tracksWithNotes.add(trackIndex);
@@ -140,6 +151,7 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     volumeEvents,
     trackCount: tracksWithNotes.size,
     trackNames,
+    trackInstruments,
   };
 }
 
