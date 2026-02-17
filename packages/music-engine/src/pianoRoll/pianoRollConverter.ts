@@ -130,11 +130,12 @@ export function compositionNotesToPianoRoll(
 /**
  * Convert piano roll notes back to composition measures.
  * Reconstructs measure/element structure from absolute positions.
+ * Notes at the same beat with the same duration are grouped into Chord elements.
  *
  * @param pianoRollNotes - Array of PianoRollNote
  * @param beatsPerMeasure - Beats per measure (e.g., 4 for 4/4 time)
  * @param totalMeasures - Total number of measures to generate
- * @returns Array of Measure with notes placed
+ * @returns Array of Measure with notes placed (simultaneous notes grouped as chords)
  */
 export function pianoRollToCompositionNotes(
   pianoRollNotes: PianoRollNote[],
@@ -151,19 +152,71 @@ export function pianoRollToCompositionNotes(
     });
   }
 
-  // Sort notes by start time
-  const sortedNotes = [...pianoRollNotes].sort((a, b) => a.startBeat - b.startBeat);
+  // Sort notes by start time, then by pitch (low to high)
+  const sortedNotes = [...pianoRollNotes].sort(
+    (a, b) => a.startBeat - b.startBeat || a.midiNote - b.midiNote
+  );
 
-  // Place notes into measures
+  // Group notes by start beat and duration
+  const groups: Map<string, PianoRollNote[]> = new Map();
   for (const prNote of sortedNotes) {
-    const measureIndex = Math.floor(prNote.startBeat / beatsPerMeasure);
+    const key = `${prNote.startBeat}:${prNote.durationBeats}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = [];
+      groups.set(key, group);
+    }
+    group.push(prNote);
+  }
+
+  // Place notes/chords into measures
+  for (const group of groups.values()) {
+    const first = group[0];
+    const measureIndex = Math.floor(first.startBeat / beatsPerMeasure);
     if (measureIndex < 0 || measureIndex >= measures.length) continue;
 
-    const note = pianoRollNoteToNote(prNote);
-    measures[measureIndex].elements.push(note);
+    if (group.length === 1) {
+      measures[measureIndex].elements.push(pianoRollNoteToNote(first));
+    } else {
+      const duration = beatsToDuration(first.durationBeats);
+      const chord: Chord = {
+        id: `chord-${first.id}`,
+        type: 'chord',
+        duration,
+        velocity: first.velocity,
+        notes: group.map(prNote => ({ pitch: midiToPitch(prNote.midiNote) })),
+      };
+      measures[measureIndex].elements.push(chord);
+    }
+  }
+
+  // Sort elements within each measure by their original beat position
+  for (const measure of measures) {
+    measure.elements.sort((a, b) => {
+      const aBeat = getElementStartBeat(a, sortedNotes);
+      const bBeat = getElementStartBeat(b, sortedNotes);
+      return aBeat - bBeat;
+    });
   }
 
   return measures;
+}
+
+/**
+ * Get the start beat for a measure element by looking up its source PianoRollNote.
+ */
+function getElementStartBeat(element: { type: string; id: string }, sortedNotes: PianoRollNote[]): number {
+  if (element.type === 'note') {
+    const found = sortedNotes.find(n => n.id === element.id);
+    return found?.startBeat ?? 0;
+  }
+  if (element.type === 'chord') {
+    // Chord ID is `chord-{firstNoteId}`
+    const firstNoteId = element.id.replace(/^chord-/, '');
+    const found = sortedNotes.find(n => n.id === firstNoteId);
+    return found?.startBeat ?? 0;
+  }
+  return 0;
 }
 
 /**
