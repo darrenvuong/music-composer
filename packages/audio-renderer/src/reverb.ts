@@ -1,8 +1,8 @@
 /**
  * Reverb processing for backend audio exports using ffmpeg.
  *
- * Uses ffmpeg's native audio filters for fast reverb processing,
- * replacing the slow O(n*m) JavaScript convolution.
+ * Uses ffmpeg's afir (convolution) filter with a generated impulse response
+ * matching the frontend's algorithm for consistent reverb across platforms.
  */
 
 import { exec } from 'child_process';
@@ -30,8 +30,83 @@ export interface ReverbOptions {
 }
 
 /**
- * Apply reverb to a WAV buffer using ffmpeg.
- * Uses ffmpeg's aecho filter for fast, native reverb processing.
+ * Generate a stereo impulse response WAV file with exponentially decaying
+ * white noise, matching the frontend algorithm in notePlayer.web.ts.
+ *
+ * The file is cached at a deterministic path so repeated calls with the
+ * same parameters reuse the existing file.
+ *
+ * @returns Absolute path to the generated WAV file
+ */
+export async function generateImpulseResponseWav(
+  decay: number,
+  sampleRate: number
+): Promise<string> {
+  const irDir = path.join(os.tmpdir(), 'music-composer-ir');
+  const fileName = `ir-decay${decay}-sr${sampleRate}.wav`;
+  const irPath = path.join(irDir, fileName);
+
+  // Reuse cached file if it exists
+  try {
+    await fs.access(irPath);
+    return irPath;
+  } catch {
+    // File doesn't exist yet, generate it
+  }
+
+  await fs.mkdir(irDir, { recursive: true });
+
+  const numChannels = 2;
+  const bitsPerSample = 16;
+  const length = Math.floor(sampleRate * decay);
+  const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+  const blockAlign = numChannels * (bitsPerSample / 8);
+  const dataSize = length * numChannels * (bitsPerSample / 8);
+
+  // 44-byte WAV header + PCM data
+  const buffer = Buffer.alloc(44 + dataSize);
+
+  // RIFF header
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + dataSize, 4);
+  buffer.write('WAVE', 8);
+
+  // fmt chunk
+  buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16); // chunk size
+  buffer.writeUInt16LE(1, 20); // PCM format
+  buffer.writeUInt16LE(numChannels, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(byteRate, 28);
+  buffer.writeUInt16LE(blockAlign, 32);
+  buffer.writeUInt16LE(bitsPerSample, 34);
+
+  // data chunk
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(dataSize, 40);
+
+  // Generate interleaved stereo samples: L, R, L, R, ...
+  let offset = 44;
+  for (let i = 0; i < length; i++) {
+    const amplitude = Math.exp(-i / (sampleRate * decay / 3));
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sample = (Math.random() * 2 - 1) * amplitude;
+      // Clamp to 16-bit signed range
+      const int16 = Math.max(-32768, Math.min(32767, Math.round(sample * 32767)));
+      buffer.writeInt16LE(int16, offset);
+      offset += 2;
+    }
+  }
+
+  await fs.writeFile(irPath, buffer);
+  return irPath;
+}
+
+/**
+ * Apply reverb to a WAV buffer using ffmpeg's afir (convolution) filter.
+ *
+ * Generates an impulse response matching the frontend algorithm and convolves
+ * it with the input using ffmpeg for consistent reverb across platforms.
  *
  * @param wavBuffer - Input WAV file buffer
  * @param options - Reverb options (decay, wetMix)
@@ -52,34 +127,24 @@ export async function applyReverbToWav(
     // Write input WAV to temp file
     await fs.writeFile(inputPath, wavBuffer);
 
-    // Calculate ffmpeg aecho parameters
-    // aecho format: in_gain:out_gain:delays:decays
-    // We use multiple delays to simulate room reflections
-    // Delays in ms, decays as multipliers (0-1)
+    // Read sample rate from input WAV header (bytes 24-27, little-endian uint32)
+    const sampleRate =
+      wavBuffer.length >= 28
+        ? wavBuffer.readUInt32LE(24)
+        : 44100;
 
-    // Scale decay factor (2.0 = long, 0.5 = short)
-    const decayScale = Math.min(decay / 2.0, 1.0);
+    // Generate (or reuse cached) impulse response WAV
+    const irPath = await generateImpulseResponseWav(decay, sampleRate);
 
-    // Create multi-tap delay for richer reverb
-    // Delays at 40ms, 80ms, 120ms, 160ms (early reflections)
-    const delays = '40|80|120|160';
+    // afir dry/wet levels
+    const dryLevel = (1 - wetMix).toFixed(4);
+    const wetLevel = wetMix.toFixed(4);
 
-    // Decay values decrease with each tap
-    const d1 = (0.4 * decayScale).toFixed(2);
-    const d2 = (0.3 * decayScale).toFixed(2);
-    const d3 = (0.2 * decayScale).toFixed(2);
-    const d4 = (0.1 * decayScale).toFixed(2);
-    const decays = `${d1}|${d2}|${d3}|${d4}`;
-
-    // in_gain controls dry signal, out_gain controls overall output
-    // For 15% wet mix: we want 85% dry + 15% wet
-    const inGain = (1 - wetMix * 0.5).toFixed(2); // Slight reduction to prevent clipping
-    const outGain = '0.9'; // Slight headroom
-
-    const echoFilter = `aecho=${inGain}:${outGain}:${delays}:${decays}`;
-
-    // Run ffmpeg with aecho filter
-    const cmd = `ffmpeg -y -i "${inputPath}" -af "${echoFilter}" "${outputPath}"`;
+    // Run ffmpeg with afir convolution filter
+    const cmd =
+      `ffmpeg -y -i "${inputPath}" -i "${irPath}"` +
+      ` -filter_complex "[0][1]afir=dry=${dryLevel}:wet=${wetLevel}"` +
+      ` "${outputPath}"`;
 
     await execAsync(cmd, { timeout: 60000 }); // 60 second timeout
 
@@ -88,7 +153,7 @@ export async function applyReverbToWav(
 
     return outputBuffer;
   } finally {
-    // Cleanup temp files
+    // Cleanup temp files (but not the cached IR)
     try {
       await fs.rm(tempDir, { recursive: true, force: true });
     } catch {

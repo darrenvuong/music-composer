@@ -6,4 +6,7 @@ module.exports = {
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/__tests__/**'],
   setupFiles: ['<rootDir>/jest.setup.js'],
+  moduleNameMapper: {
+    '\\?url$': '<rootDir>/src/__mocks__/assetUrl.js',
+  },
 };

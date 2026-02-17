@@ -7,6 +7,7 @@
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
 import { pitchToMidi, pitchToString, durationToSeconds } from 'music-engine';
+import roomIrUrl from '../assets/room-ir.wav?url';
 
 // Re-export ScheduledNote for backward compatibility
 export type { ScheduledNote };
@@ -160,6 +161,23 @@ function createReverbImpulse(
 }
 
 /**
+ * Load a real impulse response from the bundled WAV file.
+ * Falls back to the synthetic IR on failure.
+ */
+async function loadReverbImpulse(context: AudioContext): Promise<AudioBuffer> {
+  try {
+    const response = await fetch(roomIrUrl);
+    const arrayBuffer = await response.arrayBuffer();
+    const audioBuffer = await context.decodeAudioData(arrayBuffer);
+    console.log('[audio-bridge] Real room IR loaded');
+    return audioBuffer;
+  } catch (error) {
+    console.warn('[audio-bridge] Failed to load real IR, using synthetic fallback:', error);
+    return createReverbImpulse(context);
+  }
+}
+
+/**
  * Load a specific instrument type.
  * Uses SplendidGrandPiano for piano (high quality).
  * Uses Soundfont for other instruments.
@@ -231,9 +249,19 @@ export async function initAudio(): Promise<void> {
     stereoPanner = audioContext.createStereoPanner();
     stereoPanner.pan.value = 0; // Start centered
 
-    // Create reverb convolver
+    // Create reverb convolver (start with synthetic IR for immediate use)
     reverbConvolver = audioContext.createConvolver();
     reverbConvolver.buffer = createReverbImpulse(audioContext, REVERB_DECAY, REVERB_DECAY);
+
+    // Asynchronously load real IR and swap when ready
+    const convolver = reverbConvolver;
+    const ctx = audioContext;
+    loadReverbImpulse(ctx).then(realIR => {
+      if (convolver && isInitialized) {
+        convolver.buffer = realIR;
+        console.log('[audio-bridge] Swapped to real room IR');
+      }
+    });
 
     // Create gain nodes for dry/wet mix
     dryGain = audioContext.createGain();

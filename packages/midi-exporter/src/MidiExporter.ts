@@ -8,12 +8,17 @@
 import { Midi } from '@tonejs/midi';
 // Import directly from specific files to avoid pulling in react-native via barrel export
 import { pitchToMidi } from 'music-engine/pitchUtils';
-import { durationToBeats, beatsToSeconds } from 'music-engine/duration';
+import { durationToBeats } from 'music-engine/duration';
+import { applyVelocityCurve } from 'music-engine/velocityCurve';
 import type {
   Composition,
   Note,
   Chord,
   PedalEvent,
+  TempoEvent,
+  TimeSignatureEvent,
+  VolumeEvent,
+  HairpinEvent,
 } from 'types';
 
 // Default velocity when not specified
@@ -78,6 +83,63 @@ interface NoteEvent {
   velocity: number;
   tieStart: boolean;
   tieEnd: boolean;
+}
+
+/**
+ * Convert beats to seconds using a tempo map that accounts for tempo changes.
+ *
+ * Walks through tempo events in beat order, accumulating elapsed time
+ * for each segment between tempo changes. Falls back to simple calculation
+ * when no tempo events are present.
+ *
+ * @param beat - Target beat position
+ * @param tempoEvents - Array of tempo change events from the composition
+ * @param baseTempo - Base tempo in BPM (used before any tempo events)
+ * @returns Time in seconds at the given beat position
+ */
+export function beatsToSecondsWithTempoMap(
+  beat: number,
+  tempoEvents: TempoEvent[],
+  baseTempo: number
+): number {
+  if (tempoEvents.length === 0) {
+    return beat / (baseTempo / 60);
+  }
+
+  // Build a sorted list of (beat, bpm) checkpoints from tempo events
+  // Only 'immediate' events define absolute tempo changes at a point;
+  // gradual events (rit/accel) are expanded into intermediate points elsewhere.
+  const checkpoints: Array<{ beat: number; bpm: number }> = [];
+
+  const sorted = [...tempoEvents]
+    .filter(e => e.changeType === 'immediate' && e.tempo !== undefined)
+    .sort((a, b) => a.beat - b.beat);
+
+  for (const ev of sorted) {
+    checkpoints.push({ beat: ev.beat, bpm: ev.tempo! });
+  }
+
+  // Walk segments
+  let elapsed = 0;
+  let currentBpm = baseTempo;
+  let currentBeat = 0;
+
+  for (const cp of checkpoints) {
+    if (cp.beat >= beat) {
+      break;
+    }
+    // Accumulate time for the segment before this checkpoint
+    const segmentBeats = Math.min(cp.beat, beat) - currentBeat;
+    elapsed += segmentBeats / (currentBpm / 60);
+    currentBeat = cp.beat;
+    currentBpm = cp.bpm;
+  }
+
+  // Remaining beats at current tempo
+  const remaining = beat - currentBeat;
+  elapsed += remaining / (currentBpm / 60);
+
+  return elapsed;
 }
 
 /**
@@ -272,9 +334,61 @@ function pedalTypeToCC(pedalType: PedalEvent['pedalType']): number {
 export function compositionToMidi(composition: Composition): ArrayBuffer {
   const midi = new Midi();
   const tempo = composition.tempo ?? 120;
+  const tempoEvents = composition.tempoEvents ?? [];
+  const PPQ = midi.header.ppq; // 480 by default
+
+  // Helper: convert beat position to MIDI ticks (beats map directly to ticks)
+  const beatToTicks = (beat: number) => Math.round(beat * PPQ);
 
   // Set tempo (at tick 0) - PPQ defaults to 480 which is standard
   midi.header.setTempo(tempo);
+
+  // Process tempo events - use beatToTicks directly to avoid secondsToTicks
+  // infinite loop (secondsToTicks reads the tempos array we're mutating)
+  if (tempoEvents.length > 0) {
+    for (const ev of tempoEvents) {
+      switch (ev.changeType) {
+        case 'immediate': {
+          if (ev.tempo !== undefined) {
+            midi.header.tempos.push({
+              ticks: beatToTicks(ev.beat),
+              bpm: ev.tempo,
+            });
+          }
+          break;
+        }
+        case 'ritardando':
+        case 'accelerando': {
+          const steps = 10;
+          const duration = ev.duration ?? 4;
+          const startBpm = tempo;
+          const endBpm = ev.tempo ?? (ev.changeType === 'ritardando' ? tempo * 0.7 : tempo * 1.3);
+
+          for (let i = 0; i <= steps; i++) {
+            const fraction = i / steps;
+            const beatPos = ev.beat + duration * fraction;
+            const bpm = startBpm + (endBpm - startBpm) * fraction;
+            midi.header.tempos.push({
+              ticks: beatToTicks(beatPos),
+              bpm,
+            });
+          }
+          break;
+        }
+        case 'fermata': {
+          midi.header.tempos.push({
+            ticks: beatToTicks(ev.beat),
+            bpm: 20,
+          });
+          midi.header.tempos.push({
+            ticks: beatToTicks(ev.beat + 1),
+            bpm: ev.tempo ?? tempo,
+          });
+          break;
+        }
+      }
+    }
+  }
 
   // Set time signature
   midi.header.timeSignatures.push({
@@ -285,6 +399,21 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     ],
     measures: 0,
   });
+
+  // Process time signature change events
+  if (composition.timeSignatureEvents) {
+    for (const tsEvent of composition.timeSignatureEvents) {
+      midi.header.timeSignatures.push({
+        ticks: beatToTicks(tsEvent.beat),
+        timeSignature: [tsEvent.numerator, tsEvent.denominator],
+        measures: 0,
+      });
+    }
+  }
+
+  // Recompute derived timing data (sorts tempos, computes `time` property).
+  // Must be called after all tempo/timeSignature pushes.
+  midi.header.update();
 
   // Set key signature
   const keyName =
@@ -304,6 +433,8 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
   metaTrack.name = 'Meta';
 
   // Track 1+ for notes
+  // Use ticks directly (not time in seconds) to avoid @tonejs/midi's
+  // secondsToTicks path which can have issues with tempo map state.
   if (composition.tracks.length > 0) {
     const noteTrack = midi.addTrack();
     noteTrack.name = composition.tracks[0]?.name ?? 'Piano';
@@ -311,16 +442,13 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     // Extract and process all notes
     const noteEvents = extractNotes(composition.tracks, composition.timeSignature);
 
-    // Add notes to track
+    // Add notes to track with velocity curve applied
     for (const event of noteEvents) {
-      const startTime = beatsToSeconds(event.startBeat, tempo);
-      const duration = beatsToSeconds(event.durationBeats, tempo);
-
       noteTrack.addNote({
         midi: event.midi,
-        time: startTime,
-        duration: duration,
-        velocity: event.velocity / 127, // Convert 0-127 to 0-1
+        ticks: beatToTicks(event.startBeat),
+        durationTicks: beatToTicks(event.durationBeats),
+        velocity: applyVelocityCurve(event.velocity, 'square') / 127,
       });
     }
 
@@ -328,22 +456,61 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     if (composition.pedalEvents) {
       for (const pedal of composition.pedalEvents) {
         const cc = pedalTypeToCC(pedal.pedalType);
-        const startTime = beatsToSeconds(pedal.startBeat, tempo);
-        const endTime = beatsToSeconds(pedal.endBeat, tempo);
 
         // Add pedal down event (value 1.0 = CC 127)
         noteTrack.addCC({
           number: cc,
-          value: 1, // @tonejs/midi uses 0-1 range, converts to MIDI 0-127
-          time: startTime,
+          value: 1,
+          ticks: beatToTicks(pedal.startBeat),
         });
 
         // Add pedal up event (value 0 = CC 0)
         noteTrack.addCC({
           number: cc,
           value: 0,
-          time: endTime,
+          ticks: beatToTicks(pedal.endBeat),
         });
+      }
+    }
+
+    // Add volume events as CC changes
+    if (composition.volumeEvents) {
+      for (const vol of composition.volumeEvents) {
+        const cc = vol.volumeType === 'volume' ? 7 : 11; // CC7 = volume, CC11 = expression
+
+        noteTrack.addCC({
+          number: cc,
+          value: vol.value, // Already 0-1 normalized
+          ticks: beatToTicks(vol.beat),
+        });
+      }
+    }
+
+    // Add hairpin events as interpolated CC11 (expression) changes
+    if (composition.hairpinEvents) {
+      for (const hairpin of composition.hairpinEvents) {
+        const steps = 15;
+        const spanBeats = hairpin.endBeat - hairpin.startBeat;
+
+        for (let i = 0; i <= steps; i++) {
+          const fraction = i / steps;
+          const beatPos = hairpin.startBeat + spanBeats * fraction;
+
+          let value: number;
+          if (hairpin.direction === 'crescendo') {
+            // Ramp from ~0.3 to ~1.0
+            value = 0.3 + 0.7 * fraction;
+          } else {
+            // diminuendo: ramp from ~1.0 to ~0.3
+            value = 1.0 - 0.7 * fraction;
+          }
+
+          noteTrack.addCC({
+            number: 11, // CC11 = expression
+            value,
+            ticks: beatToTicks(beatPos),
+          });
+        }
       }
     }
   }

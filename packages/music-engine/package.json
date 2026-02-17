@@ -11,7 +11,8 @@
     "./constants": "./src/constants.ts",
     "./validation": "./src/validation.ts",
     "./factories": "./src/factories.ts",
-    "./instruments": "./src/instruments.ts"
+    "./instruments": "./src/instruments.ts",
+    "./velocityCurve": "./src/velocityCurve.ts"
   },
   "scripts": {
     "lint": "eslint src/",

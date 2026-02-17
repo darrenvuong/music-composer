@@ -37,6 +37,10 @@ export * from './pianoRoll';
 // Clipboard utilities
 export * from './clipboard';
 
+// Velocity curve utilities
+export { applyVelocityCurve } from './velocityCurve';
+export type { VelocityCurve } from './velocityCurve';
+
 // Sound effects registry
 export {
   SOUND_EFFECTS,
