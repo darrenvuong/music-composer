@@ -214,6 +214,42 @@ const SOUNDFONT_MAP: Record<string, string> = {
 };
 
 /**
+ * GM instruments that benefit from longer sustain samples.
+ * When a custom soundfont JS file exists in /soundfonts/, we load it via
+ * `instrumentUrl` instead of the CDN's ~2 s samples.
+ */
+const SUSTAINED_INSTRUMENTS = new Set([
+  // Organs
+  'drawbar_organ', 'percussive_organ', 'rock_organ', 'church_organ',
+  'reed_organ', 'accordion', 'harmonica', 'tango_accordion',
+  // Strings
+  'violin', 'viola', 'cello', 'contrabass', 'tremolo_strings',
+  // Ensemble
+  'string_ensemble_1', 'string_ensemble_2', 'synth_strings_1', 'synth_strings_2',
+  'choir_aahs', 'voice_oohs', 'synth_choir',
+  // Brass
+  'trumpet', 'trombone', 'tuba', 'muted_trumpet', 'french_horn',
+  'brass_section', 'synth_brass_1', 'synth_brass_2',
+  // Reed
+  'soprano_sax', 'alto_sax', 'tenor_sax', 'baritone_sax',
+  'oboe', 'english_horn', 'bassoon', 'clarinet',
+  // Pipe
+  'piccolo', 'flute', 'recorder', 'pan_flute',
+  'blown_bottle', 'shakuhachi', 'whistle', 'ocarina',
+  // Synth Lead
+  'lead_1_square', 'lead_2_sawtooth', 'lead_3_calliope', 'lead_4_chiff',
+  'lead_5_charang', 'lead_6_voice', 'lead_7_fifths', 'lead_8_bass_lead',
+  // Synth Pad
+  'pad_1_new_age', 'pad_2_warm', 'pad_3_polysynth', 'pad_4_choir',
+  'pad_5_bowed', 'pad_6_metallic', 'pad_7_halo', 'pad_8_sweep',
+  // Synth FX
+  'fx_1_rain', 'fx_2_soundtrack', 'fx_3_crystal', 'fx_4_atmosphere',
+  'fx_5_brightness', 'fx_6_goblins', 'fx_7_echoes', 'fx_8_sci_fi',
+  // Ethnic
+  'bagpipe', 'fiddle', 'shanai',
+]);
+
+/**
  * GM MIDI drum note → smplr DrumMachine group name mapping.
  * Full General MIDI percussion map (notes 35-81) to TR-808 sample names.
  */
@@ -497,6 +533,10 @@ class InstrumentLoader {
       instrument: soundfontName,
       destination: dest,
       storage,
+      // Use locally-rendered longer samples for sustained instruments
+      ...(SUSTAINED_INSTRUMENTS.has(soundfontName) && {
+        instrumentUrl: `/soundfonts/${soundfontName}-ogg.js`,
+      }),
     });
     await sf.load;
     console.log(`[instrumentLoader] Soundfont ${soundfontName} loaded`);
