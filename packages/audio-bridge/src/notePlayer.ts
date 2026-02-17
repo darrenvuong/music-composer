@@ -149,6 +149,13 @@ export async function playComposition(
 }
 
 /**
+ * Lazily load the default instrument (native placeholder - no-op).
+ */
+export function ensureDefaultInstrument(): Promise<void> {
+  return Promise.resolve();
+}
+
+/**
  * Set the current instrument (placeholder for native).
  */
 export async function setInstrument(type: InstrumentType): Promise<void> {

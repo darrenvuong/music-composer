@@ -7,6 +7,7 @@ import {
   stopPlayback as audioStopPlayback,
   pausePlayback as audioPausePlayback,
   resumePlayback as audioResumePlayback,
+  ensureDefaultInstrument,
   instrumentLoader,
 } from 'audio-bridge';
 import { useCompositionStore, getActiveTracks, applyTrackVolume, logger } from 'music-engine';
@@ -100,7 +101,7 @@ export function useAudio(): UseAudioReturn {
       : options ?? {};
     const { tempo = 120, instrumentId } = opts;
 
-    ensureAudioReady().then(ready => {
+    ensureAudioReady().then(async ready => {
       if (!ready) return;
 
       // If instrumentId is specified and the instrument is loaded, use it
@@ -130,7 +131,8 @@ export function useAudio(): UseAudioReturn {
         // If instrument not loaded, fall back to default
       }
 
-      // Default: use the piano instrument
+      // Lazy-load default instrument (piano) on first single-note use
+      await ensureDefaultInstrument();
       audioPlayNote(pitch, duration, { tempo });
     });
   }, [ensureAudioReady]);

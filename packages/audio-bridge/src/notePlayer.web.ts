@@ -199,7 +199,10 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
 }
 
 /**
- * Initialize audio and load default piano soundfont.
+ * Initialize the audio chain (AudioContext, gain nodes, routing).
+ * Does NOT load any instruments — callers should use ensureDefaultInstrument()
+ * for single-note playback or instrumentLoader.preloadForComposition() for
+ * multi-track composition playback.
  */
 export async function initAudio(): Promise<void> {
   if (isInitialized) return;
@@ -267,15 +270,6 @@ export async function initAudio(): Promise<void> {
     // Configure soundEffectLoader to use the same AudioContext
     soundEffectLoader.setAudioContext(audioContext);
 
-    // Load default instrument (piano) — await so callers can rely on
-    // currentInstrument being set once initAudio() resolves.
-    try {
-      currentInstrument = await loadInstrumentByType(currentInstrumentType);
-    } catch (error) {
-      console.warn('[audio-bridge] Default instrument load failed:', error);
-      // Audio chain is still usable (e.g. for multi-track via instrumentLoader)
-    }
-
     isInitialized = true;
     isLoading = false;
     console.log('[audio-bridge] Audio initialized');
@@ -288,6 +282,28 @@ export async function initAudio(): Promise<void> {
   })();
 
   return initPromise;
+}
+
+/**
+ * Lazily load the default instrument (piano) for single-note playback.
+ * No-op if already loaded. Concurrent calls share the same loading promise.
+ */
+let defaultInstrumentPromise: Promise<void> | null = null;
+export function ensureDefaultInstrument(): Promise<void> {
+  if (currentInstrument) return Promise.resolve();
+  if (!audioContext || !pianoOutput) return Promise.resolve();
+
+  if (!defaultInstrumentPromise) {
+    defaultInstrumentPromise = (async () => {
+      try {
+        currentInstrument = await loadInstrumentByType(currentInstrumentType);
+      } catch (err) {
+        console.warn('[audio-bridge] Default instrument load failed:', err);
+        defaultInstrumentPromise = null; // allow retry on failure
+      }
+    })();
+  }
+  return defaultInstrumentPromise;
 }
 
 /**

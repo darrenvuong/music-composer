@@ -52,6 +52,7 @@ export {
   playComposition,
   // Instrument selection
   setInstrument,
+  ensureDefaultInstrument,
   getCurrentInstrument,
   // Debug counters
   getNotesPlayedCount,

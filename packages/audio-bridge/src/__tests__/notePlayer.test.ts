@@ -105,7 +105,7 @@ describe('playNote without initialization', () => {
     logSpy.mockRestore();
   });
 
-  it('plays successfully after initAudio is awaited', async () => {
+  it('plays successfully after initAudio + ensureDefaultInstrument', async () => {
     const mockStart = jest.fn().mockReturnValue({ stop: jest.fn() });
     const { SplendidGrandPiano } = require('smplr');
     SplendidGrandPiano.mockImplementation(() => ({
@@ -116,17 +116,21 @@ describe('playNote without initialization', () => {
 
     let playNote!: typeof import('../notePlayer.web').playNote;
     let initAudio!: typeof import('../notePlayer.web').initAudio;
+    let ensureDefaultInstrument!: typeof import('../notePlayer.web').ensureDefaultInstrument;
 
     jest.isolateModules(() => {
       const mod = require('../notePlayer.web');
       playNote = mod.playNote;
       initAudio = mod.initAudio;
+      ensureDefaultInstrument = mod.ensureDefaultInstrument;
     });
 
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     await initAudio();
+    // initAudio no longer loads instruments — must call ensureDefaultInstrument
+    await ensureDefaultInstrument();
 
     playNote(
       { step: 'C', octave: 4 },
@@ -146,56 +150,73 @@ describe('playNote without initialization', () => {
     warnSpy.mockRestore();
   });
 
-  it('initAudio awaits instrument load before resolving', async () => {
-    let resolveLoad!: () => void;
-    const loadPromise = new Promise<void>(r => { resolveLoad = r; });
+  it('initAudio resolves without loading instruments', async () => {
+    const { SplendidGrandPiano } = require('smplr');
+    SplendidGrandPiano.mockClear();
 
+    let initAudio!: typeof import('../notePlayer.web').initAudio;
+    let isAudioInitialized!: typeof import('../notePlayer.web').isAudioInitialized;
+
+    jest.isolateModules(() => {
+      const mod = require('../notePlayer.web');
+      initAudio = mod.initAudio;
+      isAudioInitialized = mod.isAudioInitialized;
+    });
+
+    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    await initAudio();
+    expect(isAudioInitialized()).toBe(true);
+
+    // SplendidGrandPiano should NOT have been instantiated during initAudio
+    expect(SplendidGrandPiano).not.toHaveBeenCalled();
+
+    logSpy.mockRestore();
+  });
+
+  it('ensureDefaultInstrument lazily loads piano', async () => {
+    const mockStart = jest.fn().mockReturnValue({ stop: jest.fn() });
     const { SplendidGrandPiano } = require('smplr');
     SplendidGrandPiano.mockImplementation(() => ({
-      load: loadPromise,
-      start: jest.fn().mockReturnValue({ stop: jest.fn() }),
+      load: Promise.resolve(),
+      start: mockStart,
       stop: jest.fn(),
     }));
 
     let initAudio!: typeof import('../notePlayer.web').initAudio;
+    let ensureDefaultInstrument!: typeof import('../notePlayer.web').ensureDefaultInstrument;
     let playNote!: typeof import('../notePlayer.web').playNote;
 
     jest.isolateModules(() => {
       const mod = require('../notePlayer.web');
       initAudio = mod.initAudio;
+      ensureDefaultInstrument = mod.ensureDefaultInstrument;
       playNote = mod.playNote;
     });
 
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    // Start init — it should NOT resolve while instrument is loading
-    let initResolved = false;
-    const initPromise = initAudio().then(() => { initResolved = true; });
+    await initAudio();
 
-    // Give microtasks a chance to run
-    await new Promise(resolve => setTimeout(resolve, 10));
-    expect(initResolved).toBe(false);
-
-    // playNote called now should warn (init not yet complete)
+    // playNote before ensureDefaultInstrument should warn (no instrument)
     playNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 });
     const earlyWarnings = warnSpy.mock.calls.filter(
       args => typeof args[0] === 'string' && args[0].includes('Audio not initialized')
     );
     expect(earlyWarnings).toHaveLength(1);
 
-    // Now let the instrument finish loading
-    resolveLoad();
-    await initPromise;
-    expect(initResolved).toBe(true);
+    // Now lazy-load the default instrument
+    await ensureDefaultInstrument();
 
-    // playNote after init should work without warnings
+    // playNote after ensureDefaultInstrument should work
     warnSpy.mockClear();
     playNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 });
     const lateWarnings = warnSpy.mock.calls.filter(
       args => typeof args[0] === 'string' && args[0].includes('Audio not initialized')
     );
     expect(lateWarnings).toHaveLength(0);
+    expect(mockStart).toHaveBeenCalledTimes(1);
 
     logSpy.mockRestore();
     warnSpy.mockRestore();
