@@ -133,37 +133,7 @@ export function NotationEditor() {
   const canUndo = useCanUndo();
   const canRedo = useCanRedo();
 
-  // Playback position tracking for piano roll playhead
-  const [currentPlaybackBeat, setCurrentPlaybackBeat] = useState<number | undefined>(undefined);
-  const animationFrameRef = useRef<number | null>(null);
 
-  // Update playback beat during playback using animation frame
-  useEffect(() => {
-    if (isPlaying) {
-      const tempo = composition?.tempo ?? 120;
-      const beatsPerSecond = tempo / 60;
-
-      const updatePlayhead = () => {
-        const positionInSeconds = getPlaybackPosition();
-        const beat = positionInSeconds * beatsPerSecond;
-        setCurrentPlaybackBeat(beat);
-        animationFrameRef.current = requestAnimationFrame(updatePlayhead);
-      };
-
-      animationFrameRef.current = requestAnimationFrame(updatePlayhead);
-
-      return () => {
-        if (animationFrameRef.current !== null) {
-          cancelAnimationFrame(animationFrameRef.current);
-        }
-      };
-    } else {
-      // Clear playhead when not playing (unless paused)
-      if (!isPaused) {
-        setCurrentPlaybackBeat(undefined);
-      }
-    }
-  }, [isPlaying, isPaused, composition?.tempo]);
 
   // Get selected track from composition
   const selectedTrack = useMemo(
@@ -1029,7 +999,10 @@ export function NotationEditor() {
             beatsPerMeasure={composition?.timeSignature?.numerator ?? 4}
             selectedNoteId={selectedElementId ?? undefined}
             onNoteSelect={setSelectedElementId}
-            currentBeat={currentPlaybackBeat}
+            isPlaying={isPlaying}
+            isPaused={isPaused}
+            getPlaybackPosition={getPlaybackPosition}
+            tempo={composition?.tempo ?? 120}
             playingNoteIds={sustainingElementIds}
           />
         )}
