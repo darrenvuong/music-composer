@@ -155,6 +155,12 @@ export function NotationEditor() {
     return selectedTrack.parts[0]?.voices[0]?.measures ?? [];
   }, [selectedTrack]);
 
+  // Create a filtered composition showing only the selected track for ScoreView
+  const selectedTrackComposition = useMemo(() => {
+    if (!composition || !selectedTrack) return composition;
+    return { ...composition, tracks: [selectedTrack] };
+  }, [composition, selectedTrack]);
+
   // Calculate total beats for piano roll
   const totalBeats = useMemo(() => {
     const beatsPerMeasure = composition?.timeSignature?.numerator ?? 4;
@@ -978,7 +984,7 @@ export function NotationEditor() {
       <div className="score-container" ref={scoreContainerRef}>
         {viewMode === 'notation' && (
           <ScoreView
-            composition={composition}
+            composition={selectedTrackComposition}
             width={containerWidth}
             attackingElementIds={attackingElementIds}
             sustainingElementIds={sustainingElementIds}

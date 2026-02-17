@@ -65,16 +65,16 @@ function processNoteElement(
   } else if (element.type === 'chord') {
     const chord = element as Chord;
     // Handle chords - each note in chord gets its own PianoRollNote
-    for (const chordNote of chord.notes) {
+    chord.notes.forEach((chordNote, noteIndex) => {
       const midiNote = pitchToMidi(chordNote.pitch);
       result.push({
-        id: `${chord.id}-${pitchToString(chordNote.pitch)}`,
+        id: `${chord.id}-${noteIndex}-${pitchToString(chordNote.pitch)}`,
         midiNote,
         startBeat,
         durationBeats,
         velocity: chord.velocity ?? 80,
       });
-    }
+    });
   }
   // Skip rests - they don't appear in piano roll
 }
