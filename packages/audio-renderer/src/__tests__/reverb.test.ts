@@ -111,19 +111,20 @@ describe('reverb', () => {
             fsSync.writeFileSync(outPath, wavHeader);
           }
 
-          // Verify the command uses afir, not aecho
+          // Verify the command uses afir convolution in a split/mix graph
           expect(cmd).toContain('afir');
           expect(cmd).not.toContain('aecho');
+          expect(cmd).toContain('-filter_complex');
 
-          // Check dry/wet levels for default values
+          // Check dry/wet volume levels in the filter graph
           const dryLevel = (1 - DEFAULT_WET_MIX).toFixed(4);
           const wetLevel = DEFAULT_WET_MIX.toFixed(4);
-          expect(cmd).toContain(`dry=${dryLevel}`);
-          expect(cmd).toContain(`wet=${wetLevel}`);
+          expect(cmd).toContain(`volume=${dryLevel}`);
+          expect(cmd).toContain(`volume=${wetLevel}`);
 
-          // Check filter_complex with two inputs
-          expect(cmd).toContain('-filter_complex');
-          expect(cmd).toContain('[0][1]afir');
+          // Check split and mix structure
+          expect(cmd).toContain('asplit');
+          expect(cmd).toContain('amix');
 
           callback(null, { stdout: '', stderr: '' });
         }
@@ -163,11 +164,11 @@ describe('reverb', () => {
             fsSync.writeFileSync(match[1], wavHeader);
           }
 
-          // Verify custom dry/wet levels
+          // Verify custom dry/wet volume levels
           const dryLevel = (1 - customWet).toFixed(4);
           const wetLevel = customWet.toFixed(4);
-          expect(cmd).toContain(`dry=${dryLevel}`);
-          expect(cmd).toContain(`wet=${wetLevel}`);
+          expect(cmd).toContain(`volume=${dryLevel}`);
+          expect(cmd).toContain(`volume=${wetLevel}`);
 
           callback(null, { stdout: '', stderr: '' });
         }

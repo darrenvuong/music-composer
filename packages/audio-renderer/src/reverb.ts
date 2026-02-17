@@ -136,17 +136,23 @@ export async function applyReverbToWav(
     // Generate (or reuse cached) impulse response WAV
     const irPath = await generateImpulseResponseWav(decay, sampleRate);
 
-    // afir dry/wet levels
-    const dryLevel = (1 - wetMix).toFixed(4);
-    const wetLevel = wetMix.toFixed(4);
+    // afir's "dry" and "wet" params are input gain and output gain, NOT
+    // a dry/wet mix. To get a proper reverb mix, split the signal: send one
+    // copy through the convolver and mix it back with the original.
+    const dryVol = (1 - wetMix).toFixed(4);
+    const wetVol = wetMix.toFixed(4);
 
-    // Run ffmpeg with afir convolution filter
     const cmd =
       `ffmpeg -y -i "${inputPath}" -i "${irPath}"` +
-      ` -filter_complex "[0][1]afir=dry=${dryLevel}:wet=${wetLevel}"` +
-      ` "${outputPath}"`;
+      ` -filter_complex "` +
+      `[0]asplit=2[dry][towet];` +
+      `[towet][1]afir[wet];` +
+      `[dry]volume=${dryVol}[dryvol];` +
+      `[wet]volume=${wetVol}[wetvol];` +
+      `[dryvol][wetvol]amix=inputs=2:duration=longest:normalize=0` +
+      `" "${outputPath}"`;
 
-    await execAsync(cmd, { timeout: 60000 }); // 60 second timeout
+    await execAsync(cmd, { timeout: 60000 });
 
     // Read processed output
     const outputBuffer = await fs.readFile(outputPath);
