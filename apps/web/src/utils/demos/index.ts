@@ -168,6 +168,15 @@ export const DEMO_SONG_REGISTRY: DemoSongEntry[] = [
 export const COMPOSITION_DEMO_REGISTRY: CompositionDemoEntry[] = [
   {
     type: 'composition',
+    id: 'stringsOverlapDebug',
+    title: 'Strings Overlap Debug',
+    description: 'Titanic.mid track 2 extracted overlap pair (single vs overlapping)',
+    buttonColor: '#6a1b9a',
+    buttonTitle: 'Load strings overlap debug (single note vs overlap pair)',
+    loader: () => import('./stringsOverlapDebugDemo').then(m => m.getStringsOverlapDebugDemo()),
+  },
+  {
+    type: 'composition',
     id: 'multiTrackDemo',
     title: 'Multi-Track Demo',
     description: 'Piano, Violin, Cello, Flute, Timpani',
