@@ -33,6 +33,8 @@ import {
   SCHEDULER_INTERVAL,
   LATE_NOTE_TOLERANCE,
   STARTUP_BUFFER,
+  R2_PIANO_URL,
+  R2_SOUNDFONT_URL,
 } from './audioConfig';
 
 /**
@@ -198,8 +200,9 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
   console.log(`[audio-bridge] Loading instrument: ${type}...`);
 
   if (type === 'piano') {
-    // Use high-quality SplendidGrandPiano for piano
+    // Use high-quality SplendidGrandPiano for piano, self-hosted on R2
     const piano = new SplendidGrandPiano(audioContext, {
+      baseUrl: R2_PIANO_URL,
       destination: pianoOutput,
     });
     await piano.load;
@@ -216,6 +219,7 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
   console.log(`[audio-bridge] Loading Soundfont: ${instrumentName}...`);
   const soundfont = new Soundfont(audioContext, {
     instrument: instrumentName,
+    instrumentUrl: `${R2_SOUNDFONT_URL}/${instrumentName}-ogg.js`,
     destination: pianoOutput,
   });
   await soundfont.load;

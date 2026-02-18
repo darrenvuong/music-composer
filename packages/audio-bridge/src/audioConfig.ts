@@ -53,6 +53,12 @@ export const LATE_NOTE_TOLERANCE = 1.0;
 /** Small buffer (seconds) added at playback start to avoid missing first notes */
 export const STARTUP_BUFFER = 0.01;
 
+// --- CDN / Asset URLs ---
+/** Base URL for self-hosted soundfont samples on Cloudflare R2 */
+export const R2_SOUNDFONT_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/soundfonts';
+/** Base URL for self-hosted piano samples on Cloudflare R2 */
+export const R2_PIANO_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/splendid-grand-piano';
+
 // --- Stem Export ---
 /** Default sample rate for offline audio rendering */
 export const STEM_SAMPLE_RATE = 44100;

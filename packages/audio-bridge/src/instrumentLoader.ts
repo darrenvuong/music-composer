@@ -12,7 +12,7 @@
  */
 
 import { Soundfont, SplendidGrandPiano, CacheStorage, Versilian, DrumMachine } from 'smplr';
-import { DEFAULT_VELOCITY, DRUM_KIT_GAIN } from './audioConfig';
+import { DEFAULT_VELOCITY, DRUM_KIT_GAIN, R2_SOUNDFONT_URL, R2_PIANO_URL } from './audioConfig';
 
 /** Soundfont library type */
 export type SoundfontLibrary = 'vcsl' | 'gm';
@@ -433,7 +433,9 @@ class InstrumentLoader {
 
     // Use high-quality SplendidGrandPiano for piano (special case, ignores library)
     if (instrumentId === 'piano') {
+      const pianoBaseUrl = R2_PIANO_URL;
       const piano = new SplendidGrandPiano(context, {
+        baseUrl: pianoBaseUrl,
         destination: dest,
         storage,
       });
@@ -532,12 +534,9 @@ class InstrumentLoader {
 
     const sf = new Soundfont(context, {
       instrument: soundfontName,
+      instrumentUrl: `${R2_SOUNDFONT_URL}/${soundfontName}-ogg.js`,
       destination: dest,
       storage,
-      // Use locally-rendered longer samples for sustained instruments
-      ...(SUSTAINED_INSTRUMENTS.has(soundfontName) && {
-        instrumentUrl: `/soundfonts/${soundfontName}-ogg.js`,
-      }),
     });
     await sf.load;
     console.log(`[instrumentLoader] Soundfont ${soundfontName} loaded`);

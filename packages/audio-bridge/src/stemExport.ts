@@ -11,7 +11,7 @@ import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord,
 import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
-import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY } from './audioConfig';
+import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, R2_PIANO_URL, R2_SOUNDFONT_URL } from './audioConfig';
 import { SOUNDFONT_MAP } from './instrumentLoader';
 
 export interface StemExportOptions {
@@ -184,8 +184,11 @@ async function loadOfflineInstrument(
 
   try {
     if (!instrumentId || instrumentId === 'piano') {
-      // Use SplendidGrandPiano for piano
-      const piano = new SplendidGrandPiano(ctx, { destination });
+      // Use SplendidGrandPiano for piano, self-hosted on R2
+      const piano = new SplendidGrandPiano(ctx, {
+        baseUrl: R2_PIANO_URL,
+        destination,
+      });
       await piano.load;
       return {
         start: (opts) => piano.start(opts),
@@ -196,6 +199,7 @@ async function loadOfflineInstrument(
     // Use Soundfont for other instruments
     const sf = new Soundfont(ctx, {
       instrument: gmName,
+      instrumentUrl: `${R2_SOUNDFONT_URL}/${gmName}-ogg.js`,
       destination,
     });
     await sf.load;
