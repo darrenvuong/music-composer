@@ -6,6 +6,7 @@ import {
   isSfizzAvailable,
   getSalamanderSfzPath,
   applyReverbToWav,
+  peakNormalizeWav,
   AudioQuality,
 } from 'audio-renderer';
 
@@ -104,7 +105,10 @@ export async function renderCompositionToAudio(
   // 3. Apply reverb using ffmpeg (fast native processing)
   wavBuffer = await applyReverbToWav(wavBuffer, DEFAULT_REVERB);
 
-  // 4. Convert to requested format
+  // 4. Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
+  wavBuffer = await peakNormalizeWav(wavBuffer);
+
+  // 5. Convert to requested format
   const finalBuffer = options.format === 'mp3'
     ? await convertWavToMp3(wavBuffer, options.quality)
     : wavBuffer;

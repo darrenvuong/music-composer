@@ -103,6 +103,62 @@ export async function generateImpulseResponseWav(
 }
 
 /**
+ * Peak-normalize a WAV buffer to a target level using ffmpeg.
+ *
+ * Two-pass process: detect peak level, then apply a constant linear gain
+ * to bring the loudest sample to the target. This is a uniform volume
+ * scaling — dynamics, transients, and tonal balance are fully preserved.
+ *
+ * @param wavBuffer - Input WAV file buffer
+ * @param targetDb - Target peak level in dBFS (default: -1)
+ * @returns Normalized WAV buffer
+ */
+export async function peakNormalizeWav(
+  wavBuffer: Buffer,
+  targetDb: number = -1
+): Promise<Buffer> {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'normalize-'));
+  const inputPath = path.join(tempDir, 'input.wav');
+  const outputPath = path.join(tempDir, 'output.wav');
+
+  try {
+    await fs.writeFile(inputPath, wavBuffer);
+
+    // Pass 1: detect peak volume
+    const detectCmd =
+      `ffmpeg -i "${inputPath}" -af volumedetect -f null /dev/null 2>&1`;
+    const { stdout } = await execAsync(detectCmd, { timeout: 60000 });
+
+    const match = stdout.match(/max_volume:\s*([-\d.]+)\s*dB/);
+    if (!match) {
+      // Can't detect peak — return original buffer unchanged
+      return wavBuffer;
+    }
+
+    const maxVolume = parseFloat(match[1]);
+    const adjustment = targetDb - maxVolume;
+
+    // If already within 0.1 dB of target, skip processing
+    if (Math.abs(adjustment) < 0.1) {
+      return wavBuffer;
+    }
+
+    // Pass 2: apply constant gain
+    const normalizeCmd =
+      `ffmpeg -y -i "${inputPath}" -af "volume=${adjustment.toFixed(2)}dB" "${outputPath}"`;
+    await execAsync(normalizeCmd, { timeout: 60000 });
+
+    return await fs.readFile(outputPath);
+  } finally {
+    try {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
+
+/**
  * Apply reverb to a WAV buffer using ffmpeg's afir (convolution) filter.
  *
  * Generates an impulse response matching the frontend algorithm and convolves

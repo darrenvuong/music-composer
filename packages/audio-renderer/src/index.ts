@@ -36,6 +36,7 @@ export {
 // Reverb processing
 export {
   applyReverbToWav,
+  peakNormalizeWav,
   DEFAULT_REVERB_DECAY,
   DEFAULT_WET_MIX,
   type ReverbOptions,
