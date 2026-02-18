@@ -26,7 +26,7 @@ import { getInstrument } from './instruments';
 
 // Simple ID generator (UUID would be better in production, but this is fine for now)
 let idCounter = 0;
-function generateId(prefix: string): string {
+export function generateId(prefix: string): string {
   idCounter++;
   return `${prefix}-${Date.now()}-${idCounter}`;
 }

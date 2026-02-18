@@ -21,9 +21,11 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
   },
+  "peerDependencies": {
+    "react": ">=17"
+  },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
-    "creative-input": "workspace:*",
     "fraction.js": "^5.3.4",
     "types": "workspace:*",
     "zundo": "^2.3.0",

@@ -20,7 +20,6 @@
     "audiobuffer-to-wav": "^1.0.0",
     "music-engine": "workspace:*",
     "smplr": "^0.16.4",
-    "soundfont-player": "^0.12.0",
     "types": "workspace:*"
   }
 }

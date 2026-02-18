@@ -7,7 +7,7 @@ import {
   Pressable,
 } from 'react-native';
 import type { TimeSignature } from 'types';
-import { TIME_SIGNATURE_OPTIONS } from 'music-engine';
+import { TIME_SIGNATURE_OPTIONS } from 'types';
 
 interface TimeSignaturePickerProps {
   /** Currently selected time signature */

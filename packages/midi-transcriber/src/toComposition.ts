@@ -26,15 +26,8 @@ import type {
   TimeSignatureEvent,
   VolumeEvent,
 } from 'types';
-import { createTrack } from 'music-engine';
+import { createTrack, generateId } from 'music-engine/factories';
 import { gmProgramToInstrumentId } from './gmInstrumentMap';
-
-// Generate unique IDs
-let idCounter = 0;
-function generateId(prefix: string): string {
-  idCounter++;
-  return `${prefix}-${Date.now()}-${idCounter}`;
-}
 
 /**
  * Standard note values in ticks at 480 PPQ.

@@ -28,6 +28,7 @@ import {
   createMeasure,
   clearPersistedStorage,
   getChordPitches,
+  useScheduledNotes,
   type ChordType,
 } from 'music-engine';
 import { useUIStore } from '../store/uiStore';
@@ -39,7 +40,6 @@ import {
   stopPlayback,
   isPlaybackActive,
 } from 'audio-bridge';
-import type { ScheduledNote } from 'audio-bridge';
 import type { Duration, TimeSignature, KeySignature, Note, Pitch } from 'types';
 
 /**
@@ -185,6 +185,7 @@ export function NotationEditor() {
   // Playback state
   const [isPlaying, setIsPlaying] = useState(false);
   const [playingElementId, setPlayingElementId] = useState<string | null>(null);
+  const { getScheduledNotes } = useScheduledNotes();
 
   // Get effective duration (apply dotted if enabled)
   const effectiveDuration = useCallback((): Duration => {
@@ -323,52 +324,8 @@ export function NotationEditor() {
       }
     }
 
-    // Convert composition to scheduled notes
-    // Support both staves (new) and parts (legacy) structures
-    const track = composition.tracks[0];
-    const allMeasures = track?.staves && track.staves.length > 0
-      ? track.staves.flatMap(stave => stave.voices.flatMap(voice => voice.measures))
-      : track?.parts.flatMap(part => part.voices.flatMap(voice => voice.measures)) ?? [];
-
+    const scheduledNotes = getScheduledNotes();
     const tempo = composition.tempo ?? 120;
-    const quarterNoteSecs = 60 / tempo;
-
-    const scheduledNotes: ScheduledNote[] = [];
-
-    // Process all elements from all staves
-    for (const measure of allMeasures) {
-      for (const element of measure.elements) {
-        // Use startBeat for timing if available (MIDI imports), otherwise fall back to 0
-        const startBeat = 'startBeat' in element && element.startBeat !== undefined
-          ? element.startBeat
-          : 0;
-        const startTime = startBeat * quarterNoteSecs;
-
-        if (element.type === 'note') {
-          const note = element as Note;
-          scheduledNotes.push({
-            pitch: note.pitch,
-            duration: note.duration,
-            startTime,
-            id: note.id, // Include element ID for highlighting
-          });
-        } else if (element.type === 'chord') {
-          // Schedule all notes in chord at the same time
-          const chord = element as { type: 'chord'; id: string; notes: { pitch: Pitch }[]; duration: Duration };
-          for (const chordNote of chord.notes) {
-            scheduledNotes.push({
-              pitch: chordNote.pitch,
-              duration: chord.duration,
-              startTime,
-              id: chord.id, // All notes share chord ID for highlighting
-            });
-          }
-        }
-      }
-    }
-
-    // Sort by start time for proper playback order
-    scheduledNotes.sort((a, b) => a.startTime - b.startTime);
 
     if (scheduledNotes.length === 0) {
       console.log('No notes to play');
@@ -385,7 +342,7 @@ export function NotationEditor() {
         setPlayingElementId(null);
       },
     });
-  }, [isPlaying, composition]);
+  }, [isPlaying, composition, getScheduledNotes]);
 
   // Show loading while fonts load or initialization pending
   if (!fontsLoaded || !isInitialized) {

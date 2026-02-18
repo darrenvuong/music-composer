@@ -27,7 +27,6 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-error-boundary": "^6.1.0",
-    "soundfont-player": "^0.12.0",
     "types": "workspace:*",
     "ui": "workspace:*",
     "vexflow": "^5.0.0"

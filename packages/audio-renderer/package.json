@@ -9,7 +9,6 @@
     "test": "jest"
   },
   "dependencies": {
-    "audio-bridge": "workspace:*",
     "fluent-ffmpeg": "^2.1.3",
     "js-synthesizer": "^1.11.0"
   },

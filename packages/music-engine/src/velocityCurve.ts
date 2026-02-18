@@ -6,6 +6,8 @@
  */
 export type VelocityCurve = 'linear' | 'square' | 'logarithmic';
 
+export const DEFAULT_VELOCITY_CURVE = 'square' as const;
+
 /**
  * Apply velocity curve transformation.
  *

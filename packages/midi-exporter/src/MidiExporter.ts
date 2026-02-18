@@ -9,70 +9,17 @@ import { Midi } from '@tonejs/midi';
 // Import directly from specific files to avoid pulling in react-native via barrel export
 import { pitchToMidi } from 'music-engine/pitchUtils';
 import { durationToBeats } from 'music-engine/duration';
-import { applyVelocityCurve } from 'music-engine/velocityCurve';
+import { applyVelocityCurve, DEFAULT_VELOCITY_CURVE } from 'music-engine/velocityCurve';
+import { fifthsToMajorKey, fifthsToMinorKey } from 'music-engine/musicTheory';
 import type {
   Composition,
   Note,
   Chord,
   PedalEvent,
   TempoEvent,
-  TimeSignatureEvent,
-  VolumeEvent,
-  HairpinEvent,
 } from 'types';
 
-// Default velocity when not specified
-// Canonical source: packages/audio-renderer/src/audioConfig.ts (keep in sync)
 const DEFAULT_VELOCITY = 80;
-
-/**
- * Map fifths value to key name for major keys.
- */
-function fifthsToMajorKey(fifths: number): string {
-  const keys: Record<string, string> = {
-    '-7': 'Cb',
-    '-6': 'Gb',
-    '-5': 'Db',
-    '-4': 'Ab',
-    '-3': 'Eb',
-    '-2': 'Bb',
-    '-1': 'F',
-    '0': 'C',
-    '1': 'G',
-    '2': 'D',
-    '3': 'A',
-    '4': 'E',
-    '5': 'B',
-    '6': 'F#',
-    '7': 'C#',
-  };
-  return keys[String(fifths)] ?? 'C';
-}
-
-/**
- * Map fifths value to key name for minor keys.
- * Minor keys are relative to their parallel major.
- */
-function fifthsToMinorKey(fifths: number): string {
-  const keys: Record<string, string> = {
-    '-7': 'Ab',
-    '-6': 'Eb',
-    '-5': 'Bb',
-    '-4': 'F',
-    '-3': 'C',
-    '-2': 'G',
-    '-1': 'D',
-    '0': 'A',
-    '1': 'E',
-    '2': 'B',
-    '3': 'F#',
-    '4': 'C#',
-    '5': 'G#',
-    '6': 'D#',
-    '7': 'A#',
-  };
-  return keys[String(fifths)] ?? 'A';
-}
 
 /**
  * Intermediate note structure for processing ties.
@@ -449,8 +396,7 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
         midi: event.midi,
         ticks: beatToTicks(event.startBeat),
         durationTicks: beatToTicks(event.durationBeats),
-        // Velocity curve value kept in sync with packages/audio-renderer/src/audioConfig.ts DEFAULT_VELOCITY_CURVE
-        velocity: applyVelocityCurve(event.velocity, 'square') / 127,
+        velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
       });
     }
 

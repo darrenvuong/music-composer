@@ -65,7 +65,7 @@ const VCSL_MAP: Record<string, string> = {
  * Maps our instrument IDs to General MIDI soundfont names.
  * GM is smaller file size, faster to load.
  */
-const SOUNDFONT_MAP: Record<string, string> = {
+export const SOUNDFONT_MAP: Record<string, string> = {
   // Piano (GM 0-7)
   piano: 'acoustic_grand_piano',
   'bright-piano': 'bright_acoustic_piano',

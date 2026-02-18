@@ -12,6 +12,7 @@ import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
 import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY } from './audioConfig';
+import { SOUNDFONT_MAP } from './instrumentLoader';
 
 export interface StemExportOptions {
   format: 'wav' | 'mp3';
@@ -27,78 +28,13 @@ export interface ExportedStem {
 }
 
 /**
- * Soundfont instrument name mappings for stem export.
- * Maps instrument IDs to General MIDI soundfont names.
- */
-const EXPORT_SOUNDFONT_MAP: Record<string, string> = {
-  piano: 'acoustic_grand_piano',
-  'bright-piano': 'bright_acoustic_piano',
-  'electric-grand-piano': 'electric_grand_piano',
-  'electric-piano-1': 'electric_piano_1',
-  'electric-piano-2': 'electric_piano_2',
-  harpsichord: 'harpsichord',
-  clavinet: 'clavinet',
-  celesta: 'celesta',
-  glockenspiel: 'glockenspiel',
-  vibraphone: 'vibraphone',
-  marimba: 'marimba',
-  xylophone: 'xylophone',
-  'tubular-bells': 'tubular_bells',
-  dulcimer: 'dulcimer',
-  'pipe-organ': 'church_organ',
-  accordion: 'accordion',
-  harmonica: 'harmonica',
-  'acoustic-guitar-nylon': 'acoustic_guitar_nylon',
-  'acoustic-guitar-steel': 'acoustic_guitar_steel',
-  'electric-guitar-jazz': 'electric_guitar_jazz',
-  'electric-guitar-clean': 'electric_guitar_clean',
-  'acoustic-bass': 'acoustic_bass',
-  'electric-bass': 'electric_bass_finger',
-  violin: 'violin',
-  viola: 'viola',
-  cello: 'cello',
-  contrabass: 'contrabass',
-  'tremolo-strings': 'tremolo_strings',
-  'pizzicato-strings': 'pizzicato_strings',
-  harp: 'orchestral_harp',
-  timpani: 'timpani',
-  'string-ensemble-1': 'string_ensemble_1',
-  'string-ensemble-2': 'string_ensemble_2',
-  'choir-aahs': 'choir_aahs',
-  'voice-oohs': 'voice_oohs',
-  trumpet: 'trumpet',
-  trombone: 'trombone',
-  tuba: 'tuba',
-  'french-horn': 'french_horn',
-  'brass-section': 'brass_section',
-  'soprano-sax': 'soprano_sax',
-  'alto-saxophone': 'alto_sax',
-  'tenor-saxophone': 'tenor_sax',
-  'baritone-sax': 'baritone_sax',
-  oboe: 'oboe',
-  'english-horn': 'english_horn',
-  bassoon: 'bassoon',
-  clarinet: 'clarinet',
-  piccolo: 'piccolo',
-  flute: 'flute',
-  recorder: 'recorder',
-  'pan-flute': 'pan_flute',
-  sitar: 'sitar',
-  banjo: 'banjo',
-  bagpipe: 'bagpipe',
-  fiddle: 'fiddle',
-  'steel-drums': 'steel_drums',
-  default: 'acoustic_grand_piano',
-};
-
-/**
  * Resolve an instrument ID to a GM soundfont name for offline rendering.
  * Strips -gm suffix and falls back to acoustic_grand_piano.
  */
 function resolveGmSoundfontName(instrumentId: string | undefined): string {
   if (!instrumentId) return 'acoustic_grand_piano';
   const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
-  return EXPORT_SOUNDFONT_MAP[baseId] || 'acoustic_grand_piano';
+  return SOUNDFONT_MAP[baseId] || 'acoustic_grand_piano';
 }
 
 /**

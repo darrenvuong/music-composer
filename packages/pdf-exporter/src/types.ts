@@ -1,3 +1,5 @@
+import type { TimeSignature } from 'types';
+
 /**
  * PDF export options for sheet music rendering
  */
@@ -9,10 +11,7 @@ export interface PdfExportOptions {
   /** Tempo in BPM */
   tempo?: number;
   /** Time signature */
-  timeSignature?: {
-    numerator: number;
-    denominator: number;
-  };
+  timeSignature?: TimeSignature;
   /** Key signature display string (e.g., "C major", "G major") */
   keySignature?: string;
   /** Page size, defaults to 'a4' */
@@ -39,10 +38,7 @@ export interface CompositionMetadata {
   /** Tempo in BPM */
   tempo?: number;
   /** Time signature */
-  timeSignature?: {
-    numerator: number;
-    denominator: number;
-  };
+  timeSignature?: TimeSignature;
   /** Key signature display string */
   keySignature?: string;
 }

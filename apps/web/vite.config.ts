@@ -12,7 +12,9 @@ export default defineConfig({
       'types': path.resolve(__dirname, '../../packages/types/src'),
       'music-engine': path.resolve(__dirname, '../../packages/music-engine/src'),
       'audio-bridge': path.resolve(__dirname, '../../packages/audio-bridge/src'),
-      // Use web-specific UI exports (excludes React Native components)
+      // UI package: web.ts is the web entry point (includes web-only components + shared store)
+      // ui/web is an explicit subpath for web-only notation components
+      'ui/web': path.resolve(__dirname, '../../packages/ui/src/web.ts'),
       'ui': path.resolve(__dirname, '../../packages/ui/src/web.ts'),
       // Force single React instance across all packages (hoisted to monorepo root)
       'react': path.resolve(__dirname, '../../node_modules/react'),
@@ -22,7 +24,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom', 'zustand'],
   },
   optimizeDeps: {
-    include: ['vexflow', 'soundfont-player', 'react', 'react-dom', 'zustand'],
+    include: ['vexflow', 'react', 'react-dom', 'zustand'],
     exclude: ['react-native', '@react-native-async-storage/async-storage'],
   },
 })

@@ -8,7 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import type { KeySignature } from 'types';
-import { KEY_SIGNATURE_OPTIONS, FIFTHS_TO_KEY_LABEL } from 'music-engine';
+import { KEY_SIGNATURE_OPTIONS, FIFTHS_TO_KEY_LABEL } from 'types';
 
 // Map fifths to short label for button display
 function fifthsToLabel(fifths: number): string {

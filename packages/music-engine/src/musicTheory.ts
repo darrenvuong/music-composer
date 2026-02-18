@@ -69,6 +69,33 @@ export function isMeasureFull(
 }
 
 /**
+ * Map fifths value to key name for major keys.
+ */
+export function fifthsToMajorKey(fifths: number): string {
+  const keys: Record<string, string> = {
+    '-7': 'Cb', '-6': 'Gb', '-5': 'Db', '-4': 'Ab',
+    '-3': 'Eb', '-2': 'Bb', '-1': 'F', '0': 'C',
+    '1': 'G', '2': 'D', '3': 'A', '4': 'E',
+    '5': 'B', '6': 'F#', '7': 'C#',
+  };
+  return keys[String(fifths)] ?? 'C';
+}
+
+/**
+ * Map fifths value to key name for minor keys.
+ * Minor keys are relative to their parallel major.
+ */
+export function fifthsToMinorKey(fifths: number): string {
+  const keys: Record<string, string> = {
+    '-7': 'Ab', '-6': 'Eb', '-5': 'Bb', '-4': 'F',
+    '-3': 'C', '-2': 'G', '-1': 'D', '0': 'A',
+    '1': 'E', '2': 'B', '3': 'F#', '4': 'C#',
+    '5': 'G#', '6': 'D#', '7': 'A#',
+  };
+  return keys[String(fifths)] ?? 'A';
+}
+
+/**
  * Apply dotted duration modifier.
  * Dotted note = 1.5x original duration = 3/2 ratio.
  */

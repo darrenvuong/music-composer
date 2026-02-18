@@ -1,6 +1,6 @@
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import type { Duration } from 'types';
-import { DURATION_OPTIONS } from 'music-engine';
+import { DURATION_OPTIONS } from 'types';
 
 interface DurationPickerProps {
   selectedDuration: Duration;

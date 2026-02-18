@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { ScoreView } from './ScoreView';
 import { EditingPanel } from './EditingPanel';
-import { DebugPanel } from 'ui';
+import { DebugPanel } from 'ui/web';
 import { ExportDropdown } from './ExportDropdown';
 import { CreativeInputPanel } from './creative/CreativeInputPanel';
 import { TrackPanel } from './TrackPanel';

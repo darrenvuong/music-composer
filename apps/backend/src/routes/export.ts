@@ -11,9 +11,6 @@ import { AudioQuality } from 'audio-renderer';
 
 export const exportRouter = Router();
 
-// Initialize on first request (lazy init)
-let initialized = false;
-
 /**
  * POST /api/export/audio
  *
@@ -28,11 +25,7 @@ let initialized = false;
  */
 exportRouter.post('/audio', async (req: Request, res: Response) => {
   try {
-    // Lazy initialization
-    if (!initialized) {
-      await initializeExportService();
-      initialized = true;
-    }
+    await initializeExportService();
 
     const composition: Composition = req.body.composition;
     const format: AudioFormat = req.body.format || 'mp3';
@@ -91,7 +84,6 @@ exportRouter.post('/audio', async (req: Request, res: Response) => {
 exportRouter.get('/health', async (req: Request, res: Response) => {
   try {
     await initializeExportService();
-    initialized = true;
     const rendererInfo = getRendererInfo();
     res.json({
       status: 'ok',

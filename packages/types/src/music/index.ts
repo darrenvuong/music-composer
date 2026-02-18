@@ -43,3 +43,6 @@ export type { ScheduledNote } from './playback';
 
 // Drum types
 export type { DrumSound, DrumKit, StepsPerBar, DrumPattern } from './drum';
+
+// Music constants
+export * from './constants';

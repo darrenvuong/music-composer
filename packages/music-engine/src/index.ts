@@ -58,8 +58,8 @@ export * from './logger';
 // Beat calculation utilities
 export { getElementBeatPosition } from './utilities/beatCalculation';
 
-// Duration conversion utilities (ms <-> Duration)
-export { msToDuration, durationToMs } from './utilities/durationUtils';
+// Duration conversion utilities (ms <-> Duration, quantization)
+export { msToDuration, durationToMs, quantizeDuration } from './utilities/durationUtils';
 
 // Composition utilities (pure functions extracted from useCompositionActions)
 export {
@@ -73,6 +73,7 @@ export {
 export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
 export { useCompositionActions } from './hooks/useCompositionActions';
+export { useScheduledNotes } from './hooks/useScheduledNotes';
 export { useNotationEditor } from './hooks/useNotationEditor';
 export type { NotationEditorState } from './hooks/useNotationEditor';
 

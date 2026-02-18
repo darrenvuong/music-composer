@@ -11,13 +11,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      soundfont-player:
-        specifier: ^0.12.0
-        version: 0.12.0
-      vexflow:
-        specifier: ^5.0.0
-        version: 5.0.0
     devDependencies:
       eslint-config-expo:
         specifier: ^7.0.0
@@ -170,7 +163,7 @@ importers:
         version: 10.0.0(eslint@8.57.1)(typescript@5.9.3)
       jest:
         specifier: ^29.7.0
-        version: 29.7.0
+        version: 29.7.0(@types/node@20.19.30)
       jest-expo:
         specifier: ~54.0.16
         version: 54.0.16(@babel/core@7.28.6)(expo@54.0.32)(jest@29.7.0)(react-native@0.81.5)(react@19.2.4)
@@ -213,9 +206,6 @@ importers:
       react-error-boundary:
         specifier: ^6.1.0
         version: 6.1.0(react@19.2.4)
-      soundfont-player:
-        specifier: ^0.12.0
-        version: 0.12.0
       types:
         specifier: workspace:*
         version: link:../../packages/types
@@ -299,9 +289,6 @@ importers:
       smplr:
         specifier: ^0.16.4
         version: 0.16.4
-      soundfont-player:
-        specifier: ^0.12.0
-        version: 0.12.0
       types:
         specifier: workspace:*
         version: link:../types
@@ -314,7 +301,7 @@ importers:
         version: 29.5.14
       jest:
         specifier: ^29.7.0
-        version: 29.7.0
+        version: 29.7.0(@types/node@20.19.30)
       jest-environment-jsdom:
         specifier: ^29.7.0
         version: 29.7.0
@@ -327,9 +314,6 @@ importers:
 
   packages/audio-renderer:
     dependencies:
-      audio-bridge:
-        specifier: workspace:*
-        version: link:../audio-bridge
       fluent-ffmpeg:
         specifier: ^2.1.3
         version: 2.1.3
@@ -389,7 +373,7 @@ importers:
         version: 29.5.14
       jest:
         specifier: ^29.7.0
-        version: 29.7.0
+        version: 29.7.0(@types/node@20.19.30)
       midi-transcriber:
         specifier: workspace:^
         version: link:../midi-transcriber
@@ -417,7 +401,7 @@ importers:
         version: 29.5.14
       jest:
         specifier: ^29.7.0
-        version: 29.7.0
+        version: 29.7.0(@types/node@20.19.30)
       ts-jest:
         specifier: ^29.4.6
         version: 29.4.6(@babel/core@7.28.6)(jest@29.7.0)(typescript@5.8.3)
@@ -430,12 +414,12 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: ^2.2.0
         version: 2.2.0(react-native@0.81.5)
-      creative-input:
-        specifier: workspace:*
-        version: link:../creative-input
       fraction.js:
         specifier: ^5.3.4
         version: 5.3.4
+      react:
+        specifier: ^19.2.0
+        version: 19.2.4
       types:
         specifier: workspace:*
         version: link:../types
@@ -444,14 +428,14 @@ importers:
         version: 2.3.0(zustand@5.0.10)
       zustand:
         specifier: ^5.0.10
-        version: 5.0.10(react@19.2.4)
+        version: 5.0.10(@types/react@18.3.27)(react@19.2.4)
     devDependencies:
       '@types/jest':
         specifier: ^29.5.0
         version: 29.5.14
       jest:
         specifier: ^29.7.0
-        version: 29.7.0
+        version: 29.7.0(@types/node@20.19.30)
       ts-jest:
         specifier: ^29.4.6
         version: 29.4.6(@babel/core@7.28.6)(jest@29.7.0)(typescript@5.9.3)
@@ -498,6 +482,9 @@ importers:
       svg2pdf.js:
         specifier: ^2.2.4
         version: 2.7.0(jspdf@2.5.2)
+      types:
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@types/jest':
         specifier: ^29.5.0
@@ -529,9 +516,6 @@ importers:
 
   packages/ui:
     dependencies:
-      music-engine:
-        specifier: workspace:*
-        version: link:../music-engine
       react:
         specifier: ^19.2.0
         version: 19.2.4
@@ -541,6 +525,9 @@ importers:
       types:
         specifier: workspace:*
         version: link:../types
+      zustand:
+        specifier: ^5.0.10
+        version: 5.0.10(@types/react@18.3.27)(react@19.2.4)
     devDependencies:
       '@types/react':
         specifier: ~18.3.12
@@ -3962,7 +3949,7 @@ packages:
       jest:
         optional: true
     dependencies:
-      jest: 29.7.0
+      jest: 29.7.0(@types/node@20.19.30)
       jest-matcher-utils: 29.7.0
       pretty-format: 29.7.0
       react: 19.2.4
@@ -5005,10 +4992,6 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  /adsr@1.0.1:
-    resolution: {integrity: sha512-thr9LK4jxApOzBA33IWOA83bXJFbyfbeozpHXyrMQOIhUni198uRxXqDhobW0S/51iokqty2Yz2WbLZbE6tntQ==}
-    dev: false
-
   /agent-base@6.0.2:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
     engines: {node: '>= 6.0.0'}
@@ -5245,10 +5228,6 @@ packages:
     resolution: {integrity: sha512-Wm6ukoaOGJi/73p/cl2GvLjTI5JM1k/O14isD73YML8StrH/7/lRFgmg8nICZgD3bZZvjwCGxtMOD3wWNAu8cg==}
     engines: {node: '>= 4.5.0'}
     hasBin: true
-    dev: false
-
-  /audio-loader@0.5.0:
-    resolution: {integrity: sha512-mEoYRjZhqkBSen/X9i2PNosqvafEsur8bI5MNoPr0wsJu9Nzlul3Yv1elYeMPsXxTxYhXLY8AZlScBvaK4mydg==}
     dev: false
 
   /audiobuffer-to-wav@1.0.0:
@@ -5921,25 +5900,6 @@ packages:
       js-yaml: 3.14.2
       parse-json: 4.0.0
     dev: false
-
-  /create-jest@29.7.0:
-    resolution: {integrity: sha512-Adz2bdH0Vq3F53KEMJOoftQFutWCukm6J24wbPWRO4k1kMY7gS7ds/uoJkNuV8wDCtWWnuwGcJwpWcih+zEW1Q==}
-    engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-    hasBin: true
-    dependencies:
-      '@jest/types': 29.6.3
-      chalk: 4.1.2
-      exit: 0.1.2
-      graceful-fs: 4.2.11
-      jest-config: 29.7.0
-      jest-util: 29.7.0
-      prompts: 2.4.2
-    transitivePeerDependencies:
-      - '@types/node'
-      - babel-plugin-macros
-      - supports-color
-      - ts-node
-    dev: true
 
   /create-jest@29.7.0(@types/node@20.19.30):
     resolution: {integrity: sha512-Adz2bdH0Vq3F53KEMJOoftQFutWCukm6J24wbPWRO4k1kMY7gS7ds/uoJkNuV8wDCtWWnuwGcJwpWcih+zEW1Q==}
@@ -8495,34 +8455,6 @@ packages:
       - supports-color
     dev: true
 
-  /jest-cli@29.7.0:
-    resolution: {integrity: sha512-OVVobw2IubN/GSYsxETi+gOe7Ka59EFMR/twOU3Jb2GnKKeMGJB5SGUUrEz3SFVmJASUdZUzy83sLNNQ2gZslg==}
-    engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-    hasBin: true
-    peerDependencies:
-      node-notifier: ^8.0.1 || ^9.0.0 || ^10.0.0
-    peerDependenciesMeta:
-      node-notifier:
-        optional: true
-    dependencies:
-      '@jest/core': 29.7.0
-      '@jest/test-result': 29.7.0
-      '@jest/types': 29.6.3
-      chalk: 4.1.2
-      create-jest: 29.7.0
-      exit: 0.1.2
-      import-local: 3.2.0
-      jest-config: 29.7.0
-      jest-util: 29.7.0
-      jest-validate: 29.7.0
-      yargs: 17.7.2
-    transitivePeerDependencies:
-      - '@types/node'
-      - babel-plugin-macros
-      - supports-color
-      - ts-node
-    dev: true
-
   /jest-cli@29.7.0(@types/node@20.19.30):
     resolution: {integrity: sha512-OVVobw2IubN/GSYsxETi+gOe7Ka59EFMR/twOU3Jb2GnKKeMGJB5SGUUrEz3SFVmJASUdZUzy83sLNNQ2gZslg==}
     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
@@ -8549,45 +8481,6 @@ packages:
       - babel-plugin-macros
       - supports-color
       - ts-node
-    dev: true
-
-  /jest-config@29.7.0:
-    resolution: {integrity: sha512-uXbpfeQ7R6TZBqI3/TxCU4q4ttk3u0PJeC+E0zbfSoSjq6bJ7buBPxzQPL0ifrkY4DNu4JUdk0ImlBUYi840eQ==}
-    engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-    peerDependencies:
-      '@types/node': '*'
-      ts-node: '>=9.0.0'
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-      ts-node:
-        optional: true
-    dependencies:
-      '@babel/core': 7.28.6
-      '@jest/test-sequencer': 29.7.0
-      '@jest/types': 29.6.3
-      babel-jest: 29.7.0(@babel/core@7.28.6)
-      chalk: 4.1.2
-      ci-info: 3.9.0
-      deepmerge: 4.3.1
-      glob: 7.2.3
-      graceful-fs: 4.2.11
-      jest-circus: 29.7.0
-      jest-environment-node: 29.7.0
-      jest-get-type: 29.6.3
-      jest-regex-util: 29.6.3
-      jest-resolve: 29.7.0
-      jest-runner: 29.7.0
-      jest-util: 29.7.0
-      jest-validate: 29.7.0
-      micromatch: 4.0.8
-      parse-json: 5.2.0
-      pretty-format: 29.7.0
-      slash: 3.0.0
-      strip-json-comments: 3.1.1
-    transitivePeerDependencies:
-      - babel-plugin-macros
-      - supports-color
     dev: true
 
   /jest-config@29.7.0(@types/node@20.19.30):
@@ -8997,7 +8890,7 @@ packages:
     dependencies:
       ansi-escapes: 6.2.1
       chalk: 4.1.2
-      jest: 29.7.0
+      jest: 29.7.0(@types/node@20.19.30)
       jest-regex-util: 29.6.3
       jest-watcher: 29.7.0
       slash: 5.1.0
@@ -9027,27 +8920,6 @@ packages:
       jest-util: 29.7.0
       merge-stream: 2.0.0
       supports-color: 8.1.1
-
-  /jest@29.7.0:
-    resolution: {integrity: sha512-NIy3oAFp9shda19hy4HK0HRTWKtPJmGdnvywu01nOqNC2vZg+Z+fvJDxpMQA88eb2I9EcafcdjYgsDthnYTvGw==}
-    engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-    hasBin: true
-    peerDependencies:
-      node-notifier: ^8.0.1 || ^9.0.0 || ^10.0.0
-    peerDependenciesMeta:
-      node-notifier:
-        optional: true
-    dependencies:
-      '@jest/core': 29.7.0
-      '@jest/types': 29.6.3
-      import-local: 3.2.0
-      jest-cli: 29.7.0
-    transitivePeerDependencies:
-      - '@types/node'
-      - babel-plugin-macros
-      - supports-color
-      - ts-node
-    dev: true
 
   /jest@29.7.0(@types/node@20.19.30):
     resolution: {integrity: sha512-NIy3oAFp9shda19hy4HK0HRTWKtPJmGdnvywu01nOqNC2vZg+Z+fvJDxpMQA88eb2I9EcafcdjYgsDthnYTvGw==}
@@ -10005,10 +9877,6 @@ packages:
     resolution: {integrity: sha512-B5SnBC6i2bwJIXTY9MElIydJwAmnKx+r5eJ1jknTLetzLflEl0GWveuBB6ACrQpecSRkOB6fhTx1PwXk2BVxnA==}
     dev: false
 
-  /midimessage@1.0.5:
-    resolution: {integrity: sha512-MPJ2tDupFOfZB5/PLp8fri1IS4fd9hPj0Bio//FBhWRQ+TsJA7/49CF1aJyraDxa0Jq8zMHAwrwXl2GINvLvgw==}
-    dev: false
-
   /mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
     engines: {node: '>= 0.6'}
@@ -10157,14 +10025,6 @@ packages:
   /normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
-
-  /note-parser@1.1.0:
-    resolution: {integrity: sha512-YTqWQBsRp40EFrEznnkGtmx68gcgOQ8CdoBspqGBA3G1/4mJwIYbDe/vuNpX3oGX2DhP7b1dBgTmj7p3Zr0P1Q==}
-    dev: false
-
-  /note-parser@2.0.1:
-    resolution: {integrity: sha512-w9o6Fv46y3NsFxeezTZSmftBtUM/ypme6iZWVrTJvvsD5RN+w0XNDePWtfreNrZFL3jSjBFhadPoXb+pJO4UdA==}
-    dev: false
 
   /npm-package-arg@11.0.3:
     resolution: {integrity: sha512-sHGJy8sOC1YraBywpzQlIKBE4pBbGbiF95U6Auspzyem956E0+FtDtsx1ZxlOJkQCZ1AFXAY/yuvtFYrOxF+Bw==}
@@ -11438,14 +11298,6 @@ packages:
   /safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
 
-  /sample-player@0.5.5:
-    resolution: {integrity: sha512-VQ9pXPJ1m/eTH8QK6OQ8Dn/HSVToNyY9w9vnv+y/yjkJeRm87tJ/gBEm66jItfSLhKe6VG1DfX8+oT+Mg7QUpg==}
-    dependencies:
-      adsr: 1.0.1
-      midimessage: 1.0.5
-      note-parser: 1.1.0
-    dev: false
-
   /sax@1.4.4:
     resolution: {integrity: sha512-1n3r/tGXO6b6VXMdFT54SHzT9ytu9yr7TaELowdYpMqY/Ao7EnlQGmAQ1+RatX7Tkkdm6hONI2owqNx2aZj5Sw==}
     engines: {node: '>=11.0.0'}
@@ -11664,14 +11516,6 @@ packages:
   /smplr@0.16.4:
     resolution: {integrity: sha512-huIW2uSAuHTqjqCf2sqg3q03q/y1D1fhj2fR5jkP/u3cakbB5bMTk1z7SCdN45G5DRakrWwtUPcovsfMpeNr1w==}
     engines: {node: '>=14.0.0'}
-    dev: false
-
-  /soundfont-player@0.12.0:
-    resolution: {integrity: sha512-8BJIsAt7h1PK3thSZDgF6zecgGhYkK74JnZO8WRZi3h34qG6H/DYlnv7cpRvL7Q9C8N6qld4Qwj7nJsX1gYjEA==}
-    dependencies:
-      audio-loader: 0.5.0
-      note-parser: 2.0.1
-      sample-player: 0.5.5
     dev: false
 
   /source-map-js@1.2.1:
@@ -13272,10 +13116,10 @@ packages:
     peerDependencies:
       zustand: ^4.3.0 || ^5.0.0
     dependencies:
-      zustand: 5.0.10(react@19.2.4)
+      zustand: 5.0.10(@types/react@18.3.27)(react@19.2.4)
     dev: false
 
-  /zustand@5.0.10(react@19.2.4):
+  /zustand@5.0.10(@types/react@18.3.27)(react@19.2.4):
     resolution: {integrity: sha512-U1AiltS1O9hSy3rul+Ub82ut2fqIAefiSuwECWt6jlMVUGejvf+5omLcRBSzqbRagSM3hQZbtzdeRc6QVScXTg==}
     engines: {node: '>=12.20.0'}
     peerDependencies:
@@ -13293,5 +13137,6 @@ packages:
       use-sync-external-store:
         optional: true
     dependencies:
+      '@types/react': 18.3.27
       react: 19.2.4
     dev: false
