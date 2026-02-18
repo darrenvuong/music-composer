@@ -13,11 +13,7 @@ import * as os from 'os';
 
 const execAsync = promisify(exec);
 
-/**
- * Default reverb parameters matching frontend (notePlayer.web.ts)
- */
-export const DEFAULT_REVERB_DECAY = 2.0;
-export const DEFAULT_WET_MIX = 0.15; // 15% wet, 85% dry
+import { REVERB_DECAY, REVERB_WET_MIX, PEAK_NORMALIZE_TARGET_DB } from './audioConfig';
 
 /**
  * Options for reverb processing
@@ -115,7 +111,7 @@ export async function generateImpulseResponseWav(
  */
 export async function peakNormalizeWav(
   wavBuffer: Buffer,
-  targetDb: number = -1
+  targetDb: number = PEAK_NORMALIZE_TARGET_DB
 ): Promise<Buffer> {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'normalize-'));
   const inputPath = path.join(tempDir, 'input.wav');
@@ -172,7 +168,7 @@ export async function applyReverbToWav(
   wavBuffer: Buffer,
   options: ReverbOptions = {}
 ): Promise<Buffer> {
-  const { decay = DEFAULT_REVERB_DECAY, wetMix = DEFAULT_WET_MIX } = options;
+  const { decay = REVERB_DECAY, wetMix = REVERB_WET_MIX } = options;
 
   // Create temp directory for processing
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'reverb-'));

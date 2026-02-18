@@ -4,9 +4,8 @@ import * as path from 'path';
 import {
   generateImpulseResponseWav,
   applyReverbToWav,
-  DEFAULT_REVERB_DECAY,
-  DEFAULT_WET_MIX,
 } from '../reverb';
+import { REVERB_DECAY, REVERB_WET_MIX } from '../audioConfig';
 
 // Mock child_process.exec
 jest.mock('child_process', () => ({
@@ -117,8 +116,8 @@ describe('reverb', () => {
           expect(cmd).toContain('-filter_complex');
 
           // Check dry/wet volume levels in the filter graph
-          const dryLevel = (1 - DEFAULT_WET_MIX).toFixed(4);
-          const wetLevel = DEFAULT_WET_MIX.toFixed(4);
+          const dryLevel = (1 - REVERB_WET_MIX).toFixed(4);
+          const wetLevel = REVERB_WET_MIX.toFixed(4);
           expect(cmd).toContain(`volume=${dryLevel}`);
           expect(cmd).toContain(`volume=${wetLevel}`);
 
@@ -185,8 +184,8 @@ describe('reverb', () => {
 
   describe('defaults', () => {
     it('exports correct default values', () => {
-      expect(DEFAULT_REVERB_DECAY).toBe(2.0);
-      expect(DEFAULT_WET_MIX).toBe(0.15);
+      expect(REVERB_DECAY).toBe(2.0);
+      expect(REVERB_WET_MIX).toBe(0.15);
     });
   });
 });

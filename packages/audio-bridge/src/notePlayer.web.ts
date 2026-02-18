@@ -15,6 +15,25 @@ import { SplendidGrandPiano, Soundfont } from 'smplr';
 import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
 import { soundEffectLoader } from './soundEffectLoader';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
+import {
+  REVERB_DECAY,
+  REVERB_WET_MIX,
+  PIANO_NOTE_LOW,
+  PIANO_NOTE_HIGH,
+  STEREO_PAN_RANGE,
+  METRONOME_FREQUENCY_ACCENT,
+  METRONOME_FREQUENCY_NORMAL,
+  METRONOME_DURATION,
+  METRONOME_VOLUME,
+  METRONOME_ACCENT_GAIN,
+  METRONOME_NORMAL_GAIN,
+  DEFAULT_PLAYBACK_VELOCITY,
+  SOFT_PEDAL_GAIN,
+  SCHEDULER_LOOKAHEAD,
+  SCHEDULER_INTERVAL,
+  LATE_NOTE_TOLERANCE,
+  STARTUP_BUFFER,
+} from './audioConfig';
 
 /**
  * Available instrument types.
@@ -57,34 +76,22 @@ let dryGain: GainNode | null = null;
 let wetGain: GainNode | null = null;
 let masterOutput: GainNode | null = null;
 
-// Default reverb settings
-const REVERB_DECAY = 2.0;     // Reverb tail length in seconds
-const REVERB_WET_MIX = 0.15;  // 15% wet signal (subtle room)
-
-// Stereo positioning settings
-// Piano: A0 (21) to C8 (108), middle is around E4 (64)
-const PIANO_LOW = 21;   // A0
-const PIANO_HIGH = 108; // C8
-const PAN_RANGE = 0.15; // Subtle stereo: -0.15 (left) to +0.15 (right)
+// Reverb, stereo positioning, metronome, scheduling constants
+// are imported from ./audioConfig
 
 // Track currently playing notes for dynamic panning
 const activeNotes: Map<number, { midi: number; endTime: number }> = new Map();
 let noteIdCounter = 0;
 
-// Metronome settings
 let metronomeGain: GainNode | null = null;
-const METRONOME_FREQUENCY_ACCENT = 1000; // Hz for accent beat (beat 1)
-const METRONOME_FREQUENCY_NORMAL = 800;  // Hz for normal beats
-const METRONOME_DURATION = 0.05;         // Click duration in seconds
-const METRONOME_VOLUME = 0.3;            // Volume (0-1)
 
 /**
  * Calculate stereo pan position for a MIDI note.
  * Low notes pan left, high notes pan right.
  */
 function midiToPan(midi: number): number {
-  const normalized = (midi - PIANO_LOW) / (PIANO_HIGH - PIANO_LOW);
-  return (normalized * 2 - 1) * PAN_RANGE; // -PAN_RANGE to +PAN_RANGE
+  const normalized = (midi - PIANO_NOTE_LOW) / (PIANO_NOTE_HIGH - PIANO_NOTE_LOW);
+  return (normalized * 2 - 1) * STEREO_PAN_RANGE; // -STEREO_PAN_RANGE to +STEREO_PAN_RANGE
 }
 
 /**
@@ -409,7 +416,7 @@ function scheduleMetronomeClick(audioTime: number, isAccent: boolean): void {
 
   // Quick attack, quick decay for a clean click
   clickGain.gain.setValueAtTime(0, audioTime);
-  clickGain.gain.linearRampToValueAtTime(isAccent ? 1.0 : 0.7, audioTime + 0.005);
+  clickGain.gain.linearRampToValueAtTime(isAccent ? METRONOME_ACCENT_GAIN : METRONOME_NORMAL_GAIN, audioTime + 0.005);
   clickGain.gain.exponentialRampToValueAtTime(0.001, audioTime + METRONOME_DURATION);
 
   oscillator.connect(clickGain);
@@ -437,7 +444,7 @@ export function playNote(
   duration: Duration,
   options: { tempo?: number; velocity?: number } = {}
 ): void {
-  const { tempo = 120, velocity = 0.7 } = options;
+  const { tempo = 120, velocity = DEFAULT_PLAYBACK_VELOCITY } = options;
 
   if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -489,10 +496,7 @@ export function stopAllNotes(): void {
   }
 }
 
-// Lookahead scheduling constants
-const LOOKAHEAD_TIME = 0.25;   // Schedule 250ms ahead (increased for dense MIDIs)
-const SCHEDULE_INTERVAL = 15;  // Check every 15ms (more frequent for better timing)
-const LATE_NOTE_TOLERANCE = 1.0; // Allow notes up to 1s in the past (Web Audio plays them immediately)
+// Lookahead scheduling constants imported from ./audioConfig
 
 // Playback state
 let isPlaying = false;
@@ -953,7 +957,6 @@ export async function playComposition(
   // Record when playback started on the audio clock
   // Add a small buffer (10ms) to ensure first notes aren't missed due to
   // timing race between setting playbackStartTime and first scheduler run
-  const STARTUP_BUFFER = 0.01; // 10ms
   const playbackStartTime = audioContext.currentTime + STARTUP_BUFFER;
   playbackStartTimeRef = playbackStartTime; // Store for position tracking
   let nextNoteIndex = 0;
@@ -972,7 +975,7 @@ export async function playComposition(
 
     const currentTime = ctx.currentTime;
     const elapsedTime = currentTime - playbackStartTime;
-    const scheduleUntil = elapsedTime + LOOKAHEAD_TIME;
+    const scheduleUntil = elapsedTime + SCHEDULER_LOOKAHEAD;
 
     // Schedule all notes that fall within the lookahead window
     while (
@@ -1019,11 +1022,11 @@ export async function playComposition(
         }
 
         const midi = pitchToMidi(note.pitch);
-        let velocity = note.velocity !== undefined ? note.velocity / 127 : 0.7;
+        let velocity = note.velocity !== undefined ? note.velocity / 127 : DEFAULT_PLAYBACK_VELOCITY;
 
-        // Apply soft pedal (una corda) - reduces gain by ~30%
+        // Apply soft pedal (una corda) - reduces gain
         if (isSoftPedalActive(note.startTime, pedalEvents, tempo)) {
-          velocity *= 0.7;
+          velocity *= SOFT_PEDAL_GAIN;
         }
 
         // Apply volume/expression (CC7, CC11)
@@ -1152,7 +1155,7 @@ export async function playComposition(
         stopScheduler();
         isPlaying = false;
         if (onComplete) onComplete();
-      } else if (remainingTime < LOOKAHEAD_TIME) {
+      } else if (remainingTime < SCHEDULER_LOOKAHEAD) {
         // Almost done - schedule the completion callback
         stopScheduler();
         const completionTimeout = setTimeout(() => {
@@ -1176,5 +1179,5 @@ export async function playComposition(
 
   // Start the scheduler loop
   scheduler(); // Run immediately once
-  schedulerIntervalId = setInterval(scheduler, SCHEDULE_INTERVAL);
+  schedulerIntervalId = setInterval(scheduler, SCHEDULER_INTERVAL);
 }

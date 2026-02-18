@@ -27,6 +27,7 @@ jest.mock('music-engine', () => ({
     `${pitch.step}${pitch.alter === 1 ? '#' : pitch.alter === -1 ? 'b' : ''}${pitch.octave}`,
   durationToSeconds: (dur: { numerator: number; denominator: number }, tempo: number) =>
     (dur.numerator / dur.denominator) * (240 / tempo),
+  applyVelocityCurve: (velocity: number) => velocity,
 }));
 
 // Mock AudioContext with all methods needed by initAudio

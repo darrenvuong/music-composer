@@ -11,6 +11,7 @@ import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord,
 import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
+import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY } from './audioConfig';
 
 export interface StemExportOptions {
   format: 'wav' | 'mp3';
@@ -24,8 +25,6 @@ export interface ExportedStem {
   blob: Blob;
   filename: string;
 }
-
-const DEFAULT_SAMPLE_RATE = 44100;
 
 /**
  * Soundfont instrument name mappings for stem export.
@@ -205,7 +204,7 @@ function getTrackScheduledNotes(_composition: Composition, track: Track, tempo: 
           duration: note.duration,
           startTime,
           id: note.id,
-          velocity: note.velocity ?? 80,
+          velocity: note.velocity ?? DEFAULT_VELOCITY,
           trackId: track.id,
         });
       } else if (element.type === 'chord') {
@@ -216,7 +215,7 @@ function getTrackScheduledNotes(_composition: Composition, track: Track, tempo: 
             duration: chord.duration,
             startTime,
             id: chord.id,
-            velocity: chord.velocity ?? 80,
+            velocity: chord.velocity ?? DEFAULT_VELOCITY,
             trackId: track.id,
           });
         }
@@ -296,7 +295,7 @@ function scheduleOscillatorNotes(
     osc.frequency.value = freq;
     osc.type = 'sine';
 
-    const velocity = note.velocity || 80;
+    const velocity = note.velocity || DEFAULT_VELOCITY;
     const volume = (velocity / 127) * 0.5;
 
     gain.gain.setValueAtTime(0, startTime);
@@ -309,8 +308,7 @@ function scheduleOscillatorNotes(
   }
 }
 
-// Reverb settings matching notePlayer.web.ts
-const REVERB_WET_MIX = 0.15;
+// Reverb settings imported from ./audioConfig
 
 /**
  * Render a single track to an audio buffer using OfflineAudioContext
@@ -321,7 +319,7 @@ async function renderTrackOffline(
   track: Track,
   options: StemExportOptions
 ): Promise<AudioBuffer> {
-  const sampleRate = options.sampleRate || DEFAULT_SAMPLE_RATE;
+  const sampleRate = options.sampleRate || STEM_SAMPLE_RATE;
   const tempo = composition.tempo || 120;
 
   const trackNotes = getTrackScheduledNotes(composition, track, tempo);
@@ -374,7 +372,7 @@ async function renderTrackOffline(
     for (const note of trackNotes) {
       const midi = pitchToMidi(note.pitch);
       const noteLength = durationToSeconds(note.duration, tempo);
-      const rawVelocity = Math.max(0, Math.min(127, note.velocity || 80));
+      const rawVelocity = Math.max(0, Math.min(127, note.velocity || DEFAULT_VELOCITY));
       const velocity = applyVelocityCurve(rawVelocity, velocityCurve);
 
       instrument.start({

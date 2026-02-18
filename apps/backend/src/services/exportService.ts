@@ -7,6 +7,8 @@ import {
   getSalamanderSfzPath,
   applyReverbToWav,
   peakNormalizeWav,
+  REVERB_DECAY,
+  REVERB_WET_MIX,
   AudioQuality,
 } from 'audio-renderer';
 
@@ -18,8 +20,6 @@ const CONTENT_TYPES: Record<AudioFormat, string> = {
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
 };
-
-const DEFAULT_REVERB = { decay: 2.0, wetMix: 0.15 } as const;
 
 export interface ExportOptions {
   format: AudioFormat;
@@ -103,7 +103,7 @@ export async function renderCompositionToAudio(
   let wavBuffer = result.buffer;
 
   // 3. Apply reverb using ffmpeg (fast native processing)
-  wavBuffer = await applyReverbToWav(wavBuffer, DEFAULT_REVERB);
+  wavBuffer = await applyReverbToWav(wavBuffer, { decay: REVERB_DECAY, wetMix: REVERB_WET_MIX });
 
   // 4. Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
   wavBuffer = await peakNormalizeWav(wavBuffer);

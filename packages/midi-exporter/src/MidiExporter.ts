@@ -22,6 +22,7 @@ import type {
 } from 'types';
 
 // Default velocity when not specified
+// Canonical source: packages/audio-renderer/src/audioConfig.ts (keep in sync)
 const DEFAULT_VELOCITY = 80;
 
 /**
@@ -448,6 +449,7 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
         midi: event.midi,
         ticks: beatToTicks(event.startBeat),
         durationTicks: beatToTicks(event.durationBeats),
+        // Velocity curve value kept in sync with packages/audio-renderer/src/audioConfig.ts DEFAULT_VELOCITY_CURVE
         velocity: applyVelocityCurve(event.velocity, 'square') / 127,
       });
     }

@@ -12,6 +12,7 @@
  */
 
 import { Soundfont, SplendidGrandPiano, CacheStorage, Versilian, DrumMachine } from 'smplr';
+import { DEFAULT_VELOCITY, DRUM_KIT_GAIN } from './audioConfig';
 
 /** Soundfont library type */
 export type SoundfontLibrary = 'vcsl' | 'gm';
@@ -443,7 +444,7 @@ class InstrumentLoader {
         play: (note) => {
           piano.start({
             note: note.note,
-            velocity: note.velocity ?? 80,
+            velocity: note.velocity ?? DEFAULT_VELOCITY,
             duration: note.duration,
             time: note.time ?? context.currentTime,
           });
@@ -459,7 +460,7 @@ class InstrumentLoader {
 
       // Boost drum output — TR-808 samples are quieter than soundfont instruments
       const drumGain = context.createGain();
-      drumGain.gain.value = 2.0;
+      drumGain.gain.value = DRUM_KIT_GAIN;
       drumGain.connect(dest);
 
       const dm = new DrumMachine(context, {
@@ -480,7 +481,7 @@ class InstrumentLoader {
           }
           dm.start({
             note: sampleName,
-            velocity: note.velocity ?? 80,
+            velocity: note.velocity ?? DEFAULT_VELOCITY,
             duration: note.duration,
             time: note.time ?? context.currentTime,
           });
@@ -511,7 +512,7 @@ class InstrumentLoader {
         play: (note) => {
           vcsl.start({
             note: note.note,
-            velocity: note.velocity ?? 80,
+            velocity: note.velocity ?? DEFAULT_VELOCITY,
             duration: note.duration,
             time: note.time ?? context.currentTime,
           });

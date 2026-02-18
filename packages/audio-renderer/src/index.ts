@@ -37,10 +37,17 @@ export {
 export {
   applyReverbToWav,
   peakNormalizeWav,
-  DEFAULT_REVERB_DECAY,
-  DEFAULT_WET_MIX,
   type ReverbOptions,
 } from './reverb';
+
+// Audio tuning config
+export {
+  REVERB_DECAY,
+  REVERB_WET_MIX,
+  DEFAULT_VELOCITY,
+  DEFAULT_VELOCITY_CURVE,
+  PEAK_NORMALIZE_TARGET_DB,
+} from './audioConfig';
 
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.
