@@ -3,19 +3,16 @@
  *
  * All audio and musical tuning values live here so they're easy to find
  * and adjust in one place. Never hardcode these values inline.
- *
- * Values that must match the backend are duplicated in
- * packages/audio-renderer/src/audioConfig.ts — keep them in sync.
  */
 
-// --- Reverb (must match backend) ---
+// --- Reverb ---
 /** Reverb tail length in seconds */
 export const REVERB_DECAY = 2.0;
 /** Wet/dry mix: 0 = fully dry, 1 = fully wet (15% wet signal = subtle room) */
 export const REVERB_WET_MIX = 0.15;
 
 // --- Velocity / Dynamics ---
-/** Default MIDI velocity (0-127) when not specified (must match backend) */
+/** Default MIDI velocity (0-127) when not specified */
 export const DEFAULT_VELOCITY = 80;
 /** Default velocity for single-note playback (0-1 range) */
 export const DEFAULT_PLAYBACK_VELOCITY = 0.7;
