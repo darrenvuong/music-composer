@@ -34,6 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
 - [ ] **Phase 12: AI Features** - AI-powered composition assistance (scope TBD)
 - [ ] **Phase 13: Web Usability & Launch Readiness** - Polish web app UX for public launch
+- [ ] **Phase 13.1: CDN & Asset Hosting Completion** - Finish migrating all audio assets to self-hosted R2 CDN (INSERTED)
 - [ ] **Phase 14: iOS App** - Build and deploy iOS app to App Store
 - [ ] **Phase 15: Android App** - Build and deploy Android app to Play Store
 - [ ] **Phase 16: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
@@ -526,6 +527,28 @@ Plans:
 - [ ] 13-03-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
 - [ ] 13-04-PLAN.md — Toast notifications for export and loading states
 - [ ] 13-05-PLAN.md — Vercel deployment configuration and production deploy
+
+### Phase 13.1: CDN & Asset Hosting Completion (INSERTED)
+**Goal**: Complete migration of all audio assets to self-hosted Cloudflare R2, eliminating all third-party CDN dependencies
+**Depends on**: Phase 13
+**Requirements**: PLAT-01
+**Success Criteria** (what must be TRUE):
+  1. VCSL (Versilian) instruments load from R2 instead of smpldsnds.github.io
+  2. DrumMachine samples load from R2 instead of hardcoded smplr CDN
+  3. Backend Salamander soundfont available from R2 for new deployments
+  4. Custom domain (e.g., assets.yourapp.com) configured on R2 bucket
+  5. Zero dependency on third-party GitHub Pages CDNs for any audio asset
+
+**Context**: Phase partially completed — GM Soundfont instruments and SplendidGrandPiano already migrated to R2 (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). Remaining work requires `pnpm patch smplr` to override hardcoded URLs for VCSL and DrumMachine.
+
+**Tasks**:
+- [ ] Mirror VCSL instrument samples from smpldsnds.github.io to R2
+- [ ] Mirror DrumMachine (TR-808) samples to R2
+- [ ] Use `pnpm patch smplr` to redirect VCSL and DrumMachine base URLs to R2
+- [ ] Upload backend Salamander soundfont to R2 (once instrument collection is finalized)
+- [ ] Update download-soundfont.sh to pull from R2 instead of freepats.zenvoid.org
+- [ ] Configure custom domain on Cloudflare R2 bucket for production use
+- [ ] Add Cache-Control headers for long-term caching of immutable assets
 
 ### Phase 14: iOS App
 **Goal**: Build and deploy iOS app to App Store

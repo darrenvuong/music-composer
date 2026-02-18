@@ -353,7 +353,7 @@ Recent decisions affecting current work:
 ### Pending Todos
 
 - **Build audio verification tool** - Python/librosa tool that takes WAV export + composition JSON, verifies pitch accuracy, onset timing, tempo, duration, clipping. First plan in Phase 11. Uses existing stem export + composition data model.
-- **Decide audio sample hosting strategy before launch** - SplendidGrandPiano CDN (danigb.github.io) is unreliable (503 errors, CORS issues). Currently using Soundfont fallback which works but is lower quality. Options: (1) Host samples locally (~50MB bundle increase, guaranteed availability), (2) Use different CDN with custom URLs, (3) Use Tone.js Sampler with self-hosted samples. Decision needed before production launch to ensure reliable high-quality piano sound.
+- **Complete CDN asset migration (Phase 13.1)** - Cloudflare R2 bucket set up (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). GM Soundfonts (128 instruments) and SplendidGrandPiano (225 samples) already migrated. Remaining: VCSL instruments, DrumMachine, backend Salamander, custom domain. See Phase 13.1 in ROADMAP.md.
 
 ### Completed Todos
 
