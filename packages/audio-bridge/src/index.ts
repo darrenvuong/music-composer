@@ -98,4 +98,8 @@ export {
 } from './stemExport';
 export type { StemExportOptions, ExportedStem } from './stemExport';
 
+// Instrument loudness measurement (console tool)
+export { measureInstrumentLevels } from './instrumentMeter';
+export type { InstrumentLevel } from './instrumentMeter';
+
 export const AUDIO_BRIDGE_VERSION = '0.1.0';

@@ -11,7 +11,7 @@ import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord,
 import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
-import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, R2_PIANO_URL, R2_SOUNDFONT_URL } from './audioConfig';
+import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
 import { SOUNDFONT_MAP } from './instrumentLoader';
 
 export interface StemExportOptions {
@@ -184,10 +184,14 @@ async function loadOfflineInstrument(
 
   try {
     if (!instrumentId || instrumentId === 'piano') {
-      // Use SplendidGrandPiano for piano, self-hosted on R2
+      // Apply gain normalization
+      const gainNode = offlineCtx.createGain();
+      gainNode.gain.value = getInstrumentGain('piano');
+      gainNode.connect(destination);
+
       const piano = new SplendidGrandPiano(ctx, {
         baseUrl: R2_PIANO_URL,
-        destination,
+        destination: gainNode,
       });
       await piano.load;
       return {
@@ -196,11 +200,16 @@ async function loadOfflineInstrument(
       };
     }
 
-    // Use Soundfont for other instruments
+    // Apply gain normalization for GM instruments
+    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+    const gainNode = offlineCtx.createGain();
+    gainNode.gain.value = getInstrumentGain(baseId, 'gm');
+    gainNode.connect(destination);
+
     const sf = new Soundfont(ctx, {
       instrument: gmName,
       instrumentUrl: `${R2_SOUNDFONT_URL}/${gmName}-ogg.js`,
-      destination,
+      destination: gainNode,
     });
     await sf.load;
     return {

@@ -22,6 +22,11 @@ jest.mock('smplr', () => ({
 import { InstrumentLoader } from '../instrumentLoader';
 
 // Mock AudioContext
+class MockGainNode {
+  gain = { value: 1.0 };
+  connect = jest.fn();
+}
+
 class MockAudioContext {
   currentTime = 0;
   destination = {};
@@ -31,6 +36,7 @@ class MockAudioContext {
   resume = jest.fn().mockResolvedValue(undefined);
   suspend = jest.fn().mockResolvedValue(undefined);
   close = jest.fn().mockResolvedValue(undefined);
+  createGain = jest.fn().mockImplementation(() => new MockGainNode());
 }
 
 describe('InstrumentLoader', () => {

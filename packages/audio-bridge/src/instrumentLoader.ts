@@ -12,7 +12,7 @@
  */
 
 import { Soundfont, SplendidGrandPiano, CacheStorage, Versilian, DrumMachine } from 'smplr';
-import { DEFAULT_VELOCITY, DRUM_KIT_GAIN, R2_SOUNDFONT_URL, R2_PIANO_URL } from './audioConfig';
+import { DEFAULT_VELOCITY, R2_SOUNDFONT_URL, R2_PIANO_URL, getInstrumentGain } from './audioConfig';
 
 /** Soundfont library type */
 export type SoundfontLibrary = 'vcsl' | 'gm';
@@ -429,14 +429,18 @@ class InstrumentLoader {
     // Get sample storage for persistent caching
     const storage = getSampleStorage();
 
-    console.log(`[instrumentLoader] Loading instrument: ${instrumentId} (${library}) with cache...`);
+    // Create a gain node for volume normalization (all instruments go through this)
+    const gainNode = context.createGain();
+    gainNode.gain.value = getInstrumentGain(instrumentId, library);
+    gainNode.connect(dest);
+
+    console.log(`[instrumentLoader] Loading instrument: ${instrumentId} (${library}) gain=${gainNode.gain.value.toFixed(2)} with cache...`);
 
     // Use high-quality SplendidGrandPiano for piano (special case, ignores library)
     if (instrumentId === 'piano') {
-      const pianoBaseUrl = R2_PIANO_URL;
       const piano = new SplendidGrandPiano(context, {
-        baseUrl: pianoBaseUrl,
-        destination: dest,
+        baseUrl: R2_PIANO_URL,
+        destination: gainNode,
         storage,
       });
       await piano.load;
@@ -460,14 +464,9 @@ class InstrumentLoader {
       const dmName = 'TR-808';
       console.log(`[instrumentLoader] Loading DrumMachine: ${dmName}...`);
 
-      // Boost drum output — TR-808 samples are quieter than soundfont instruments
-      const drumGain = context.createGain();
-      drumGain.gain.value = DRUM_KIT_GAIN;
-      drumGain.connect(dest);
-
       const dm = new DrumMachine(context, {
         instrument: dmName,
-        destination: drumGain,
+        destination: gainNode,
         storage,
       });
       await dm.load;
@@ -504,7 +503,7 @@ class InstrumentLoader {
 
       const vcsl = new Versilian(context, {
         instrument: vcslName,
-        destination: dest,
+        destination: gainNode,
         storage,
       });
       await vcsl.load;
@@ -535,7 +534,7 @@ class InstrumentLoader {
     const sf = new Soundfont(context, {
       instrument: soundfontName,
       instrumentUrl: `${R2_SOUNDFONT_URL}/${soundfontName}-ogg.js`,
-      destination: dest,
+      destination: gainNode,
       storage,
     });
     await sf.load;
