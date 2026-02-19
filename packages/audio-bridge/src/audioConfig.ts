@@ -56,6 +56,10 @@ export const STARTUP_BUFFER = 0.01;
 export const R2_SOUNDFONT_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/soundfonts';
 /** Base URL for self-hosted piano samples on Cloudflare R2 */
 export const R2_PIANO_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/splendid-grand-piano';
+/** Base URL for self-hosted VCSL (Versilian) samples on Cloudflare R2 */
+export const R2_VCSL_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/vcsl';
+/** Base URL for self-hosted drum machine samples on Cloudflare R2 */
+export const R2_DRUM_MACHINE_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/drum-machines';
 
 // --- Stem Export ---
 /** Default sample rate for offline audio rendering */
