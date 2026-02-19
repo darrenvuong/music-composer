@@ -8,7 +8,8 @@
     "start": "node dist/index.js",
     "lint": "eslint src/",
     "type-check": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "download-instruments": "tsx scripts/download-instruments.ts"
   },
   "dependencies": {
     "audio-renderer": "workspace:^",
