@@ -484,15 +484,13 @@ Plans:
 
 **Context**: Phase partially completed — GM Soundfont instruments (128) and SplendidGrandPiano (225 samples) already migrated to R2 (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). Remaining frontend work requires `pnpm patch smplr` to override hardcoded URLs for VCSL and DrumMachine. Backend Salamander currently downloaded from freepats.zenvoid.org.
 
-**Tasks**:
-- [ ] Mirror VCSL instrument samples from smpldsnds.github.io to R2
-- [ ] Mirror DrumMachine (TR-808) samples to R2
-- [ ] Use `pnpm patch smplr` to redirect VCSL and DrumMachine base URLs to R2
-- [ ] Upload backend Salamander piano SFZ+FLAC (~714 MB) to R2 under /backend-instruments/
-- [ ] Create backend instrument manifest (instruments.json) listing each instrument with R2 URL and checksum
-- [ ] Build manifest-based download script: checks local disk, downloads only missing/changed instruments from R2
-- [ ] Update download-soundfont.sh to use the new manifest-based approach
-- [ ] Configure custom domain on Cloudflare R2 bucket for production use
+**Plans**: 4 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Mirror VCSL and DrumMachine samples from GitHub Pages to R2, add R2 URL constants
+- [ ] 11-02-PLAN.md — Patch smplr to redirect VCSL and DrumMachine URLs from GitHub Pages to R2
+- [ ] 11-03-PLAN.md — Upload Salamander to R2, create instrument manifest, build manifest-based download script
+- [ ] 11-04-PLAN.md — Configure custom domain on R2 bucket and update all URL references
 
 ### Phase 12: Backend Multi-Instrument Rendering
 **Goal**: Backend renders each track with its correct instrument at high quality, matching frontend instrument support
