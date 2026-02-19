@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "baseUrl": "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/backend-instruments",
+  "instruments": [
+    {
+      "id": "salamander-grand-piano",
+      "name": "Salamander Grand Piano V3",
+      "description": "48kHz 24bit piano with 16 velocity layers",
+      "archive": "SalamanderGrandPiano.tar.gz",
+      "sha256": "PLACEHOLDER_FILL_AFTER_UPLOAD",
+      "extractDir": "SalamanderGrandPiano",
+      "sfzFile": "SalamanderGrandPianoV3.sfz",
+      "sizeBytes": 0
+    }
+  ]
+}
