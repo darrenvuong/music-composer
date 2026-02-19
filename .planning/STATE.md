@@ -352,8 +352,9 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- **Build audio verification tool** - Python/librosa tool that takes WAV export + composition JSON, verifies pitch accuracy, onset timing, tempo, duration, clipping. First plan in Phase 11. Uses existing stem export + composition data model.
-- **Complete CDN asset migration (Phase 13.1)** - Cloudflare R2 bucket set up (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). GM Soundfonts (128 instruments) and SplendidGrandPiano (225 samples) already migrated. Remaining: VCSL instruments, DrumMachine, backend Salamander, custom domain. See Phase 13.1 in ROADMAP.md.
+- **Complete CDN asset migration (Phase 11)** - R2 bucket set up (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). GM Soundfonts + SplendidGrandPiano already migrated. Remaining: VCSL, DrumMachine frontend mirrors; backend Salamander upload + manifest-based download script; custom domain. See Phase 11 in ROADMAP.md.
+- **Backend multi-instrument rendering (Phase 12)** - Backend currently renders all tracks as piano. Need VCSL SFZ + GM SF2 on R2 (~5-6 GB total), per-instrument SFZ mapping in export pipeline, mixed sfizz/FluidSynth rendering. Depends on Phase 11 manifest system. See Phase 12 in ROADMAP.md.
+- **Build audio verification tool** - Python/librosa tool that takes WAV export + composition JSON, verifies pitch accuracy, onset timing, tempo, duration, clipping. First plan in Phase 13. Uses existing stem export + composition data model.
 
 ### Completed Todos
 

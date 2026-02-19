@@ -31,14 +31,15 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
 - [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, stem export, song sections, copy/paste
 - [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
-- [ ] **Phase 11: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
-- [ ] **Phase 12: AI Features** - AI-powered composition assistance (scope TBD)
-- [ ] **Phase 13: Web Usability & Launch Readiness** - Polish web app UX for public launch
-- [ ] **Phase 13.1: CDN & Asset Hosting Completion** - Finish migrating all audio assets to self-hosted R2 CDN (INSERTED)
-- [ ] **Phase 14: iOS App** - Build and deploy iOS app to App Store
-- [ ] **Phase 15: Android App** - Build and deploy Android app to Play Store
-- [ ] **Phase 16: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
-- [ ] **Phase 17: Authentication & Cloud Sync** - User accounts and cross-device synchronization
+- [ ] **Phase 11: CDN & Asset Hosting Completion** - Migrate all frontend audio assets + backend Salamander to self-hosted R2
+- [ ] **Phase 12: Backend Multi-Instrument Rendering** - High-quality SFZ rendering for all instruments, R2-hosted backend sample libraries
+- [ ] **Phase 13: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
+- [ ] **Phase 14: Web Usability & Launch Readiness** - Polish web app UX for public launch
+- [ ] **Phase 15: AI Features** - AI-powered composition assistance (scope TBD)
+- [ ] **Phase 16: iOS App** - Build and deploy iOS app to App Store
+- [ ] **Phase 17: Android App** - Build and deploy Android app to Play Store
+- [ ] **Phase 18: Freemium & Tier Management** - Usage limits, upgrade flows, and tier enforcement
+- [ ] **Phase 19: Authentication & Cloud Sync** - User accounts and cross-device synchronization
 
 ## Phase Details
 
@@ -470,9 +471,62 @@ Plans:
 Plans:
 - [ ] 10.1-01: TBD during phase planning
 
-### Phase 11: Testing & Benchmarks
-**Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
+### Phase 11: CDN & Asset Hosting Completion
+**Goal**: Migrate all audio assets to self-hosted Cloudflare R2, eliminating all third-party CDN dependencies for both frontend and backend
 **Depends on**: Phase 10
+**Requirements**: PLAT-01
+**Success Criteria** (what must be TRUE):
+  1. VCSL (Versilian) frontend instruments load from R2 instead of smpldsnds.github.io
+  2. DrumMachine frontend samples load from R2 instead of hardcoded smplr CDN
+  3. Backend Salamander piano SFZ+FLAC available from R2 via manifest-based download
+  4. Custom domain (e.g., assets.yourapp.com) configured on R2 bucket
+  5. Zero dependency on third-party GitHub Pages CDNs for any audio asset
+
+**Context**: Phase partially completed — GM Soundfont instruments (128) and SplendidGrandPiano (225 samples) already migrated to R2 (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). Remaining frontend work requires `pnpm patch smplr` to override hardcoded URLs for VCSL and DrumMachine. Backend Salamander currently downloaded from freepats.zenvoid.org.
+
+**Tasks**:
+- [ ] Mirror VCSL instrument samples from smpldsnds.github.io to R2
+- [ ] Mirror DrumMachine (TR-808) samples to R2
+- [ ] Use `pnpm patch smplr` to redirect VCSL and DrumMachine base URLs to R2
+- [ ] Upload backend Salamander piano SFZ+FLAC (~714 MB) to R2 under /backend-instruments/
+- [ ] Create backend instrument manifest (instruments.json) listing each instrument with R2 URL and checksum
+- [ ] Build manifest-based download script: checks local disk, downloads only missing/changed instruments from R2
+- [ ] Update download-soundfont.sh to use the new manifest-based approach
+- [ ] Configure custom domain on Cloudflare R2 bucket for production use
+
+### Phase 12: Backend Multi-Instrument Rendering
+**Goal**: Backend renders each track with its correct instrument at high quality, matching frontend instrument support
+**Depends on**: Phase 11
+**Requirements**: PLAT-01
+**Success Criteria** (what must be TRUE):
+  1. Backend export renders each track with the correct instrument (not piano-for-everything)
+  2. Core orchestral instruments (strings, brass, woodwinds, percussion) use high-quality SFZ samples
+  3. Remaining GM instruments (synths, FX, ethnic) render via FluidSynth + quality GM SF2
+  4. All instrument SFZ/SF2 files hosted on R2 and downloaded via the manifest system from Phase 11
+  5. Adding a new backend instrument requires only: upload to R2, add manifest entry, add SFZ mapping
+
+**Context**: Backend currently uses sfizz + Salamander Piano for ALL tracks — violin, flute, etc. all render as piano. Frontend supports 141 instruments across SplendidGrandPiano, VCSL, and GM libraries. Estimated backend storage: 5-6 GB total (Salamander ~700 MB, VCSL full ~3-4 GB, GM SF2 ~300-500 MB).
+
+**Approach**:
+- Use VCSL SFZ libraries for orchestral instruments (free, CC0 licensed, high quality)
+- Use Salamander SFZ for piano (already have)
+- Use FluidSynth + high-quality GM SF2 (e.g., FluidR3) for synths, FX, and instruments without SFZ alternatives
+- Export pipeline loads the correct SFZ/SF2 per track based on instrument ID
+- R2 stores all backend instrument files; manifest-based download script fetches per-instrument on deploy
+
+**Tasks**:
+- [ ] Source and upload VCSL full SFZ library to R2 under /backend-instruments/vcsl/
+- [ ] Source and upload high-quality GM SF2 (FluidR3 or similar) to R2
+- [ ] Create instrument-to-SFZ/SF2 mapping in audio-renderer (instrumentId → file path)
+- [ ] Update export pipeline to render each track with its mapped instrument
+- [ ] Support mixed rendering: sfizz for SFZ instruments, FluidSynth for SF2 fallback
+- [ ] Update manifest with all new instrument entries
+- [ ] Add per-instrument gain normalization to backend (match frontend INSTRUMENT_GAIN table)
+- [ ] Verify exported audio: each instrument sounds correct and levels are balanced
+
+### Phase 13: Testing & Benchmarks
+**Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
+**Depends on**: Phase 12
 **Success Criteria** (what must be TRUE):
   1. MIDI accuracy benchmark suite - measures transcription fidelity against reference files
   2. DAW compatibility tests - verified import/export with major DAW software
@@ -481,34 +535,14 @@ Plans:
   5. Regression test suite prevents quality degradation
   6. Automated CI pipeline runs all benchmarks on each release
   7. Public accuracy scores published for transparency
-**Plans**: TBD (run /gsd:plan-phase 11)
+**Plans**: TBD (run /gsd:plan-phase 13)
 
 Plans:
-- [ ] 11-01: TBD during phase planning
+- [ ] 13-01: TBD during phase planning
 
-### Phase 12: AI Features
-**Goal**: Leverage AI to assist composers with intelligent suggestions and automation
-**Depends on**: Phase 11
-**Success Criteria** (what must be TRUE):
-  1. TBD - scope to be brainstormed
-
-**Potential Features (to be refined):**
-  - AI chord progression suggestions based on melody
-  - Auto-harmonization of single-voice melodies
-  - Style transfer (transform piece to different genre)
-  - Intelligent accompaniment generation
-  - AI-powered arrangement suggestions
-  - Voice leading assistance
-  - Melody completion/continuation
-  - Lyrics-to-melody generation
-**Plans**: TBD (run /gsd:plan-phase 12)
-
-Plans:
-- [ ] 12-01: TBD during phase planning
-
-### Phase 13: Web Usability & Launch Readiness
+### Phase 14: Web Usability & Launch Readiness
 **Goal**: Polish web app UX to a launchable state for public users
-**Depends on**: Phase 12
+**Depends on**: Phase 13
 **Requirements**: PLAT-01
 **Success Criteria** (what must be TRUE):
   1. Web app has intuitive onboarding flow for first-time users
@@ -522,37 +556,35 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 13-01-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
-- [ ] 13-02-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
-- [ ] 13-03-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
-- [ ] 13-04-PLAN.md — Toast notifications for export and loading states
-- [ ] 13-05-PLAN.md — Vercel deployment configuration and production deploy
+- [ ] 14-01-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
+- [ ] 14-02-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
+- [ ] 14-03-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
+- [ ] 14-04-PLAN.md — Toast notifications for export and loading states
+- [ ] 14-05-PLAN.md — Vercel deployment configuration and production deploy
 
-### Phase 13.1: CDN & Asset Hosting Completion (INSERTED)
-**Goal**: Complete migration of all audio assets to self-hosted Cloudflare R2, eliminating all third-party CDN dependencies
-**Depends on**: Phase 13
-**Requirements**: PLAT-01
+### Phase 15: AI Features
+**Goal**: Leverage AI to assist composers with intelligent suggestions and automation
+**Depends on**: Phase 14
 **Success Criteria** (what must be TRUE):
-  1. VCSL (Versilian) instruments load from R2 instead of smpldsnds.github.io
-  2. DrumMachine samples load from R2 instead of hardcoded smplr CDN
-  3. Backend Salamander soundfont available from R2 for new deployments
-  4. Custom domain (e.g., assets.yourapp.com) configured on R2 bucket
-  5. Zero dependency on third-party GitHub Pages CDNs for any audio asset
+  1. TBD - scope to be brainstormed
 
-**Context**: Phase partially completed — GM Soundfont instruments and SplendidGrandPiano already migrated to R2 (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). Remaining work requires `pnpm patch smplr` to override hardcoded URLs for VCSL and DrumMachine.
+**Potential Features (to be refined):**
+  - AI chord progression suggestions based on melody
+  - Auto-harmonization of single-voice melodies
+  - Style transfer (transform piece to different genre)
+  - Intelligent accompaniment generation
+  - AI-powered arrangement suggestions
+  - Voice leading assistance
+  - Melody completion/continuation
+  - Lyrics-to-melody generation
+**Plans**: TBD (run /gsd:plan-phase 15)
 
-**Tasks**:
-- [ ] Mirror VCSL instrument samples from smpldsnds.github.io to R2
-- [ ] Mirror DrumMachine (TR-808) samples to R2
-- [ ] Use `pnpm patch smplr` to redirect VCSL and DrumMachine base URLs to R2
-- [ ] Upload backend Salamander soundfont to R2 (once instrument collection is finalized)
-- [ ] Update download-soundfont.sh to pull from R2 instead of freepats.zenvoid.org
-- [ ] Configure custom domain on Cloudflare R2 bucket for production use
-- [ ] Add Cache-Control headers for long-term caching of immutable assets
+Plans:
+- [ ] 15-01: TBD during phase planning
 
-### Phase 14: iOS App
+### Phase 16: iOS App
 **Goal**: Build and deploy iOS app to App Store
-**Depends on**: Phase 13
+**Depends on**: Phase 15
 **Requirements**: PLAT-02
 **Success Criteria** (what must be TRUE):
   1. iOS app builds and runs on iPhone and iPad devices without crashes
@@ -564,11 +596,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 14-01: TBD during phase planning
+- [ ] 16-01: TBD during phase planning
 
-### Phase 15: Android App
+### Phase 17: Android App
 **Goal**: Build and deploy Android app to Play Store
-**Depends on**: Phase 14
+**Depends on**: Phase 16
 **Requirements**: PLAT-03
 **Success Criteria** (what must be TRUE):
   1. Android app builds and runs on Android phones and tablets without crashes
@@ -580,11 +612,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 15-01: TBD during phase planning
+- [ ] 17-01: TBD during phase planning
 
-### Phase 16: Freemium & Tier Management
+### Phase 18: Freemium & Tier Management
 **Goal**: Business model enforced with clear free tier value and upgrade incentives
-**Depends on**: Phase 15
+**Depends on**: Phase 17
 **Requirements**: ACCT-04, ACCT-05, INST-03, INST-04
 **Success Criteria** (what must be TRUE):
   1. Free tier user can create up to 3 compositions and is blocked from creating fourth
@@ -595,11 +627,11 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 16-01: TBD during phase planning
+- [ ] 18-01: TBD during phase planning
 
-### Phase 17: Authentication & Cloud Sync
+### Phase 19: Authentication & Cloud Sync
 **Goal**: User accounts and cross-device synchronization for compositions
-**Depends on**: Phase 16
+**Depends on**: Phase 18
 **Requirements**: ACCT-01, ACCT-02, ACCT-03
 **Success Criteria** (what must be TRUE):
   1. User can create an account with email/password or OAuth (Google, Apple)
@@ -610,12 +642,12 @@ Plans:
 **Plans**: TBD
 
 Plans:
-- [ ] 17-01: TBD during phase planning
+- [ ] 19-01: TBD during phase planning
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 8 -> 8.1 -> 9 -> 10 -> 10.1 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17
+Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -> 7.1 -> 7.2 -> 7.3 -> 7.4 -> 7.5 -> 8 -> 8.1 -> 9 -> 10 -> 10.1 -> 11 -> 12 -> 13 -> 14 -> 15 -> 16 -> 17 -> 18 -> 19
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -638,13 +670,15 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 9. Quality Improvements | 0/9 | Not started | - |
 | 10. Core Features Expansion | 0/10 | Planned | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
-| 11. Testing & Benchmarks | 0/TBD | Not started | - |
-| 12. AI Features | 0/TBD | Not started | - |
-| 13. Web Usability & Launch Readiness | 0/5 | Not started | - |
-| 14. iOS App | 0/TBD | Not started | - |
-| 15. Android App | 0/TBD | Not started | - |
-| 16. Freemium & Tier Management | 0/TBD | Not started | - |
-| 17. Authentication & Cloud Sync | 0/TBD | Not started | - |
+| 11. CDN & Asset Hosting Completion | 0/TBD | Not started | - |
+| 12. Backend Multi-Instrument Rendering | 0/TBD | Not started | - |
+| 13. Testing & Benchmarks | 0/TBD | Not started | - |
+| 14. Web Usability & Launch Readiness | 0/5 | Not started | - |
+| 15. AI Features | 0/TBD | Not started | - |
+| 16. iOS App | 0/TBD | Not started | - |
+| 17. Android App | 0/TBD | Not started | - |
+| 18. Freemium & Tier Management | 0/TBD | Not started | - |
+| 19. Authentication & Cloud Sync | 0/TBD | Not started | - |
 
 ## Future Work (Backlog)
 
