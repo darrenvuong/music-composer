@@ -98,7 +98,10 @@ for INSTRUMENT in "${INSTRUMENTS[@]}"; do
 
   # --- Extract sample names from SFZ ---
   # SFZ files have lines like: sample=Glockenspiel/glock_soft_G4_01.wav
-  mapfile -t SAMPLES < <(sed -n 's/^.*sample=\(.*\)/\1/p' "$SFZ_LOCAL" | sort -u)
+  SAMPLES=()
+  while IFS= read -r line; do
+    SAMPLES+=("$line")
+  done < <(sed -n 's/^.*sample=\(.*\)/\1/p' "$SFZ_LOCAL" | sort -u)
 
   echo "  Found ${#SAMPLES[@]} unique samples"
 

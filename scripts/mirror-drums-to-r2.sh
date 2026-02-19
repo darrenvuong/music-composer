@@ -49,20 +49,26 @@ echo "  Uploaded dm.json"
 
 # --- Step 2: Extract sample names from dm.json ---
 # dm.json has "samples": ["clap/cp", "kick/bd0000", ...] and "formats": ["ogg", "m4a"]
-mapfile -t SAMPLES < <(python3 -c "
-import json, sys
+SAMPLES=()
+while IFS= read -r line; do
+  SAMPLES+=("$line")
+done < <(python3 -c "
+import json
 with open('${WORK_DIR}/dm.json') as f:
     data = json.load(f)
 for s in data['samples']:
     print(s)
 ")
 
-mapfile -t FORMATS < <(python3 -c "
-import json, sys
+FORMATS=()
+while IFS= read -r line; do
+  FORMATS+=("$line")
+done < <(python3 -c "
+import json
 with open('${WORK_DIR}/dm.json') as f:
     data = json.load(f)
-for f in data['formats']:
-    print(f)
+for fmt in data['formats']:
+    print(fmt)
 ")
 
 TOTAL_SAMPLES=${#SAMPLES[@]}
