@@ -43,8 +43,9 @@ WORKDIR /app
 # Create soundfonts directory
 RUN mkdir -p /app/apps/backend/soundfonts
 
-# Copy root package files and workspace config
+# Copy root package files, workspace config, and patches
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ ./patches/
 
 # Copy all package.json files for workspace resolution
 COPY packages/types/package.json ./packages/types/
