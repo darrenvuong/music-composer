@@ -7,10 +7,11 @@
       "name": "Salamander Grand Piano V3",
       "description": "48kHz 24bit piano with 16 velocity layers",
       "archive": "SalamanderGrandPiano.tar.gz",
-      "sha256": "PLACEHOLDER_FILL_AFTER_UPLOAD",
-      "extractDir": "SalamanderGrandPiano",
-      "sfzFile": "SalamanderGrandPianoV3.sfz",
-      "sizeBytes": 0
+      "parts": 3,
+      "sha256": "5d106ac4a43384bc435936740e2733cc7fa4681292485d05ec18b7dbbabb4b4a",
+      "extractDir": "SalamanderGrandPiano-SFZ+FLAC-V3+20200602",
+      "sfzFile": "SalamanderGrandPiano-V3+20200602.sfz",
+      "sizeBytes": 742086261
     }
   ]
 }

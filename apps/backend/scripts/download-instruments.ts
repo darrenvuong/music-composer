@@ -25,6 +25,8 @@ interface InstrumentEntry {
   name: string;
   description: string;
   archive: string;
+  /** Number of split parts (0 = single file, >0 = multi-part) */
+  parts: number;
   sha256: string;
   extractDir: string;
   sfzFile: string;
@@ -206,16 +208,51 @@ async function downloadInstrument(
   // Ensure target directory exists
   fs.mkdirSync(targetDir, { recursive: true });
 
-  // Download archive
-  const archiveUrl = `${baseUrl}/${instrument.archive}`;
   const archivePath = path.join(targetDir, instrument.archive);
 
-  console.log(`  URL: ${archiveUrl}`);
-  if (instrument.sizeBytes > 0) {
-    console.log(`  Size: ${formatBytes(instrument.sizeBytes)}`);
-  }
+  if (instrument.parts > 0) {
+    // Multi-part download: download each part and concatenate
+    console.log(`  Downloading ${instrument.parts} parts...`);
+    if (instrument.sizeBytes > 0) {
+      console.log(`  Total size: ${formatBytes(instrument.sizeBytes)}`);
+    }
 
-  await downloadFile(archiveUrl, archivePath);
+    const partPaths: string[] = [];
+    // split creates parts named: archive.partaa, archive.partab, etc.
+    for (let i = 0; i < instrument.parts; i++) {
+      const suffix = String.fromCharCode(97 + Math.floor(i / 26)) + String.fromCharCode(97 + (i % 26));
+      const partName = `${instrument.archive}.part${suffix}`;
+      const partUrl = `${baseUrl}/${partName}`;
+      const partPath = path.join(targetDir, partName);
+
+      console.log(`  Part ${i + 1}/${instrument.parts}: ${partName}`);
+      await downloadFile(partUrl, partPath);
+      partPaths.push(partPath);
+    }
+
+    // Concatenate parts
+    console.log('  Concatenating parts...');
+    const writeStream = fs.createWriteStream(archivePath);
+    for (const partPath of partPaths) {
+      const data = fs.readFileSync(partPath);
+      writeStream.write(data);
+    }
+    writeStream.end();
+    await new Promise<void>((resolve) => writeStream.on('finish', resolve));
+
+    // Clean up parts
+    for (const partPath of partPaths) {
+      fs.unlinkSync(partPath);
+    }
+  } else {
+    // Single file download
+    const archiveUrl = `${baseUrl}/${instrument.archive}`;
+    console.log(`  URL: ${archiveUrl}`);
+    if (instrument.sizeBytes > 0) {
+      console.log(`  Size: ${formatBytes(instrument.sizeBytes)}`);
+    }
+    await downloadFile(archiveUrl, archivePath);
+  }
 
   // Verify SHA256
   console.log('  Verifying checksum...');
