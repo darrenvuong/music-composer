@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 10 - Core Features Expansion
+**Current focus:** Phase 11 - CDN Asset Hosting Completion
 
 ## Current Position
 
-Phase: 10 of 22 (Core Features Expansion)
-Plan: 10 of 10 (10-01 through 10-09 complete, including 10-06)
-Status: Executing Wave 4
-Last activity: 2026-02-07 - Completed 10-09-PLAN.md (Copy/Paste)
+Phase: 11 of 22 (CDN Asset Hosting Completion)
+Plan: 2 of 4 (11-01 and 11-02 complete)
+Status: Executing Wave 2
+Last activity: 2026-02-20 - Completed 11-02-PLAN.md (Patch smplr for R2 URLs)
 
-Progress: [██████████████████████] Plan 10/10 of Phase 10 (Wave 4 executing)
+Progress: [███████████░░░░░░░░░░░] Plan 2/4 of Phase 11 (Wave 2 executing)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 83
+- Total plans completed: 85
 - Average duration: 3.1 min
-- Total execution time: 4.5 hours
+- Total execution time: 4.6 hours
 
 **By Phase:**
 
@@ -44,10 +44,11 @@ Progress: [██████████████████████] P
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
 | 10-core-features-expansion | 10 | 32min | 3min |
+| 11-cdn-asset-hosting-completion | 2 | 12min | 6min |
 
 **Recent Trend:**
-- Last 5 plans: 10-09 (3min), 10-08 (4min), 10-06 (4min), 10-07 (3min), 10-04 (4min)
-- Trend: Phase 10 Wave 4 - copy/paste, stem export, view mode switching
+- Last 5 plans: 11-02 (6min), 11-01 (6min), 10-09 (3min), 10-08 (4min), 10-06 (4min)
+- Trend: Phase 11 Wave 2 - CDN asset migration, smplr patching
 
 *Updated after each plan completion*
 
@@ -504,11 +505,19 @@ None currently.
 - Ctrl+V pastes at cursor (elements) or replaces pattern (drum-grid)
 - Context-aware clipboard: behavior adapts to current track viewMode
 
+**From Phase 11 execution:**
+- pnpm patchedDependencies for smplr@0.16.4 to override hardcoded VCSL and DrumMachine URLs
+- Only TR-808 patched in DrumMachine INSTRUMENTS map (only drum kit the app uses)
+- Hand-crafted patch file approach (unified diff format) works with pnpm patching system
+- VCSL mirror on R2 at vcsl/ prefix, DrumMachine TR-808 at drum-machines/TR-808/ prefix
+- All 4 frontend instrument classes (Soundfont, SplendidGrandPiano, Versilian, DrumMachine) now load from R2
+- SUSTAINED_INSTRUMENTS exported from instrumentLoader to fix pre-existing unused variable build error
+
 ## Session Continuity
 
-Last session: 2026-02-15
-Stopped at: Refactoring plan v2 created, R0 ready to execute
-Resume file: .planning/refactoring-plan-v2.md
+Last session: 2026-02-20
+Stopped at: Completed 11-02-PLAN.md (Patch smplr for R2 URLs)
+Resume file: .planning/phases/11-cdn-asset-hosting-completion/11-02-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
