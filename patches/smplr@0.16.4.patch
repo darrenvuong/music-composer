@@ -1,0 +1,60 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -715,7 +715,7 @@
+   return Object.keys(INSTRUMENTS);
+ }
+ var INSTRUMENTS = {
+-  "TR-808": "https://smpldsnds.github.io/drum-machines/TR-808/dm.json",
++  "TR-808": "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/drum-machines/TR-808/dm.json",
+   "Casio-RZ1": "https://smpldsnds.github.io/drum-machines/Casio-RZ1/dm.json",
+   "LM-2": "https://smpldsnds.github.io/drum-machines/LM-2/dm.json",
+   "MFB-512": "https://smpldsnds.github.io/drum-machines/MFB-512/dm.json",
+@@ -1387,7 +1387,7 @@
+
+ // src/versilian.ts
+ var instruments = [];
+-var BASE_URL = "https://smpldsnds.github.io/sgossner-vcsl/";
++var BASE_URL = "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/vcsl/";
+ function getVersilianInstruments() {
+   return __async(this, null, function* () {
+     if (instruments.length) return instruments;
+@@ -1403,7 +1403,7 @@
+ function VcslInstrumentLoader(instrument, buffers) {
+   const url = getVcslInstrumentSfzUrl(instrument);
+   const base = instrument.slice(0, instrument.lastIndexOf("/") + 1);
+-  const sampleBase = `https://smpldsnds.github.io/sgossner-vcsl/${base}`;
++  const sampleBase = `https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/vcsl/${base}`;
+   const group = createEmptyRegionGroup();
+   return SfzInstrumentLoader2(url, {
+     buffers,
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -669,7 +669,7 @@
+   return Object.keys(INSTRUMENTS);
+ }
+ var INSTRUMENTS = {
+-  "TR-808": "https://smpldsnds.github.io/drum-machines/TR-808/dm.json",
++  "TR-808": "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/drum-machines/TR-808/dm.json",
+   "Casio-RZ1": "https://smpldsnds.github.io/drum-machines/Casio-RZ1/dm.json",
+   "LM-2": "https://smpldsnds.github.io/drum-machines/LM-2/dm.json",
+   "MFB-512": "https://smpldsnds.github.io/drum-machines/MFB-512/dm.json",
+@@ -1341,7 +1341,7 @@
+
+ // src/versilian.ts
+ var instruments = [];
+-var BASE_URL = "https://smpldsnds.github.io/sgossner-vcsl/";
++var BASE_URL = "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/vcsl/";
+ function getVersilianInstruments() {
+   return __async(this, null, function* () {
+     if (instruments.length) return instruments;
+@@ -1357,7 +1357,7 @@
+ function VcslInstrumentLoader(instrument, buffers) {
+   const url = getVcslInstrumentSfzUrl(instrument);
+   const base = instrument.slice(0, instrument.lastIndexOf("/") + 1);
+-  const sampleBase = `https://smpldsnds.github.io/sgossner-vcsl/${base}`;
++  const sampleBase = `https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/vcsl/${base}`;
+   const group = createEmptyRegionGroup();
+   return SfzInstrumentLoader2(url, {
+     buffers,
