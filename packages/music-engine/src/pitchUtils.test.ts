@@ -101,30 +101,35 @@ describe('pitchUtils', () => {
   });
 
   describe('shiftPitchByStep', () => {
+    // Piano range: A0 (MIDI 21) to C8 (MIDI 108)
+    const pianoRange = { low: 21, high: 108 };
+    // Timpani range: D2 (MIDI 38) to C4 (MIDI 60)
+    const timpaniRange = { low: 38, high: 60 };
+
     it('shifts C4 up one step to D4', () => {
       const c4: Pitch = { step: 'C', octave: 4, alter: 0 };
-      const result = shiftPitchByStep(c4, 1);
+      const result = shiftPitchByStep(c4, 1, pianoRange);
       expect(result.step).toBe('D');
       expect(result.octave).toBe(4);
     });
 
     it('shifts C4 down one step to B3', () => {
       const c4: Pitch = { step: 'C', octave: 4, alter: 0 };
-      const result = shiftPitchByStep(c4, -1);
+      const result = shiftPitchByStep(c4, -1, pianoRange);
       expect(result.step).toBe('B');
       expect(result.octave).toBe(3);
     });
 
     it('shifts B4 up one step to C5', () => {
       const b4: Pitch = { step: 'B', octave: 4, alter: 0 };
-      const result = shiftPitchByStep(b4, 1);
+      const result = shiftPitchByStep(b4, 1, pianoRange);
       expect(result.step).toBe('C');
       expect(result.octave).toBe(5);
     });
 
     it('preserves accidentals when shifting', () => {
       const cSharp4: Pitch = { step: 'C', octave: 4, alter: 1 };
-      const result = shiftPitchByStep(cSharp4, 1);
+      const result = shiftPitchByStep(cSharp4, 1, pianoRange);
       expect(result.step).toBe('D');
       expect(result.alter).toBe(1); // D#
       expect(result.octave).toBe(4);
@@ -132,73 +137,57 @@ describe('pitchUtils', () => {
 
     it('shifts by multiple steps', () => {
       const c4: Pitch = { step: 'C', octave: 4, alter: 0 };
-      const result = shiftPitchByStep(c4, 4); // C -> D -> E -> F -> G
+      const result = shiftPitchByStep(c4, 4, pianoRange); // C -> D -> E -> F -> G
       expect(result.step).toBe('G');
       expect(result.octave).toBe(4);
     });
 
     it('shifts down by multiple steps with octave change', () => {
       const d4: Pitch = { step: 'D', octave: 4, alter: 0 };
-      const result = shiftPitchByStep(d4, -3); // D -> C -> B -> A
+      const result = shiftPitchByStep(d4, -3, pianoRange); // D -> C -> B -> A
       expect(result.step).toBe('A');
       expect(result.octave).toBe(3);
     });
 
     it('stops at range minimum (returns original pitch)', () => {
-      const c3: Pitch = { step: 'C', octave: 3, alter: 0 }; // At min of default range
-      const result = shiftPitchByStep(c3, -1);
-      // Should return original since going lower would exit range
-      expect(result.step).toBe('C');
-      expect(result.octave).toBe(3);
+      const d2: Pitch = { step: 'D', octave: 2, alter: 0 }; // At min of timpani range
+      const result = shiftPitchByStep(d2, -1, timpaniRange);
+      expect(result.step).toBe('D');
+      expect(result.octave).toBe(2);
     });
 
     it('stops at range maximum (returns original pitch)', () => {
-      const a6: Pitch = { step: 'A', octave: 6, alter: 0 }; // At max of default range
-      const result = shiftPitchByStep(a6, 1);
-      // Should return original since going higher would exit range
-      expect(result.step).toBe('A');
-      expect(result.octave).toBe(6);
-    });
-
-    it('allows unlimited range when range is null', () => {
-      const c0: Pitch = { step: 'C', octave: 0, alter: 0 };
-      const result = shiftPitchByStep(c0, -5, null);
-      // Should clamp at MIDI bounds
+      const c4: Pitch = { step: 'C', octave: 4, alter: 0 }; // At max of timpani range
+      const result = shiftPitchByStep(c4, 1, timpaniRange);
       expect(result.step).toBe('C');
-      expect(result.octave).toBe(0);
+      expect(result.octave).toBe(4);
     });
   });
 
   describe('isPitchInRange', () => {
-    it('returns true for pitch within default range', () => {
-      const c4: Pitch = { step: 'C', octave: 4, alter: 0 };
-      expect(isPitchInRange(c4)).toBe(true);
+    // Timpani range: D2 (MIDI 38) to C4 (MIDI 60)
+    const timpaniRange = { low: 38, high: 60 };
+
+    it('returns true for pitch within range', () => {
+      const g3: Pitch = { step: 'G', octave: 3, alter: 0 };
+      expect(isPitchInRange(g3, timpaniRange)).toBe(true);
     });
 
     it('returns true for pitch at range boundaries', () => {
-      const c3: Pitch = { step: 'C', octave: 3, alter: 0 }; // min
-      const a6: Pitch = { step: 'A', octave: 6, alter: 0 }; // max
-      expect(isPitchInRange(c3)).toBe(true);
-      expect(isPitchInRange(a6)).toBe(true);
+      const d2: Pitch = { step: 'D', octave: 2, alter: 0 }; // low
+      const c4: Pitch = { step: 'C', octave: 4, alter: 0 }; // high
+      expect(isPitchInRange(d2, timpaniRange)).toBe(true);
+      expect(isPitchInRange(c4, timpaniRange)).toBe(true);
     });
 
     it('returns false for pitch below range', () => {
-      const b2: Pitch = { step: 'B', octave: 2, alter: 0 };
-      expect(isPitchInRange(b2)).toBe(false);
+      const c2: Pitch = { step: 'C', octave: 2, alter: 0 };
+      expect(isPitchInRange(c2, timpaniRange)).toBe(false);
     });
 
     it('returns false for pitch above range', () => {
-      const b6: Pitch = { step: 'B', octave: 6, alter: 0 };
-      expect(isPitchInRange(b6)).toBe(false);
-    });
-
-    it('works with custom range', () => {
-      const customRange = {
-        min: { step: 'A' as const, octave: 2 },
-        max: { step: 'C' as const, octave: 5 },
-      };
-      expect(isPitchInRange({ step: 'C', octave: 4, alter: 0 }, customRange)).toBe(true);
-      expect(isPitchInRange({ step: 'D', octave: 5, alter: 0 }, customRange)).toBe(false);
+      const d4: Pitch = { step: 'D', octave: 4, alter: 0 };
+      expect(isPitchInRange(d4, timpaniRange)).toBe(false);
     });
   });
 

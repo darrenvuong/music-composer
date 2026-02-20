@@ -53,8 +53,9 @@ export function getTrackStaveInfo(tracks: Track[]): TrackStaveInfo[] {
     }
 
     // Build per-stave pitch ranges from instrument definition
+    // staveRanges splits writtenRange per-stave (grand staff); writtenRange is the full range
     const pitchRanges: (MidiPitchRange | undefined)[] = clefs.map((_, i) => {
-      const rangeStr = instrument?.staveRanges?.[i];
+      const rangeStr = instrument?.staveRanges?.[i] ?? instrument?.writtenRange;
       return rangeStr ? parsePitchRange(rangeStr) ?? undefined : undefined;
     });
 

@@ -97,7 +97,7 @@ describe('getTrackStaveInfo', () => {
     expect(result[0].pitchRanges[1]).toEqual({ low: 24, high: 60 });
   });
 
-  it('returns undefined pitch ranges for single-staff instruments', () => {
+  it('returns writtenRange pitch ranges for single-staff instruments', () => {
     const track = createTrack({
       instrumentId: 'violin',
       staves: [{ id: 's1', clef: 'treble', voices: [] }],
@@ -105,7 +105,8 @@ describe('getTrackStaveInfo', () => {
     const result = getTrackStaveInfo([track]);
 
     expect(result[0].pitchRanges).toHaveLength(1);
-    expect(result[0].pitchRanges[0]).toBeUndefined();
+    // Violin: G3 (MIDI 55) to E7 (MIDI 100)
+    expect(result[0].pitchRanges[0]).toEqual({ low: 55, high: 100 });
   });
 
   it('returns undefined pitch ranges for unknown instruments', () => {

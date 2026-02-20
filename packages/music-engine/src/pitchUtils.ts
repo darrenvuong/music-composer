@@ -60,23 +60,24 @@ export function shiftPitchBySemitones(pitch: Pitch, semitones: number): Pitch {
   return midiToPitch(newMidi);
 }
 
-/** Default practical range for treble clef (avoids excessive ledger lines) */
-export const DEFAULT_PITCH_RANGE = {
-  min: { step: 'C' as Pitch['step'], octave: 3 },  // 2 ledger lines below staff
-  max: { step: 'A' as Pitch['step'], octave: 6 },  // 3 ledger lines above staff
-};
+/** Pitch range as MIDI note numbers for fast comparison. */
+export interface MidiPitchRange {
+  low: number;
+  high: number;
+}
 
 /**
- * Check if a pitch is within a given range.
+ * Check if a MIDI note number is within a range.
  */
-export function isPitchInRange(
-  pitch: Pitch,
-  range: { min: { step: Pitch['step']; octave: number }; max: { step: Pitch['step']; octave: number } } = DEFAULT_PITCH_RANGE
-): boolean {
-  const midi = pitchToMidi(pitch);
-  const minMidi = pitchToMidi({ ...range.min, alter: 0 });
-  const maxMidi = pitchToMidi({ ...range.max, alter: 0 });
-  return midi >= minMidi && midi <= maxMidi;
+export function isMidiInRange(midi: number, range: MidiPitchRange): boolean {
+  return midi >= range.low && midi <= range.high;
+}
+
+/**
+ * Check if a pitch is within a given MIDI range.
+ */
+export function isPitchInRange(pitch: Pitch, range: MidiPitchRange): boolean {
+  return isMidiInRange(pitchToMidi(pitch), range);
 }
 
 /**
@@ -86,12 +87,12 @@ export function isPitchInRange(
  *
  * @param pitch - The pitch to shift
  * @param steps - Number of diatonic steps (positive = up, negative = down)
- * @param range - Optional pitch range to clamp to (defaults to practical treble clef range)
+ * @param range - MIDI pitch range to clamp to (from instrument writtenRange)
  */
 export function shiftPitchByStep(
   pitch: Pitch,
   steps: number,
-  range: { min: { step: Pitch['step']; octave: number }; max: { step: Pitch['step']; octave: number } } | null = DEFAULT_PITCH_RANGE
+  range: MidiPitchRange,
 ): Pitch {
   const currentStepIndex = STEPS.indexOf(pitch.step);
   let newStepIndex = currentStepIndex + steps;
@@ -116,16 +117,8 @@ export function shiftPitchByStep(
     alter: pitch.alter ?? 0, // Preserve accidental
   };
 
-  // If no range specified, just clamp to MIDI bounds
-  if (!range) {
-    if (newOctave < 0) return { step: 'C', octave: 0, alter: 0 };
-    if (newOctave > 9) return { step: 'B', octave: 9, alter: 0 };
-    return candidate;
-  }
-
-  // Clamp to range
+  // Return original pitch if candidate is out of range (don't move)
   if (!isPitchInRange(candidate, range)) {
-    // Return original pitch if out of range (don't move)
     return pitch;
   }
 
@@ -452,12 +445,6 @@ export function parseNoteName(name: string): Pitch | null {
   else if (accidental === 'bb') alter = -2;
 
   return { step, octave, alter };
-}
-
-/** Pitch range as MIDI note numbers for fast comparison. */
-export interface MidiPitchRange {
-  low: number;
-  high: number;
 }
 
 /**

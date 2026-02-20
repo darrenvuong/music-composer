@@ -28,6 +28,8 @@ import {
   FIFTHS_TO_KEY_LABEL,
   applyDot,
   shiftPitchByStep,
+  getInstrument,
+  parsePitchRange,
   getElementBeatPosition,
   createEmptyPattern,
   drumPatternToScheduledNotes,
@@ -366,12 +368,17 @@ export function NotationEditor() {
   const handlePitchShift = useCallback((direction: 1 | -1) => {
     if (!selectedElementId || !composition) return;
 
+    const track = composition.tracks.find(t => t.id === selectedTrackId);
+    const instrument = track?.instrumentId ? getInstrument(track.instrumentId) : undefined;
+    const range = instrument?.writtenRange ? parsePitchRange(instrument.writtenRange) : null;
+    if (!range) return;
+
     let newPitchToPlay: Pitch | null = null;
 
     updateElementById(selectedElementId, (element) => {
       if (element.type === 'note' && 'pitch' in element) {
         const note = element as { type: 'note'; pitch: Pitch };
-        const newPitch = shiftPitchByStep(note.pitch, direction);
+        const newPitch = shiftPitchByStep(note.pitch, direction, range);
         newPitchToPlay = newPitch;
         return { ...element, pitch: newPitch };
       }
@@ -379,7 +386,7 @@ export function NotationEditor() {
         const chord = element as { type: 'chord'; notes: { pitch: Pitch }[] };
         const newNotes = chord.notes.map(n => ({
           ...n,
-          pitch: shiftPitchByStep(n.pitch, direction),
+          pitch: shiftPitchByStep(n.pitch, direction, range),
         }));
         if (newNotes.length > 0) {
           newPitchToPlay = newNotes[0].pitch;
@@ -391,10 +398,7 @@ export function NotationEditor() {
 
     // Play audio feedback after the update (not inside the callback)
     if (newPitchToPlay) {
-      // Get selected track's instrument for audio preview
-      const selectedTrack = composition.tracks.find(t => t.id === selectedTrackId);
-      const instrumentId = selectedTrack?.instrumentId;
-      playNote(newPitchToPlay, selectedDuration, { tempo: composition.tempo ?? 120, instrumentId });
+      playNote(newPitchToPlay, selectedDuration, { tempo: composition.tempo ?? 120, instrumentId: track?.instrumentId });
     }
   }, [selectedElementId, composition, updateElementById, playNote, selectedDuration, selectedTrackId]);
 

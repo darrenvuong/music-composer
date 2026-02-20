@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { instrumentLoader, initAudio, isAudioInitialized } from 'audio-bridge';
 import type { LoadedInstrument } from 'audio-bridge';
+import { getInstrument, parsePitchRange } from 'music-engine';
 import { usePreviewPlayback } from '../hooks/usePreviewPlayback';
 
 interface InstrumentPreviewProps {
@@ -11,10 +12,22 @@ interface InstrumentPreviewProps {
   shouldStop?: boolean;
 }
 
-/** Middle C (MIDI 60) for preview notes */
-const PREVIEW_NOTE = 60;
+/** Default preview note: Middle C (MIDI 60) */
+const DEFAULT_PREVIEW_NOTE = 60;
 /** Preview duration in seconds */
 const PREVIEW_DURATION = 1;
+
+/**
+ * Get a preview MIDI note in the middle of the instrument's playable range.
+ * Falls back to Middle C if instrument or range is unknown.
+ */
+function getPreviewNote(instrumentId: string): number {
+  const def = getInstrument(instrumentId);
+  if (!def) return DEFAULT_PREVIEW_NOTE;
+  const range = parsePitchRange(def.writtenRange);
+  if (!range) return DEFAULT_PREVIEW_NOTE;
+  return Math.round((range.low + range.high) / 2);
+}
 
 /**
  * Preview button for an instrument.
@@ -69,9 +82,8 @@ export function InstrumentPreview({
         instrumentRef.current = instrument;
       },
       () => {
-        // Play middle C for 1 second
         instrumentRef.current!.play({
-          note: PREVIEW_NOTE,
+          note: getPreviewNote(instrumentId),
           velocity: 80,
           duration: PREVIEW_DURATION,
         });
