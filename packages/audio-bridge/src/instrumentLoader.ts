@@ -219,7 +219,7 @@ export const SOUNDFONT_MAP: Record<string, string> = {
  * When a custom soundfont JS file exists in /soundfonts/, we load it via
  * `instrumentUrl` instead of the CDN's ~2 s samples.
  */
-const SUSTAINED_INSTRUMENTS = new Set([
+export const SUSTAINED_INSTRUMENTS = new Set([
   // Organs
   'drawbar_organ', 'percussive_organ', 'rock_organ', 'church_organ',
   'reed_organ', 'accordion', 'harmonica', 'tango_accordion',
