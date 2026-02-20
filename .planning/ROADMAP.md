@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 9: Quality Improvements** - Sound quality, latency, transcription accuracy, creative input polish
 - [ ] **Phase 10: Core Features Expansion** - Drum beats, piano roll, stem export, song sections, copy/paste
 - [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
-- [ ] **Phase 11: CDN & Asset Hosting Completion** - Migrate all frontend audio assets + backend Salamander to self-hosted R2
+- [x] **Phase 11: CDN & Asset Hosting Completion** - Migrate all frontend audio assets + backend Salamander to self-hosted R2
 - [ ] **Phase 12: Backend Multi-Instrument Rendering** - High-quality SFZ rendering for all instruments, R2-hosted backend sample libraries
 - [ ] **Phase 13: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
 - [ ] **Phase 14: Web Usability & Launch Readiness** - Polish web app UX for public launch
@@ -487,10 +487,10 @@ Plans:
 **Plans**: 4 plans
 
 Plans:
-- [ ] 11-01-PLAN.md — Mirror VCSL and DrumMachine samples from GitHub Pages to R2, add R2 URL constants
-- [ ] 11-02-PLAN.md — Patch smplr to redirect VCSL and DrumMachine URLs from GitHub Pages to R2
-- [ ] 11-03-PLAN.md — Upload Salamander to R2, create instrument manifest, build manifest-based download script
-- [ ] 11-04-PLAN.md — Configure custom domain on R2 bucket and update all URL references
+- [x] 11-01-PLAN.md — Mirror VCSL and DrumMachine samples from GitHub Pages to R2, add R2 URL constants
+- [x] 11-02-PLAN.md — Patch smplr to redirect VCSL and DrumMachine URLs from GitHub Pages to R2
+- [x] 11-03-PLAN.md — Upload Salamander to R2, create instrument manifest, build manifest-based download script
+- [x] 11-04-PLAN.md — Configure custom domain on R2 bucket (SKIPPED — deferred to Phase 14)
 
 ### Phase 12: Backend Multi-Instrument Rendering
 **Goal**: Backend renders each track with its correct instrument at high quality, matching frontend instrument support
@@ -668,7 +668,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 9. Quality Improvements | 0/9 | Not started | - |
 | 10. Core Features Expansion | 0/10 | Planned | - |
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
-| 11. CDN & Asset Hosting Completion | 0/TBD | Not started | - |
+| 11. CDN & Asset Hosting Completion | 4/4 | Complete | 2026-02-20 |
 | 12. Backend Multi-Instrument Rendering | 0/TBD | Not started | - |
 | 13. Testing & Benchmarks | 0/TBD | Not started | - |
 | 14. Web Usability & Launch Readiness | 0/5 | Not started | - |

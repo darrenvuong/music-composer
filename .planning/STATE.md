@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2025-01-25)
 
 **Core value:** Anyone can create music they can hear and share — the app transforms any input (notation, humming, tapping) into playable sheet music with real instrumental sounds.
-**Current focus:** Phase 11 - CDN Asset Hosting Completion
+**Current focus:** Phase 12 - Backend Multi-Instrument Rendering
 
 ## Current Position
 
-Phase: 11 of 22 (CDN Asset Hosting Completion)
-Plan: 2 of 4 (11-01 and 11-02 complete)
-Status: Executing Wave 2
-Last activity: 2026-02-20 - Completed 11-02-PLAN.md (Patch smplr for R2 URLs)
+Phase: 12 of 22 (Backend Multi-Instrument Rendering)
+Plan: 0 of TBD (not yet planned)
+Status: Ready for planning
+Last activity: 2026-02-20 - Completed Phase 11 (CDN Asset Hosting Completion)
 
-Progress: [███████████░░░░░░░░░░░] Plan 2/4 of Phase 11 (Wave 2 executing)
+Progress: [████████████████████░░] Phase 11/22 complete
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 85
-- Average duration: 3.1 min
-- Total execution time: 4.6 hours
+- Total plans completed: 87
+- Average duration: 3.2 min
+- Total execution time: 4.8 hours
 
 **By Phase:**
 
@@ -44,11 +44,11 @@ Progress: [███████████░░░░░░░░░░░] P
 | 08.1-expanded-instrument-library | 3 | 9min | 3min |
 | 09-quality-improvements | 7 | 20min | 3min |
 | 10-core-features-expansion | 10 | 32min | 3min |
-| 11-cdn-asset-hosting-completion | 2 | 12min | 6min |
+| 11-cdn-asset-hosting-completion | 4 | 24min | 6min |
 
 **Recent Trend:**
-- Last 5 plans: 11-02 (6min), 11-01 (6min), 10-09 (3min), 10-08 (4min), 10-06 (4min)
-- Trend: Phase 11 Wave 2 - CDN asset migration, smplr patching
+- Last 5 plans: 11-04 (skip), 11-03 (6min), 11-02 (6min), 11-01 (6min), 10-09 (3min)
+- Trend: Phase 11 complete - all audio assets on self-hosted R2
 
 *Updated after each plan completion*
 
@@ -353,7 +353,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- **Complete CDN asset migration (Phase 11)** - R2 bucket set up (pub-8bac0334439c493dae12f9e622bc36fe.r2.dev). GM Soundfonts + SplendidGrandPiano already migrated. Remaining: VCSL, DrumMachine frontend mirrors; backend Salamander upload + manifest-based download script; custom domain. See Phase 11 in ROADMAP.md.
+- ~~**Complete CDN asset migration (Phase 11)**~~ DONE — All audio assets on self-hosted R2. VCSL (306 files), DrumMachine TR-808 (233 files), Salamander (3-part, 708 MiB) uploaded. smplr patched. Custom domain deferred to Phase 14.
 - **Backend multi-instrument rendering (Phase 12)** - Backend currently renders all tracks as piano. Need VCSL SFZ + GM SF2 on R2 (~5-6 GB total), per-instrument SFZ mapping in export pipeline, mixed sfizz/FluidSynth rendering. Depends on Phase 11 manifest system. See Phase 12 in ROADMAP.md.
 - **Build audio verification tool** - Python/librosa tool that takes WAV export + composition JSON, verifies pitch accuracy, onset timing, tempo, duration, clipping. First plan in Phase 13. Uses existing stem export + composition data model.
 
@@ -516,8 +516,8 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-20
-Stopped at: Completed 11-02-PLAN.md (Patch smplr for R2 URLs)
-Resume file: .planning/phases/11-cdn-asset-hosting-completion/11-02-SUMMARY.md
+Stopped at: Phase 11 complete — ready for Phase 12 planning
+Resume file: .planning/phases/11-cdn-asset-hosting-completion/11-VERIFICATION.md
 
 ### Active Refactoring (2026-02-15)
 
