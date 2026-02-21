@@ -30,6 +30,8 @@ import {
   shiftPitchByStep,
   getInstrument,
   parsePitchRange,
+  pitchToMidi,
+  pitchToString,
   getElementBeatPosition,
   createEmptyPattern,
   drumPatternToScheduledNotes,
@@ -467,6 +469,40 @@ export function NotationEditor() {
     deleteElementById(selectedElementId);
     setSelectedElementId(null);
   }, [selectedElementId, deleteElementById, setSelectedElementId]);
+
+  // Play the currently selected note/chord (with cooldown to prevent overlap)
+  const [isPlayingSelected, setIsPlayingSelected] = useState(false);
+  const handlePlaySelected = useCallback(() => {
+    if (!selectedElementId || !composition || isPlayingSelected) return;
+    const element = findSelectedElement();
+    if (!element) return;
+
+    const track = composition.tracks.find(t => t.id === selectedTrackId);
+    const instrumentId = track?.instrumentId;
+    const tempo = composition.tempo ?? 120;
+    const quarterNoteSecs = 60 / tempo;
+
+    if (element.type === 'note' && 'pitch' in element) {
+      const note = element as { pitch: import('types').Pitch; duration: import('types').Duration };
+      const midi = pitchToMidi(note.pitch);
+      const name = pitchToString(note.pitch);
+      console.log(`[PlaySelected] ${name} (MIDI ${midi}), instrument: ${instrumentId}, duration: ${note.duration.numerator}/${note.duration.denominator}`);
+      playNote(note.pitch, note.duration, { tempo, instrumentId });
+      const durationSecs = (note.duration.numerator / note.duration.denominator) * quarterNoteSecs * 4;
+      setIsPlayingSelected(true);
+      setTimeout(() => setIsPlayingSelected(false), Math.max(durationSecs * 1000, 300));
+    } else if (element.type === 'chord' && 'notes' in element) {
+      const chord = element as { notes: { pitch: import('types').Pitch }[]; duration: import('types').Duration };
+      const names = chord.notes.map(n => `${pitchToString(n.pitch)} (MIDI ${pitchToMidi(n.pitch)})`).join(', ');
+      console.log(`[PlaySelected] chord: [${names}], instrument: ${instrumentId}`);
+      for (const n of chord.notes) {
+        playNote(n.pitch, chord.duration, { tempo, instrumentId });
+      }
+      const durationSecs = (chord.duration.numerator / chord.duration.denominator) * quarterNoteSecs * 4;
+      setIsPlayingSelected(true);
+      setTimeout(() => setIsPlayingSelected(false), Math.max(durationSecs * 1000, 300));
+    }
+  }, [selectedElementId, composition, findSelectedElement, selectedTrackId, playNote, isPlayingSelected]);
 
   // Keyboard shortcuts for undo/redo, copy/paste, pitch editing, delete
   useKeyboardShortcuts({
@@ -1089,6 +1125,8 @@ export function NotationEditor() {
         isInstrumentLoading={isInstrumentLoading}
         isPlaying={isPlaying}
         onDelete={handleDeleteSelected}
+        onPlaySelected={handlePlaySelected}
+        isPlayingSelected={isPlayingSelected}
       />
 
       {/* Debug Panel */}

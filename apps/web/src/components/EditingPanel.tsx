@@ -48,8 +48,10 @@ interface EditingPanelProps {
   // Playback state (disables some controls)
   isPlaying: boolean;
 
-  // Delete action
+  // Actions
   onDelete?: () => void;
+  onPlaySelected?: () => void;
+  isPlayingSelected?: boolean;
 }
 
 const CHORD_OPTIONS: { type: ChordType; label: string }[] = [
@@ -109,6 +111,8 @@ export function EditingPanel({
   isInstrumentLoading,
   isPlaying,
   onDelete,
+  onPlaySelected,
+  isPlayingSelected,
 }: EditingPanelProps) {
   return (
     <div className={`editing-panel ${isOpen ? 'open' : ''}`}>
@@ -310,6 +314,13 @@ export function EditingPanel({
         {/* Actions Section */}
         <section className="editing-section">
           <h4>Actions</h4>
+          <button
+            className="edit-btn"
+            onClick={onPlaySelected}
+            disabled={!selectedElementId || isPlayingSelected}
+          >
+            {isPlayingSelected ? 'Playing...' : 'Play Selected'}
+          </button>
           <button
             className="edit-btn delete-btn"
             onClick={onDelete}
