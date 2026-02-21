@@ -22,7 +22,6 @@ export function useElementOperations() {
   const updateElement = useCompositionStore((state) => state.updateElement);
   const removeElement = useCompositionStore((state) => state.removeElement);
   const addMeasure = useCompositionStore((state) => state.addMeasure);
-  const selectedTrackId = useEditorStore((state) => state.selectedTrackId);
 
   /**
    * Add a note, rest, or chord to the end of the composition.
@@ -39,15 +38,16 @@ export function useElementOperations() {
 
       const { isRest = false, chordType = 'none' } = options;
 
-      // Read stave/voice indices directly from the store to get the latest
-      // values, avoiding stale closures when stave selection and note addition
-      // happen in the same click event.
-      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
+      // Read track/stave/voice indices directly from the store to get the
+      // latest values, avoiding stale closures when stave selection and note
+      // addition happen in the same click event (ScoreView calls onTrackSelect
+      // then onStaffClick synchronously before React re-renders).
+      const { selectedTrackId: currentTrackId, selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
 
       // Get editing target based on selected track
       const target = getEditingTarget(
         composition,
-        selectedTrackId,
+        currentTrackId,
         selectedStaveIndex,
         selectedVoiceIndex
       );
@@ -83,7 +83,7 @@ export function useElementOperations() {
 
       addElement(track.id, partId, voiceId, measure.id, element);
     },
-    [composition, addElement, addMeasure, selectedTrackId]
+    [composition, addElement, addMeasure]
   );
 
   /**
@@ -94,11 +94,11 @@ export function useElementOperations() {
     (elementId: string, updater: (element: MeasureElement) => MeasureElement) => {
       if (!composition) return;
 
-      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
+      const { selectedTrackId: currentTrackId, selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
 
       const target = getEditingTarget(
         composition,
-        selectedTrackId,
+        currentTrackId,
         selectedStaveIndex,
         selectedVoiceIndex
       );
@@ -145,7 +145,7 @@ export function useElementOperations() {
         }
       }
     },
-    [composition, updateElement, selectedTrackId]
+    [composition, updateElement]
   );
 
   /**
@@ -156,11 +156,11 @@ export function useElementOperations() {
     (elementId: string) => {
       if (!composition) return;
 
-      const { selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
+      const { selectedTrackId: currentTrackId, selectedStaveIndex, selectedVoiceIndex } = useEditorStore.getState();
 
       const target = getEditingTarget(
         composition,
-        selectedTrackId,
+        currentTrackId,
         selectedStaveIndex,
         selectedVoiceIndex
       );
@@ -203,7 +203,7 @@ export function useElementOperations() {
         }
       }
     },
-    [composition, removeElement, updateElement, selectedTrackId]
+    [composition, removeElement, updateElement]
   );
 
   return { appendElement, updateElementById, deleteElementById };

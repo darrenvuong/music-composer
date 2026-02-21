@@ -488,8 +488,11 @@ export function NotationEditor() {
 
     // Play sound (unless rest)
     if (!isRestMode) {
-      // Get selected track's instrument for audio preview
-      const selectedTrack = composition?.tracks.find(t => t.id === selectedTrackId);
+      // Read selectedTrackId directly from the store to avoid stale closure.
+      // ScoreView calls onTrackSelect (updating the store) before onStaffClick
+      // in the same click handler, so the React state hasn't re-rendered yet.
+      const currentTrackId = useEditorStore.getState().selectedTrackId;
+      const selectedTrack = composition?.tracks.find(t => t.id === currentTrackId);
       const instrumentId = selectedTrack?.instrumentId;
       playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId });
     }
@@ -499,7 +502,7 @@ export function NotationEditor() {
 
     // Clear selection when adding new notes
     setSelectedElementId(null);
-  }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition, selectedTrackId]);
+  }, [getEffectiveDuration, isRestMode, chordType, playNote, appendElement, composition]);
 
   // Handle piano keyboard input - similar to staff click but piano plays its own sound
   const handlePianoInput = useCallback((pitch: Pitch) => {
