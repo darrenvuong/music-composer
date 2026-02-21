@@ -27,6 +27,5 @@
     "prettier": "latest",
     "turbo": "latest",
     "typescript": "^5.0.0"
-  },
-  "dependencies": {}
+  }
 }

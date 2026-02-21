@@ -1,7 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
+index 3e9155804af679785430faf7fbdd735505b5c120..202aea59dab39bb1364a666e526edfe91aa25933 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -715,7 +715,7 @@
+@@ -715,7 +715,7 @@ function getDrumMachineNames() {
    return Object.keys(INSTRUMENTS);
  }
  var INSTRUMENTS = {
@@ -10,8 +11,29 @@ diff --git a/dist/index.js b/dist/index.js
    "Casio-RZ1": "https://smpldsnds.github.io/drum-machines/Casio-RZ1/dm.json",
    "LM-2": "https://smpldsnds.github.io/drum-machines/LM-2/dm.json",
    "MFB-512": "https://smpldsnds.github.io/drum-machines/MFB-512/dm.json",
-@@ -1387,7 +1387,7 @@
-
+@@ -1136,7 +1136,7 @@ function findSampleInRegion(midi, seqNum, sample, region, defaults) {
+   const sampleDetune = (_i = sample.detune) != null ? _i : 0;
+   return {
+     decayTime: (_l = (_k = sample == null ? void 0 : sample.decayTime) != null ? _k : (_j = region.sample) == null ? void 0 : _j.decayTime) != null ? _l : defaults == null ? void 0 : defaults.decayTime,
+-    detune: 100 * (semitones + ((_m = region.tune) != null ? _m : 0)) + sampleDetune,
++    detune: 100 * semitones + ((_m = region.tune) != null ? _m : 0) + sampleDetune,
+     duration: (_p = (_o = sample == null ? void 0 : sample.duration) != null ? _o : (_n = region.sample) == null ? void 0 : _n.duration) != null ? _p : defaults == null ? void 0 : defaults.duration,
+     gainOffset: sampleGainOffset + regionGainOffset || void 0,
+     loop: (_s = (_r = sample == null ? void 0 : sample.loop) != null ? _r : (_q = region.sample) == null ? void 0 : _q.loop) != null ? _s : defaults == null ? void 0 : defaults.loop,
+@@ -1256,10 +1256,8 @@ function sfzToLayer(sfz, group) {
+         break;
+     }
+   }
+-  closeScope(mode, scope, group);
++  errors.push(scope.closeScope(mode, group));
+   return errors.filter((x) => !!x);
+-  function closeScope(mode2, scope2, group2) {
+-  }
+ }
+ var MODE_REGEX = /^<([^>]+)>$/;
+ var PROP_NUM_REGEX = /^([^=]+)=([-\.\d]+)$/;
+@@ -1387,7 +1385,7 @@ closeRegion_fn = function(region) {
+ 
  // src/versilian.ts
  var instruments = [];
 -var BASE_URL = "https://smpldsnds.github.io/sgossner-vcsl/";
@@ -19,7 +41,7 @@ diff --git a/dist/index.js b/dist/index.js
  function getVersilianInstruments() {
    return __async(this, null, function* () {
      if (instruments.length) return instruments;
-@@ -1403,7 +1403,7 @@
+@@ -1403,7 +1401,7 @@ function getVcslInstrumentSfzUrl(instrument) {
  function VcslInstrumentLoader(instrument, buffers) {
    const url = getVcslInstrumentSfzUrl(instrument);
    const base = instrument.slice(0, instrument.lastIndexOf("/") + 1);
@@ -29,9 +51,10 @@ diff --git a/dist/index.js b/dist/index.js
    return SfzInstrumentLoader2(url, {
      buffers,
 diff --git a/dist/index.mjs b/dist/index.mjs
+index 323f420c9fa460a474c906249be9cdd85800e682..7b044432482763b101c19c85c072e49a25f6c52d 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -669,7 +669,7 @@
+@@ -669,7 +669,7 @@ function getDrumMachineNames() {
    return Object.keys(INSTRUMENTS);
  }
  var INSTRUMENTS = {
@@ -40,8 +63,29 @@ diff --git a/dist/index.mjs b/dist/index.mjs
    "Casio-RZ1": "https://smpldsnds.github.io/drum-machines/Casio-RZ1/dm.json",
    "LM-2": "https://smpldsnds.github.io/drum-machines/LM-2/dm.json",
    "MFB-512": "https://smpldsnds.github.io/drum-machines/MFB-512/dm.json",
-@@ -1341,7 +1341,7 @@
-
+@@ -1090,7 +1090,7 @@ function findSampleInRegion(midi, seqNum, sample, region, defaults) {
+   const sampleDetune = (_i = sample.detune) != null ? _i : 0;
+   return {
+     decayTime: (_l = (_k = sample == null ? void 0 : sample.decayTime) != null ? _k : (_j = region.sample) == null ? void 0 : _j.decayTime) != null ? _l : defaults == null ? void 0 : defaults.decayTime,
+-    detune: 100 * (semitones + ((_m = region.tune) != null ? _m : 0)) + sampleDetune,
++    detune: 100 * semitones + ((_m = region.tune) != null ? _m : 0) + sampleDetune,
+     duration: (_p = (_o = sample == null ? void 0 : sample.duration) != null ? _o : (_n = region.sample) == null ? void 0 : _n.duration) != null ? _p : defaults == null ? void 0 : defaults.duration,
+     gainOffset: sampleGainOffset + regionGainOffset || void 0,
+     loop: (_s = (_r = sample == null ? void 0 : sample.loop) != null ? _r : (_q = region.sample) == null ? void 0 : _q.loop) != null ? _s : defaults == null ? void 0 : defaults.loop,
+@@ -1210,10 +1210,8 @@ function sfzToLayer(sfz, group) {
+         break;
+     }
+   }
+-  closeScope(mode, scope, group);
++  errors.push(scope.closeScope(mode, group));
+   return errors.filter((x) => !!x);
+-  function closeScope(mode2, scope2, group2) {
+-  }
+ }
+ var MODE_REGEX = /^<([^>]+)>$/;
+ var PROP_NUM_REGEX = /^([^=]+)=([-\.\d]+)$/;
+@@ -1341,7 +1339,7 @@ closeRegion_fn = function(region) {
+ 
  // src/versilian.ts
  var instruments = [];
 -var BASE_URL = "https://smpldsnds.github.io/sgossner-vcsl/";
@@ -49,7 +93,7 @@ diff --git a/dist/index.mjs b/dist/index.mjs
  function getVersilianInstruments() {
    return __async(this, null, function* () {
      if (instruments.length) return instruments;
-@@ -1357,7 +1357,7 @@
+@@ -1357,7 +1355,7 @@ function getVcslInstrumentSfzUrl(instrument) {
  function VcslInstrumentLoader(instrument, buffers) {
    const url = getVcslInstrumentSfzUrl(instrument);
    const base = instrument.slice(0, instrument.lastIndexOf("/") + 1);

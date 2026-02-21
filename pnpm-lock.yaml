@@ -10,7 +10,7 @@ overrides:
 
 patchedDependencies:
   smplr@0.16.4:
-    hash: ketyyxlzluk2qha4lzhxypecbm
+    hash: nqretitgj4by2qllnob3pcjnc4
     path: patches/smplr@0.16.4.patch
 
 importers:
@@ -293,7 +293,7 @@ importers:
         version: link:../music-engine
       smplr:
         specifier: ^0.16.4
-        version: 0.16.4(patch_hash=ketyyxlzluk2qha4lzhxypecbm)
+        version: 0.16.4(patch_hash=nqretitgj4by2qllnob3pcjnc4)
       types:
         specifier: workspace:*
         version: link:../types
@@ -11518,7 +11518,7 @@ packages:
     resolution: {integrity: sha512-h+z7HKHYXj6wJU+AnS/+IH8Uh9fdcX1Lrhg1/VMdf9PwoBQXFcXiAdsy2tSK0P6gKwJLXp02r90ahUCqHk9rrw==}
     engines: {node: '>=8.0.0'}
 
-  /smplr@0.16.4(patch_hash=ketyyxlzluk2qha4lzhxypecbm):
+  /smplr@0.16.4(patch_hash=nqretitgj4by2qllnob3pcjnc4):
     resolution: {integrity: sha512-huIW2uSAuHTqjqCf2sqg3q03q/y1D1fhj2fR5jkP/u3cakbB5bMTk1z7SCdN45G5DRakrWwtUPcovsfMpeNr1w==}
     engines: {node: '>=14.0.0'}
     dev: false
