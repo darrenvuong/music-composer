@@ -512,15 +512,13 @@ Plans:
 - Export pipeline loads the correct SFZ/SF2 per track based on instrument ID
 - R2 stores all backend instrument files; manifest-based download script fetches per-instrument on deploy
 
-**Tasks**:
-- [ ] Source and upload VCSL full SFZ library to R2 under /backend-instruments/vcsl/
-- [ ] Source and upload high-quality GM SF2 (FluidR3 or similar) to R2
-- [ ] Create instrument-to-SFZ/SF2 mapping in audio-renderer (instrumentId → file path)
-- [ ] Update export pipeline to render each track with its mapped instrument
-- [ ] Support mixed rendering: sfizz for SFZ instruments, FluidSynth for SF2 fallback
-- [ ] Update manifest with all new instrument entries
-- [ ] Add per-instrument gain normalization to backend (match frontend INSTRUMENT_GAIN table)
-- [ ] Verify exported audio: each instrument sounds correct and levels are balanced
+**Plans**: 4 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — Multi-track MIDI generation (compositionToMultiTrackMidi with per-track GM programs)
+- [ ] 12-02-PLAN.md — Backend instrument mapping + FluidR3 manifest entry
+- [ ] 12-03-PLAN.md — Multi-instrument export pipeline (per-track rendering, gain normalization, stem mixing)
+- [ ] 12-04-PLAN.md — Tests for instrument mapping and stem mixer, full build validation
 
 ### Phase 13: Testing & Benchmarks
 **Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
