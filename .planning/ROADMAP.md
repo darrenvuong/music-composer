@@ -493,31 +493,31 @@ Plans:
 - [x] 11-04-PLAN.md — Configure custom domain on R2 bucket (SKIPPED — deferred to Phase 14)
 
 ### Phase 12: Backend Multi-Instrument Rendering
-**Goal**: Backend renders each track with its correct instrument at high quality, matching frontend instrument support
+**Goal**: Backend renders each track with its correct instrument at high quality, matching all 128 frontend instruments
 **Depends on**: Phase 11
 **Requirements**: PLAT-01
 **Success Criteria** (what must be TRUE):
   1. Backend export renders each track with the correct instrument (not piano-for-everything)
-  2. Core orchestral instruments (strings, brass, woodwinds, percussion) use high-quality SFZ samples
-  3. Remaining GM instruments (synths, FX, ethnic) render via FluidSynth + quality GM SF2
-  4. All instrument SFZ/SF2 files hosted on R2 and downloaded via the manifest system from Phase 11
-  5. Adding a new backend instrument requires only: upload to R2, add manifest entry, add SFZ mapping
+  2. All 128 GM instruments render via sfizz + dedicated SFZ libraries (no FluidSynth)
+  3. All SFZ files hosted on R2 under `backend-instruments/` and downloaded via manifest system
+  4. Per-instrument gain normalization applied before stem mixing
+  5. Adding a new backend instrument requires only: upload to R2, add manifest entry, add SFZ path mapping
 
-**Context**: Backend currently uses sfizz + Salamander Piano for ALL tracks — violin, flute, etc. all render as piano. Frontend supports 141 instruments across SplendidGrandPiano, VCSL, and GM libraries. Estimated backend storage: 5-6 GB total (Salamander ~700 MB, VCSL full ~3-4 GB, GM SF2 ~300-500 MB).
+**Context**: Backend currently uses sfizz + Salamander Piano for ALL tracks — violin, flute, etc. all render as piano. Frontend offers 128 GM instruments. Backend needs SFZ sources for all 128. Sources documented in `apps/backend/INSTRUMENT-SOURCES.md`: Salamander (piano), VPO (orchestral), VCSL (percussion/keyboards), FreePats (guitars, synths, etc.), Karoryfer (bass, saxes), Discord SFZ GM Bank (baseline for remaining ~60). Estimated total: ~4.3 GB.
 
 **Approach**:
-- Use VCSL SFZ libraries for orchestral instruments (free, CC0 licensed, high quality)
-- Use Salamander SFZ for piano (already have)
-- Use FluidSynth + high-quality GM SF2 (e.g., FluidR3) for synths, FX, and instruments without SFZ alternatives
-- Export pipeline loads the correct SFZ/SF2 per track based on instrument ID
-- R2 stores all backend instrument files; manifest-based download script fetches per-instrument on deploy
+- All instruments render via sfizz — no FluidSynth dependency
+- Tiered SFZ sources: Salamander > VPO > VCSL > FreePats/Karoryfer > Discord GM Bank
+- Multi-track MIDI generation, per-track sfizz rendering with `--track N` flag
+- Per-instrument gain normalization, ffmpeg stem mixing, reverb + peak normalization
+- Manual step required: source, package, and upload SFZ libraries to R2 before end-to-end testing
 
 **Plans**: 4 plans
 
 Plans:
 - [ ] 12-01-PLAN.md — Multi-track MIDI generation (compositionToMultiTrackMidi with per-track GM programs)
-- [ ] 12-02-PLAN.md — Backend instrument mapping + FluidR3 manifest entry
-- [ ] 12-03-PLAN.md — Multi-instrument export pipeline (per-track rendering, gain normalization, stem mixing)
+- [ ] 12-02-PLAN.md — Backend instrument mapping (all 128 GM → SFZ paths) + manifest entries + download script
+- [ ] 12-03-PLAN.md — Multi-instrument export pipeline (sfizz per-track rendering, gain, stem mixing)
 - [ ] 12-04-PLAN.md — Tests for instrument mapping and stem mixer, full build validation
 
 ### Phase 13: Testing & Benchmarks

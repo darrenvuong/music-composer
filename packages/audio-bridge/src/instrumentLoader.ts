@@ -210,8 +210,6 @@ export const SOUNDFONT_MAP: Record<string, string> = {
   helicopter: 'helicopter',
   applause: 'applause',
   gunshot: 'gunshot',
-  // Default fallback
-  default: 'acoustic_grand_piano',
 };
 
 /**
