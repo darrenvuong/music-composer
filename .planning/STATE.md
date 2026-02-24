@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 12 of 22 (Backend Multi-Instrument Rendering)
-Plan: 0 of TBD (not yet planned)
-Status: Ready for planning
-Last activity: 2026-02-20 - Completed Phase 11 (CDN Asset Hosting Completion)
+Plan: 1 of 4
+Status: Executing
+Last activity: 2026-02-24 - Completed 12-01 (Multi-Track MIDI Generation)
 
 Progress: [████████████████████░░] Phase 11/22 complete
 
@@ -46,9 +46,11 @@ Progress: [████████████████████░░] P
 | 10-core-features-expansion | 10 | 32min | 3min |
 | 11-cdn-asset-hosting-completion | 4 | 24min | 6min |
 
+| 12-backend-multi-instrument-rendering | 1 | 33min | 33min |
+
 **Recent Trend:**
-- Last 5 plans: 11-04 (skip), 11-03 (6min), 11-02 (6min), 11-01 (6min), 10-09 (3min)
-- Trend: Phase 11 complete - all audio assets on self-hosted R2
+- Last 5 plans: 12-01 (33min), 11-04 (skip), 11-03 (6min), 11-02 (6min), 11-01 (6min)
+- Trend: Phase 12 started - multi-track MIDI generation complete
 
 *Updated after each plan completion*
 
@@ -505,6 +507,16 @@ None currently.
 - Ctrl+V pastes at cursor (elements) or replaces pattern (drum-grid)
 - Context-aware clipboard: behavior adapts to current track viewMode
 
+**From Phase 12-01 execution:**
+- compositionToMultiTrackMidi: one MIDI track per composition track for backend sfizz rendering
+- INSTRUMENT_GM_PROGRAM: Record<string, number> maps all 128 GM instrument IDs to program numbers
+- extractNotesForTrack: per-track note extraction (refactored from extractNotes for DRY)
+- Channel assignment: non-drum tracks 0-8, 10-15 (skip channel 9); modulo-15 wrap for >15 tracks
+- Drum-kit tracks always on MIDI channel 9 with program 0 (GM standard)
+- setupMidiHeader and addExpressionEvents shared helpers for single/multi-track export
+- Expression events (pedal, volume, hairpin) applied to first track only in multi-track mode
+- compositionToMidi unchanged for backward compatibility (client-side export)
+
 **From Phase 11 execution:**
 - pnpm patchedDependencies for smplr@0.16.4 to override hardcoded VCSL and DrumMachine URLs
 - Only TR-808 patched in DrumMachine INSTRUMENTS map (only drum kit the app uses)
@@ -515,9 +527,9 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-02-20
-Stopped at: Phase 11 complete — ready for Phase 12 planning
-Resume file: .planning/phases/11-cdn-asset-hosting-completion/11-VERIFICATION.md
+Last session: 2026-02-24
+Stopped at: Completed 12-01-PLAN.md (Multi-Track MIDI Generation)
+Resume file: .planning/phases/12-backend-multi-instrument-rendering/12-01-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
