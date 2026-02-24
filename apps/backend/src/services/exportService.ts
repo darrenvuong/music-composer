@@ -1,15 +1,18 @@
 import { Composition } from 'types';
-import { compositionToMidi } from 'midi-exporter';
+import { compositionToMultiTrackMidi } from 'midi-exporter';
 import {
   convertWavToMp3,
   renderMidiWithSfizz,
   isSfizzAvailable,
-  getSalamanderSfzPath,
+  resolveInstrumentSfzPath,
+  getBackendInstrumentMapping,
+  mixWavStems,
+  applyGainToWav,
   applyReverbToWav,
   peakNormalizeWav,
   REVERB_DECAY,
   REVERB_WET_MIX,
-  AudioQuality,
+  type AudioQuality,
 } from 'audio-renderer';
 
 export type AudioFormat = 'mp3' | 'wav';
@@ -45,7 +48,7 @@ export function sanitizeFilename(title: string, extension: string): string {
 
 // Renderer state
 let initialized = false;
-let cachedSfzPath: string | null = null;
+let soundfontsDir: string | null = null;
 
 /**
  * Initialize the export service.
@@ -65,14 +68,22 @@ export async function initializeExportService(): Promise<void> {
     );
   }
 
-  cachedSfzPath = process.env.SALAMANDER_SFZ_PATH || getSalamanderSfzPath();
+  soundfontsDir = process.env.SOUNDFONTS_DIR || './soundfonts';
   initialized = true;
-  console.log(`Export service initialized with sfizz (SFZ: ${cachedSfzPath})`);
+  console.log(`Export service initialized with sfizz (soundfonts: ${soundfontsDir})`);
 }
 
 /**
  * Render a composition to audio in the specified format.
- * Uses sfizz for high-quality rendering.
+ * Uses sfizz for high-quality per-instrument rendering.
+ *
+ * Pipeline:
+ * 1. Generate multi-track MIDI (one track per composition track)
+ * 2. Render each track with its instrument-specific SFZ via sfizz
+ * 3. Apply per-instrument gain normalization
+ * 4. Mix all stems with ffmpeg amix (normalize=0)
+ * 5. Apply reverb and peak normalization
+ * 6. Convert to requested format
  *
  * @param composition - The composition to render
  * @param options - Export options (format, quality)
@@ -87,31 +98,59 @@ export async function renderCompositionToAudio(
     await initializeExportService();
   }
 
-  if (!cachedSfzPath) {
+  if (!soundfontsDir) {
     throw new Error('Export service not initialized');
   }
 
-  // 1. Convert composition to MIDI
-  const midiArrayBuffer = compositionToMidi(composition);
+  // 1. Generate multi-track MIDI
+  const midiArrayBuffer = compositionToMultiTrackMidi(composition);
   const midiBuffer = Buffer.from(midiArrayBuffer);
 
-  // 2. Render MIDI to WAV using sfizz
-  const result = await renderMidiWithSfizz(midiBuffer, {
-    sfzPath: cachedSfzPath,
-    quality: options.quality,
-  });
-  let wavBuffer = result.buffer;
+  // 2. Render each track as a WAV stem with its instrument-specific SFZ
+  const stems: Buffer[] = [];
+  for (let i = 0; i < composition.tracks.length; i++) {
+    const track = composition.tracks[i];
+    const instrumentId = track.instrumentId || 'piano';
+    const mapping = getBackendInstrumentMapping(instrumentId);
 
-  // 3. Apply reverb using ffmpeg (fast native processing)
-  wavBuffer = await applyReverbToWav(wavBuffer, { decay: REVERB_DECAY, wetMix: REVERB_WET_MIX });
+    // Resolve full SFZ path for this instrument
+    const sfzPath = resolveInstrumentSfzPath(instrumentId, soundfontsDir);
 
-  // 4. Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
-  wavBuffer = await peakNormalizeWav(wavBuffer);
+    // sfizz track number: composition track i -> MIDI track i+1 in file (0-indexed)
+    // but sfizz -t is 1-indexed: meta track = 1, first note track = 2
+    // So composition track i -> sfizz track i + 2
+    const sfizzTrackNumber = i + 2;
 
-  // 5. Convert to requested format
+    console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library} (sfizz track ${sfizzTrackNumber})`);
+
+    const result = await renderMidiWithSfizz(midiBuffer, {
+      sfzPath,
+      quality: options.quality,
+      trackNumber: sfizzTrackNumber,
+    });
+
+    // Apply per-instrument gain normalization
+    let wavBuffer = result.buffer;
+    if (mapping.gain !== 1.0) {
+      wavBuffer = await applyGainToWav(wavBuffer, mapping.gain);
+    }
+
+    stems.push(wavBuffer);
+  }
+
+  // 3. Mix all stems
+  let mixedWav = await mixWavStems(stems);
+
+  // 4. Apply reverb using ffmpeg (fast native processing)
+  mixedWav = await applyReverbToWav(mixedWav, { decay: REVERB_DECAY, wetMix: REVERB_WET_MIX });
+
+  // 5. Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
+  mixedWav = await peakNormalizeWav(mixedWav);
+
+  // 6. Convert to requested format
   const finalBuffer = options.format === 'mp3'
-    ? await convertWavToMp3(wavBuffer, options.quality)
-    : wavBuffer;
+    ? await convertWavToMp3(mixedWav, options.quality)
+    : mixedWav;
   const contentType = CONTENT_TYPES[options.format];
 
   const filename = sanitizeFilename(composition.title, options.format);
@@ -131,10 +170,10 @@ export function isExportServiceReady(): boolean {
  */
 export function getRendererInfo(): {
   type: 'sfizz';
-  path: string | null;
+  soundfontsDir: string | null;
 } {
   return {
     type: 'sfizz',
-    path: cachedSfzPath,
+    soundfontsDir,
   };
 }

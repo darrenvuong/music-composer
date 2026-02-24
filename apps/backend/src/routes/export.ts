@@ -88,7 +88,7 @@ exportRouter.get('/health', async (req: Request, res: Response) => {
     res.json({
       status: 'ok',
       renderer: rendererInfo.type,
-      soundfontPath: rendererInfo.path,
+      soundfontsDir: rendererInfo.soundfontsDir,
     });
   } catch (error) {
     const message =
