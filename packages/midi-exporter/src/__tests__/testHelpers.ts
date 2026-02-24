@@ -1,4 +1,4 @@
-import { Composition, Note, Chord, Rest } from 'types';
+import { Composition, Note, Chord, Rest, Track } from 'types';
 
 export function createComposition(overrides: Partial<Composition> = {}): Composition {
   return {
@@ -83,6 +83,52 @@ export function compositionWithElements(
         ],
       },
     ],
+    ...compositionOverrides,
+  });
+}
+
+/**
+ * Create a track with elements for a specific instrument.
+ */
+export function createTrack(
+  id: string,
+  name: string,
+  instrumentId: string,
+  elements: Array<Note | Chord | Rest>
+): Track {
+  return {
+    id,
+    name,
+    instrumentId,
+    parts: [
+      {
+        id: `${id}-part-1`,
+        voices: [
+          {
+            id: `${id}-voice-1`,
+            measures: [
+              {
+                id: `${id}-measure-1`,
+                number: 1,
+                elements,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Create a composition with multiple tracks, each with its own instrument and elements.
+ */
+export function compositionWithMultiTracks(
+  trackDefs: Array<{ id: string; name: string; instrumentId: string; elements: Array<Note | Chord | Rest> }>,
+  compositionOverrides: Partial<Composition> = {}
+): Composition {
+  return createComposition({
+    tracks: trackDefs.map(def => createTrack(def.id, def.name, def.instrumentId, def.elements)),
     ...compositionOverrides,
   });
 }
