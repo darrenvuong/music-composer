@@ -7,7 +7,7 @@
  * downloads missing or changed instruments.
  *
  * Usage:
- *   npx tsx scripts/download-instruments.ts [--target-dir ./soundfonts] [--instrument salamander-grand-piano]
+ *   npx tsx scripts/download-instruments.ts [--target-dir ./soundfonts] [--instrument salamander]
  */
 
 import * as crypto from 'crypto';
@@ -27,9 +27,9 @@ interface InstrumentEntry {
   archive: string;
   /** Number of split parts (0 = single file, >0 = multi-part) */
   parts: number;
+  /** SHA256 of the archive. Empty string = not yet uploaded to R2. */
   sha256: string;
   extractDir: string;
-  sfzFile: string;
   sizeBytes: number;
 }
 
@@ -189,12 +189,17 @@ async function downloadInstrument(
   baseUrl: string,
   targetDir: string
 ): Promise<void> {
+  // Skip libraries not yet uploaded to R2
+  if (!instrument.sha256) {
+    console.log(`  SKIP: ${instrument.name} (not yet uploaded to R2 -- sha256 empty)`);
+    return;
+  }
+
   const extractPath = path.join(targetDir, instrument.extractDir);
   const markerPath = path.join(extractPath, '.sha256');
-  const sfzPath = path.join(extractPath, instrument.sfzFile);
 
   // Check if already downloaded and verified
-  if (fs.existsSync(extractPath) && fs.existsSync(sfzPath)) {
+  if (fs.existsSync(extractPath)) {
     const existingChecksum = readMarkerChecksum(markerPath);
     if (existingChecksum === instrument.sha256) {
       console.log(`  SKIP: ${instrument.name} (already downloaded, checksum matches)`);
@@ -272,12 +277,13 @@ async function downloadInstrument(
   console.log('  Extracting...');
   extractTarGz(archivePath, targetDir);
 
-  // Verify SFZ file exists after extraction
-  if (!fs.existsSync(sfzPath)) {
-    throw new Error(
-      `Extraction error: expected SFZ file not found at ${sfzPath}\n` +
-      `Archive may have unexpected directory structure.`
-    );
+  // Verify extract directory exists and is non-empty
+  if (!fs.existsSync(extractPath)) {
+    throw new Error(`Extraction error: ${extractPath} does not exist after extraction`);
+  }
+  const contents = fs.readdirSync(extractPath);
+  if (contents.length === 0) {
+    throw new Error(`Extraction error: ${extractPath} is empty after extraction`);
   }
 
   // Write SHA256 marker
@@ -319,14 +325,19 @@ async function main(): Promise<void> {
 
   for (const instrument of instruments) {
     try {
+      // Skip libraries not yet uploaded to R2
+      if (!instrument.sha256) {
+        console.log(`  SKIP: ${instrument.name} (not yet uploaded to R2 -- sha256 empty)`);
+        skipped++;
+        continue;
+      }
+
       const extractPath = path.join(targetDir, instrument.extractDir);
       const markerPath = path.join(extractPath, '.sha256');
-      const sfzPath = path.join(extractPath, instrument.sfzFile);
       const existingChecksum = readMarkerChecksum(markerPath);
 
       if (
         fs.existsSync(extractPath) &&
-        fs.existsSync(sfzPath) &&
         existingChecksum === instrument.sha256
       ) {
         console.log(`  SKIP: ${instrument.name} (already downloaded, checksum matches)`);

@@ -1,17 +1,106 @@
 {
-  "version": 1,
+  "version": 2,
   "baseUrl": "https://pub-8bac0334439c493dae12f9e622bc36fe.r2.dev/backend-instruments",
   "instruments": [
     {
-      "id": "salamander-grand-piano",
+      "id": "salamander",
       "name": "Salamander Grand Piano V3",
-      "description": "48kHz 24bit piano with 16 velocity layers",
+      "description": "48kHz 24bit piano with 16 velocity layers (1 instrument)",
       "archive": "SalamanderGrandPiano.tar.gz",
       "parts": 3,
       "sha256": "5d106ac4a43384bc435936740e2733cc7fa4681292485d05ec18b7dbbabb4b4a",
       "extractDir": "SalamanderGrandPiano-SFZ+FLAC-V3+20200602",
-      "sfzFile": "SalamanderGrandPiano-V3+20200602.sfz",
       "sizeBytes": 742086261
+    },
+    {
+      "id": "vpo",
+      "name": "Virtual Playing Orchestra 3.2.4",
+      "description": "Orchestral strings, brass, woodwinds, choir, celesta (21 instruments)",
+      "archive": "vpo.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "vpo",
+      "sizeBytes": 0
+    },
+    {
+      "id": "vcsl",
+      "name": "Versilian Community Sample Library",
+      "description": "Percussion, keyboards, harp, sax, recorder, organ (11 instruments)",
+      "archive": "vcsl.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "vcsl",
+      "sizeBytes": 0
+    },
+    {
+      "id": "freepats",
+      "name": "FreePats Collection",
+      "description": "Guitars, synths, e-pianos, accordion, bass, misc (28 instruments)",
+      "archive": "freepats.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "freepats",
+      "sizeBytes": 0
+    },
+    {
+      "id": "karoryfer",
+      "name": "Karoryfer Samples",
+      "description": "Meatbass, Weresax, Bear Sax (3 instruments)",
+      "archive": "karoryfer.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "karoryfer",
+      "sizeBytes": 0
+    },
+    {
+      "id": "mtg-solosax",
+      "name": "MTG SoloSax",
+      "description": "Soprano saxophone, 24-bit 48kHz (1 instrument)",
+      "archive": "mtg-solosax.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "mtg-solosax",
+      "sizeBytes": 0
+    },
+    {
+      "id": "discord-gm",
+      "name": "Discord SFZ GM Bank",
+      "description": "Baseline SFZ for all 128 GM programs (60 instruments used)",
+      "archive": "discord-gm.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "discord-gm",
+      "sizeBytes": 0
+    },
+    {
+      "id": "standard-guitar",
+      "name": "Standard Guitar (Unreal)",
+      "description": "Multi-articulation electric guitar (1 instrument)",
+      "archive": "standard-guitar.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "standard-guitar",
+      "sizeBytes": 0
+    },
+    {
+      "id": "jsteeldrum",
+      "name": "jSteelDrum1",
+      "description": "Steel drum with 5 velocity layers (1 instrument)",
+      "archive": "jsteeldrum.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "jsteeldrum",
+      "sizeBytes": 0
+    },
+    {
+      "id": "hamorg",
+      "name": "HamOrg Basic",
+      "description": "Tonewheel organ (1 instrument)",
+      "archive": "hamorg.tar.gz",
+      "parts": 0,
+      "sha256": "",
+      "extractDir": "hamorg",
+      "sizeBytes": 0
     }
   ]
 }
