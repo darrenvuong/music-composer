@@ -60,5 +60,12 @@ export {
   type BackendInstrumentMapping,
 } from './instrumentMapping';
 
+// Stem mixing (multi-instrument backend rendering)
+export {
+  mixWavStems,
+  applyGainToWav,
+  type StemMixOptions,
+} from './stemMixer';
+
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.
