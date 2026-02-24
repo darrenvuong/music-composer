@@ -3,6 +3,10 @@
  *
  * Uses @tonejs/midi for MIDI file generation.
  * MIDI Type 1 format: Track 0 = meta events, Track 1+ = notes
+ *
+ * Two export modes:
+ * - compositionToMidi: merges all tracks into one MIDI track (client-side export)
+ * - compositionToMultiTrackMidi: one MIDI track per composition track (backend rendering)
  */
 
 import { Midi } from '@tonejs/midi';
@@ -20,6 +24,197 @@ import type {
 } from 'types';
 
 const DEFAULT_VELOCITY = 80;
+
+/**
+ * General MIDI program number mapping for all 128 GM instruments.
+ * Maps frontend instrument IDs to 0-indexed GM program numbers.
+ *
+ * Used by compositionToMultiTrackMidi for:
+ * (a) correct MIDI metadata if the file is opened in a DAW
+ * (b) cross-reference with backend instrument mapping (Plan 12-02)
+ *
+ * Special case: 'drum-kit' uses channel 9, program 0 (GM standard).
+ */
+export const INSTRUMENT_GM_PROGRAM: Record<string, number> = {
+  // Piano (GM 0-7)
+  'piano': 0,
+  'bright-piano': 1,
+  'electric-grand-piano': 2,
+  'honky-tonk-piano': 3,
+  'electric-piano-1': 4,
+  'electric-piano-2': 5,
+  'harpsichord': 6,
+  'clavinet': 7,
+  // Chromatic Percussion (GM 8-15)
+  'celesta': 8,
+  'glockenspiel': 9,
+  'music-box': 10,
+  'vibraphone': 11,
+  'marimba': 12,
+  'xylophone': 13,
+  'tubular-bells': 14,
+  'dulcimer': 15,
+  // Organ (GM 16-23)
+  'drawbar-organ': 16,
+  'percussive-organ': 17,
+  'rock-organ': 18,
+  'pipe-organ': 19,
+  'reed-organ': 20,
+  'accordion': 21,
+  'harmonica': 22,
+  'tango-accordion': 23,
+  // Guitar (GM 24-31)
+  'acoustic-guitar-nylon': 24,
+  'acoustic-guitar-steel': 25,
+  'electric-guitar-jazz': 26,
+  'electric-guitar-clean': 27,
+  'electric-guitar-muted': 28,
+  'overdriven-guitar': 29,
+  'distortion-guitar': 30,
+  'guitar-harmonics': 31,
+  // Bass (GM 32-39)
+  'acoustic-bass': 32,
+  'electric-bass': 33,
+  'electric-bass-pick': 34,
+  'fretless-bass': 35,
+  'slap-bass-1': 36,
+  'slap-bass-2': 37,
+  'synth-bass-1': 38,
+  'synth-bass-2': 39,
+  // Strings (GM 40-47)
+  'violin': 40,
+  'viola': 41,
+  'cello': 42,
+  'contrabass': 43,
+  'tremolo-strings': 44,
+  'pizzicato-strings': 45,
+  'harp': 46,
+  'timpani': 47,
+  // Ensemble (GM 48-55)
+  'string-ensemble-1': 48,
+  'string-ensemble-2': 49,
+  'synth-strings-1': 50,
+  'synth-strings-2': 51,
+  'choir-aahs': 52,
+  'voice-oohs': 53,
+  'synth-choir': 54,
+  'orchestra-hit': 55,
+  // Brass (GM 56-63)
+  'trumpet': 56,
+  'trombone': 57,
+  'tuba': 58,
+  'muted-trumpet': 59,
+  'french-horn': 60,
+  'brass-section': 61,
+  'synth-brass-1': 62,
+  'synth-brass-2': 63,
+  // Reed (GM 64-71)
+  'soprano-sax': 64,
+  'alto-saxophone': 65,
+  'tenor-saxophone': 66,
+  'baritone-sax': 67,
+  'oboe': 68,
+  'english-horn': 69,
+  'bassoon': 70,
+  'clarinet': 71,
+  // Pipe (GM 72-79)
+  'piccolo': 72,
+  'flute': 73,
+  'recorder': 74,
+  'pan-flute': 75,
+  'blown-bottle': 76,
+  'shakuhachi': 77,
+  'whistle': 78,
+  'ocarina': 79,
+  // Synth Lead (GM 80-87)
+  'lead-square': 80,
+  'lead-sawtooth': 81,
+  'lead-calliope': 82,
+  'lead-chiff': 83,
+  'lead-charang': 84,
+  'lead-voice': 85,
+  'lead-fifths': 86,
+  'lead-bass-lead': 87,
+  // Synth Pad (GM 88-95)
+  'pad-new-age': 88,
+  'pad-warm': 89,
+  'pad-polysynth': 90,
+  'pad-choir': 91,
+  'pad-bowed': 92,
+  'pad-metallic': 93,
+  'pad-halo': 94,
+  'pad-sweep': 95,
+  // Synth Effects (GM 96-103)
+  'fx-rain': 96,
+  'fx-soundtrack': 97,
+  'fx-crystal': 98,
+  'fx-atmosphere': 99,
+  'fx-brightness': 100,
+  'fx-goblins': 101,
+  'fx-echoes': 102,
+  'fx-sci-fi': 103,
+  // Ethnic (GM 104-111)
+  'sitar': 104,
+  'banjo': 105,
+  'shamisen': 106,
+  'koto': 107,
+  'kalimba': 108,
+  'bagpipe': 109,
+  'fiddle': 110,
+  'shanai': 111,
+  // Percussive (GM 112-119)
+  'tinkle-bell': 112,
+  'agogo': 113,
+  'steel-drums': 114,
+  'woodblock': 115,
+  'taiko-drum': 116,
+  'melodic-tom': 117,
+  'synth-drum': 118,
+  'reverse-cymbal': 119,
+  // Sound Effects (GM 120-127)
+  'guitar-fret-noise': 120,
+  'breath-noise': 121,
+  'seashore': 122,
+  'bird-tweet': 123,
+  'telephone-ring': 124,
+  'helicopter': 125,
+  'applause': 126,
+  'gunshot': 127,
+};
+
+/**
+ * Look up the GM program number for an instrument ID.
+ * Returns 0 (acoustic grand piano) for unknown instruments with a console warning.
+ */
+function getGMProgram(instrumentId: string): number {
+  const program = INSTRUMENT_GM_PROGRAM[instrumentId];
+  if (program === undefined) {
+    console.warn(`[MidiExporter] Unknown instrument ID "${instrumentId}", defaulting to GM program 0 (piano)`);
+    return 0;
+  }
+  return program;
+}
+
+/**
+ * Assign a MIDI channel for a track, respecting the GM drum channel convention.
+ *
+ * Channel 9 is reserved for drum-kit tracks (GM standard).
+ * Non-drum tracks get channels 0-8, then 10-15 (skipping 9).
+ * If more than 15 non-drum tracks exist, channels wrap modulo 15 with a warning.
+ */
+function assignMidiChannel(trackIndex: number, isDrum: boolean, nonDrumIndex: number, totalNonDrumTracks: number): number {
+  if (isDrum) return 9;
+
+  if (totalNonDrumTracks > 15) {
+    console.warn(
+      `[MidiExporter] Composition has ${totalNonDrumTracks} non-drum tracks but MIDI only supports 15 non-drum channels. Channels will wrap.`
+    );
+  }
+
+  // Map non-drum index to channel: 0-8 -> 0-8, 9+ -> 10+
+  const slot = nonDrumIndex % 15;
+  return slot >= 9 ? slot + 1 : slot;
+}
 
 /**
  * Intermediate note structure for processing ties.
@@ -91,11 +286,13 @@ export function beatsToSecondsWithTempoMap(
 }
 
 /**
- * Extract notes from measure elements, handling ties.
+ * Extract notes from a single track's measure elements, handling ties.
  * Returns array of note events with combined durations for tied notes.
+ *
+ * This is the per-track extraction used by both single-track and multi-track export.
  */
-function extractNotes(
-  tracks: Composition['tracks'],
+function extractNotesForTrack(
+  track: Composition['tracks'][0],
   timeSignature: { numerator: number; denominator: number }
 ): NoteEvent[] {
   const noteEvents: NoteEvent[] = [];
@@ -106,73 +303,91 @@ function extractNotes(
   // Calculate beats per measure from time signature
   const beatsPerMeasure = (timeSignature.numerator / timeSignature.denominator) * 4;
 
-  for (const track of tracks) {
-    // Support both new staves structure and legacy parts structure
-    const voiceSources = track.staves && track.staves.length > 0
-      ? track.staves.flatMap(stave => stave.voices)
-      : track.parts?.flatMap(part => part.voices) ?? [];
+  // Support both new staves structure and legacy parts structure
+  const voiceSources = track.staves && track.staves.length > 0
+    ? track.staves.flatMap(stave => stave.voices)
+    : track.parts?.flatMap(part => part.voices) ?? [];
 
-    for (const voice of voiceSources) {
-        let measureStartBeat = 0;
+  for (const voice of voiceSources) {
+    let measureStartBeat = 0;
 
-        for (const measure of voice.measures) {
-          let beatInMeasure = 0;
+    for (const measure of voice.measures) {
+      let beatInMeasure = 0;
 
-          for (const element of measure.elements) {
-            const sequentialBeat = measureStartBeat + beatInMeasure;
+      for (const element of measure.elements) {
+        const sequentialBeat = measureStartBeat + beatInMeasure;
 
-            if (element.type === 'note') {
-              const note = element as Note;
-              // Use startBeat if available (from MIDI import), otherwise use sequential position
-              const actualBeat = note.startBeat !== undefined ? note.startBeat : sequentialBeat;
-              processNote(note, actualBeat, noteEvents, activeTies);
-              beatInMeasure += durationToBeats(note.duration);
-            } else if (element.type === 'chord') {
-              const chord = element as Chord;
-              // Use startBeat if available (from MIDI import), otherwise use sequential position
-              const actualBeat = chord.startBeat !== undefined ? chord.startBeat : sequentialBeat;
+        if (element.type === 'note') {
+          const note = element as Note;
+          // Use startBeat if available (from MIDI import), otherwise use sequential position
+          const actualBeat = note.startBeat !== undefined ? note.startBeat : sequentialBeat;
+          processNote(note, actualBeat, noteEvents, activeTies);
+          beatInMeasure += durationToBeats(note.duration);
+        } else if (element.type === 'chord') {
+          const chord = element as Chord;
+          // Use startBeat if available (from MIDI import), otherwise use sequential position
+          const actualBeat = chord.startBeat !== undefined ? chord.startBeat : sequentialBeat;
+          processChord(chord, actualBeat, noteEvents, activeTies);
+          beatInMeasure += durationToBeats(chord.duration);
+        } else if (element.type === 'rest') {
+          beatInMeasure += durationToBeats(element.duration);
+        } else if (element.type === 'tuplet') {
+          // Process tuplet elements
+          const tuplet = element;
+          const tupletRatio = tuplet.ratio;
+          const scaleFactor = tupletRatio.normal / tupletRatio.actual;
+
+          for (const tupletElement of tuplet.elements) {
+            const scaledDuration =
+              durationToBeats(tupletElement.duration) * scaleFactor;
+            const tupletSequentialBeat = sequentialBeat + beatInMeasure;
+
+            if (tupletElement.type === 'note') {
+              const note = tupletElement as Note;
+              const actualBeat = note.startBeat !== undefined ? note.startBeat : tupletSequentialBeat;
+              const scaledNote = {
+                ...note,
+                duration: {
+                  numerator: note.duration.numerator * tupletRatio.normal,
+                  denominator: note.duration.denominator * tupletRatio.actual,
+                },
+              };
+              processNote(scaledNote as Note, actualBeat, noteEvents, activeTies);
+            } else if (tupletElement.type === 'chord') {
+              const chord = tupletElement as Chord;
+              const actualBeat = chord.startBeat !== undefined ? chord.startBeat : tupletSequentialBeat;
               processChord(chord, actualBeat, noteEvents, activeTies);
-              beatInMeasure += durationToBeats(chord.duration);
-            } else if (element.type === 'rest') {
-              beatInMeasure += durationToBeats(element.duration);
-            } else if (element.type === 'tuplet') {
-              // Process tuplet elements
-              const tuplet = element;
-              const tupletRatio = tuplet.ratio;
-              const scaleFactor = tupletRatio.normal / tupletRatio.actual;
-
-              for (const tupletElement of tuplet.elements) {
-                const scaledDuration =
-                  durationToBeats(tupletElement.duration) * scaleFactor;
-                const tupletSequentialBeat = sequentialBeat + beatInMeasure;
-
-                if (tupletElement.type === 'note') {
-                  const note = tupletElement as Note;
-                  const actualBeat = note.startBeat !== undefined ? note.startBeat : tupletSequentialBeat;
-                  const scaledNote = {
-                    ...note,
-                    duration: {
-                      numerator: note.duration.numerator * tupletRatio.normal,
-                      denominator: note.duration.denominator * tupletRatio.actual,
-                    },
-                  };
-                  processNote(scaledNote as Note, actualBeat, noteEvents, activeTies);
-                } else if (tupletElement.type === 'chord') {
-                  const chord = tupletElement as Chord;
-                  const actualBeat = chord.startBeat !== undefined ? chord.startBeat : tupletSequentialBeat;
-                  processChord(chord, actualBeat, noteEvents, activeTies);
-                }
-                beatInMeasure += scaledDuration;
-              }
             }
+            beatInMeasure += scaledDuration;
           }
-
-          measureStartBeat += beatsPerMeasure;
         }
       }
+
+      measureStartBeat += beatsPerMeasure;
+    }
   }
 
   return noteEvents;
+}
+
+/**
+ * Extract notes from all tracks' measure elements, handling ties.
+ * Returns merged array of note events with combined durations for tied notes.
+ *
+ * Delegates to extractNotesForTrack for each track (DRY).
+ */
+function extractNotes(
+  tracks: Composition['tracks'],
+  timeSignature: { numerator: number; denominator: number }
+): NoteEvent[] {
+  const allNoteEvents: NoteEvent[] = [];
+
+  for (const track of tracks) {
+    const trackEvents = extractNotesForTrack(track, timeSignature);
+    allNoteEvents.push(...trackEvents);
+  }
+
+  return allNoteEvents;
 }
 
 /**
@@ -276,11 +491,56 @@ function pedalTypeToCC(pedalType: PedalEvent['pedalType']): number {
 /**
  * Convert a Composition to MIDI binary data.
  *
+ * Merges all tracks into a single MIDI note track (for client-side export).
+ * Use compositionToMultiTrackMidi for per-track MIDI output (backend rendering).
+ *
  * @param composition - The composition to export
  * @returns ArrayBuffer containing valid MIDI data
  */
 export function compositionToMidi(composition: Composition): ArrayBuffer {
   const midi = new Midi();
+  const { beatToTicks } = setupMidiHeader(midi, composition);
+
+  // Track 0 is for meta events (already handled via header)
+  // We need to add a dummy track for meta events in Type 1 MIDI
+  const metaTrack = midi.addTrack();
+  metaTrack.name = 'Meta';
+
+  // Track 1+ for notes
+  // Use ticks directly (not time in seconds) to avoid @tonejs/midi's
+  // secondsToTicks path which can have issues with tempo map state.
+  if (composition.tracks.length > 0) {
+    const noteTrack = midi.addTrack();
+    noteTrack.name = composition.tracks[0]?.name ?? 'Piano';
+
+    // Extract and process all notes (merged across all tracks)
+    const noteEvents = extractNotes(composition.tracks, composition.timeSignature);
+
+    // Add notes to track with velocity curve applied
+    for (const event of noteEvents) {
+      noteTrack.addNote({
+        midi: event.midi,
+        ticks: beatToTicks(event.startBeat),
+        durationTicks: beatToTicks(event.durationBeats),
+        velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
+      });
+    }
+
+    // Add expression events (pedal, volume, hairpin)
+    addExpressionEvents(noteTrack, composition, beatToTicks);
+  }
+
+  return midi.toArray().buffer as ArrayBuffer;
+}
+
+/**
+ * Set up shared MIDI header (tempo, time signatures, key signature).
+ * Used by both compositionToMidi and compositionToMultiTrackMidi.
+ */
+function setupMidiHeader(
+  midi: InstanceType<typeof Midi>,
+  composition: Composition
+): { beatToTicks: (beat: number) => number } {
   const tempo = composition.tempo ?? 120;
   const tempoEvents = composition.tempoEvents ?? [];
   const PPQ = midi.header.ppq; // 480 by default
@@ -375,24 +635,133 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     scale: composition.keySignature.mode,
   });
 
-  // Track 0 is for meta events (already handled via header)
-  // We need to add a dummy track for meta events in Type 1 MIDI
+  return { beatToTicks };
+}
+
+/**
+ * Add expression events (pedal, volume, hairpin) to a MIDI track.
+ * Used by both compositionToMidi and compositionToMultiTrackMidi.
+ */
+function addExpressionEvents(
+  noteTrack: ReturnType<InstanceType<typeof Midi>['addTrack']>,
+  composition: Composition,
+  beatToTicks: (beat: number) => number
+): void {
+  // Add pedal events as CC changes
+  if (composition.pedalEvents) {
+    for (const pedal of composition.pedalEvents) {
+      const cc = pedalTypeToCC(pedal.pedalType);
+
+      // Add pedal down event (value 1.0 = CC 127)
+      noteTrack.addCC({
+        number: cc,
+        value: 1,
+        ticks: beatToTicks(pedal.startBeat),
+      });
+
+      // Add pedal up event (value 0 = CC 0)
+      noteTrack.addCC({
+        number: cc,
+        value: 0,
+        ticks: beatToTicks(pedal.endBeat),
+      });
+    }
+  }
+
+  // Add volume events as CC changes
+  if (composition.volumeEvents) {
+    for (const vol of composition.volumeEvents) {
+      const cc = vol.volumeType === 'volume' ? 7 : 11; // CC7 = volume, CC11 = expression
+
+      noteTrack.addCC({
+        number: cc,
+        value: vol.value, // Already 0-1 normalized
+        ticks: beatToTicks(vol.beat),
+      });
+    }
+  }
+
+  // Add hairpin events as interpolated CC11 (expression) changes
+  if (composition.hairpinEvents) {
+    for (const hairpin of composition.hairpinEvents) {
+      const steps = 15;
+      const spanBeats = hairpin.endBeat - hairpin.startBeat;
+
+      for (let i = 0; i <= steps; i++) {
+        const fraction = i / steps;
+        const beatPos = hairpin.startBeat + spanBeats * fraction;
+
+        let value: number;
+        if (hairpin.direction === 'crescendo') {
+          // Ramp from ~0.3 to ~1.0
+          value = 0.3 + 0.7 * fraction;
+        } else {
+          // diminuendo: ramp from ~1.0 to ~0.3
+          value = 1.0 - 0.7 * fraction;
+        }
+
+        noteTrack.addCC({
+          number: 11, // CC11 = expression
+          value,
+          ticks: beatToTicks(beatPos),
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Convert a Composition to multi-track MIDI binary data for backend rendering.
+ *
+ * Each composition track becomes a separate MIDI track with:
+ * - Correct GM program number for the instrument
+ * - Unique MIDI channel assignment (channel 9 reserved for drums)
+ * - Track name from composition
+ *
+ * Track 0 is the meta track (tempo, time signature, key signature).
+ * Tracks 1..N are note tracks, one per composition track.
+ *
+ * Global expression events (pedal, volume, hairpin) are applied to the first
+ * note track only, matching the current single-track behavior.
+ *
+ * @param composition - The composition to export
+ * @returns ArrayBuffer containing valid multi-track MIDI data
+ */
+export function compositionToMultiTrackMidi(composition: Composition): ArrayBuffer {
+  const midi = new Midi();
+  const { beatToTicks } = setupMidiHeader(midi, composition);
+
+  // Track 0: meta track
   const metaTrack = midi.addTrack();
   metaTrack.name = 'Meta';
 
-  // Track 1+ for notes
-  // Use ticks directly (not time in seconds) to avoid @tonejs/midi's
-  // secondsToTicks path which can have issues with tempo map state.
-  if (composition.tracks.length > 0) {
-    const noteTrack = midi.addTrack();
-    noteTrack.name = composition.tracks[0]?.name ?? 'Piano';
+  // Count non-drum tracks for channel assignment
+  const totalNonDrumTracks = composition.tracks.filter(
+    t => (t.instrumentId || 'piano') !== 'drum-kit'
+  ).length;
 
-    // Extract and process all notes
-    const noteEvents = extractNotes(composition.tracks, composition.timeSignature);
+  let nonDrumIndex = 0;
+
+  for (let i = 0; i < composition.tracks.length; i++) {
+    const track = composition.tracks[i];
+    const instrumentId = track.instrumentId || 'piano';
+    const isDrum = instrumentId === 'drum-kit';
+
+    const midiTrack = midi.addTrack();
+    midiTrack.name = track.name || `Track ${i + 1}`;
+    midiTrack.channel = assignMidiChannel(i, isDrum, isDrum ? 0 : nonDrumIndex, totalNonDrumTracks);
+    midiTrack.instrument.number = isDrum ? 0 : getGMProgram(instrumentId);
+
+    if (!isDrum) {
+      nonDrumIndex++;
+    }
+
+    // Extract notes for this single track
+    const noteEvents = extractNotesForTrack(track, composition.timeSignature);
 
     // Add notes to track with velocity curve applied
     for (const event of noteEvents) {
-      noteTrack.addNote({
+      midiTrack.addNote({
         midi: event.midi,
         ticks: beatToTicks(event.startBeat),
         durationTicks: beatToTicks(event.durationBeats),
@@ -400,66 +769,9 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
       });
     }
 
-    // Add pedal events as CC changes
-    if (composition.pedalEvents) {
-      for (const pedal of composition.pedalEvents) {
-        const cc = pedalTypeToCC(pedal.pedalType);
-
-        // Add pedal down event (value 1.0 = CC 127)
-        noteTrack.addCC({
-          number: cc,
-          value: 1,
-          ticks: beatToTicks(pedal.startBeat),
-        });
-
-        // Add pedal up event (value 0 = CC 0)
-        noteTrack.addCC({
-          number: cc,
-          value: 0,
-          ticks: beatToTicks(pedal.endBeat),
-        });
-      }
-    }
-
-    // Add volume events as CC changes
-    if (composition.volumeEvents) {
-      for (const vol of composition.volumeEvents) {
-        const cc = vol.volumeType === 'volume' ? 7 : 11; // CC7 = volume, CC11 = expression
-
-        noteTrack.addCC({
-          number: cc,
-          value: vol.value, // Already 0-1 normalized
-          ticks: beatToTicks(vol.beat),
-        });
-      }
-    }
-
-    // Add hairpin events as interpolated CC11 (expression) changes
-    if (composition.hairpinEvents) {
-      for (const hairpin of composition.hairpinEvents) {
-        const steps = 15;
-        const spanBeats = hairpin.endBeat - hairpin.startBeat;
-
-        for (let i = 0; i <= steps; i++) {
-          const fraction = i / steps;
-          const beatPos = hairpin.startBeat + spanBeats * fraction;
-
-          let value: number;
-          if (hairpin.direction === 'crescendo') {
-            // Ramp from ~0.3 to ~1.0
-            value = 0.3 + 0.7 * fraction;
-          } else {
-            // diminuendo: ramp from ~1.0 to ~0.3
-            value = 1.0 - 0.7 * fraction;
-          }
-
-          noteTrack.addCC({
-            number: 11, // CC11 = expression
-            value,
-            ticks: beatToTicks(beatPos),
-          });
-        }
-      }
+    // Apply global expression events to the first note track only
+    if (i === 0) {
+      addExpressionEvents(midiTrack, composition, beatToTicks);
     }
   }
 
