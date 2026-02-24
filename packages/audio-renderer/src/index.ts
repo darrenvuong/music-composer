@@ -47,7 +47,18 @@ export {
   DEFAULT_VELOCITY,
   DEFAULT_VELOCITY_CURVE,
   PEAK_NORMALIZE_TARGET_DB,
+  BACKEND_INSTRUMENT_GAIN,
+  getBackendInstrumentGain,
 } from './audioConfig';
+
+// Instrument mapping (backend SFZ paths)
+export {
+  getBackendInstrumentMapping,
+  resolveInstrumentSfzPath,
+  getRequiredLibraries,
+  BACKEND_INSTRUMENT_MAP,
+  type BackendInstrumentMapping,
+} from './instrumentMapping';
 
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.
