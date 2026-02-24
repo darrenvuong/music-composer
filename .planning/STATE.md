@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 12 of 22 (Backend Multi-Instrument Rendering)
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Executing
-Last activity: 2026-02-24 - Completed 12-02 (Backend Instrument Mapping)
+Last activity: 2026-02-24 - Completed 12-03 (Multi-Instrument Export Pipeline)
 
 Progress: [████████████████████░░] Phase 11/22 complete
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 87
-- Average duration: 3.2 min
-- Total execution time: 4.8 hours
+- Total plans completed: 89
+- Average duration: 3.3 min
+- Total execution time: 5.5 hours
 
 **By Phase:**
 
@@ -46,11 +46,11 @@ Progress: [████████████████████░░] P
 | 10-core-features-expansion | 10 | 32min | 3min |
 | 11-cdn-asset-hosting-completion | 4 | 24min | 6min |
 
-| 12-backend-multi-instrument-rendering | 1 | 33min | 33min |
+| 12-backend-multi-instrument-rendering | 3 | 72min | 24min |
 
 **Recent Trend:**
-- Last 5 plans: 12-01 (33min), 11-04 (skip), 11-03 (6min), 11-02 (6min), 11-01 (6min)
-- Trend: Phase 12 started - multi-track MIDI generation complete
+- Last 5 plans: 12-03 (4min), 12-02 (35min), 12-01 (33min), 11-04 (skip), 11-03 (6min)
+- Trend: Phase 12 progressing - multi-instrument export pipeline complete
 
 *Updated after each plan completion*
 
@@ -518,6 +518,14 @@ None currently.
 - Download script skips empty-sha256 libraries gracefully, validates extractDir non-empty after extraction
 - SFZ paths are provisional -- must verify against actual extracted library contents when packaged
 
+**From Phase 12-03 execution:**
+- sfizz track number = composition track index + 2 (meta=1, first note=2 in sfizz 1-indexed scheme)
+- amix normalize=0 preserves calibrated per-instrument gain (no auto-normalization)
+- SOUNDFONTS_DIR env var replaces SALAMANDER_SFZ_PATH, defaults to './soundfonts'
+- mixWavStems: single-stem shortcut returns buffer directly (no ffmpeg)
+- applyGainToWav: gain=1.0 shortcut returns buffer directly (no ffmpeg)
+- Export pipeline order: per-track sfizz render -> per-instrument gain -> mix stems -> reverb -> peak normalize -> format convert
+
 **From Phase 12-01 execution:**
 - compositionToMultiTrackMidi: one MIDI track per composition track for backend sfizz rendering
 - INSTRUMENT_GM_PROGRAM: Record<string, number> maps all 128 GM instrument IDs to program numbers
@@ -539,8 +547,8 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 12-02-PLAN.md (Backend Instrument Mapping)
-Resume file: .planning/phases/12-backend-multi-instrument-rendering/12-02-SUMMARY.md
+Stopped at: Completed 12-03-PLAN.md (Multi-Instrument Export Pipeline)
+Resume file: .planning/phases/12-backend-multi-instrument-rendering/12-03-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
