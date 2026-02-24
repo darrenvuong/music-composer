@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 12 of 22 (Backend Multi-Instrument Rendering)
-Plan: 1 of 4
+Plan: 2 of 4
 Status: Executing
-Last activity: 2026-02-24 - Completed 12-01 (Multi-Track MIDI Generation)
+Last activity: 2026-02-24 - Completed 12-02 (Backend Instrument Mapping)
 
 Progress: [████████████████████░░] Phase 11/22 complete
 
@@ -507,6 +507,17 @@ None currently.
 - Ctrl+V pastes at cursor (elements) or replaces pattern (drum-grid)
 - Context-aware clipboard: behavior adapts to current track viewMode
 
+**From Phase 12-02 execution:**
+- BACKEND_INSTRUMENT_GAIN: all 129 entries at 1.0 baseline, calibration deferred until SFZ libraries on R2
+- BACKEND_INSTRUMENT_MAP: 129 entries (128 GM + drum-kit) mapping to SFZ paths across 10 source libraries
+- BackendInstrumentMapping interface: sfzRelativePath, library, gain
+- getBackendInstrumentMapping(): resolves instrument ID to SFZ path + library + gain, unknown defaults to piano
+- resolveInstrumentSfzPath(instrumentId, soundfontsDir): builds full path within soundfonts directory
+- getRequiredLibraries(instrumentIds): returns Set of library IDs needed for a composition
+- Manifest v2: removed sfzFile field, added all 10 libraries, empty sha256 = not yet uploaded
+- Download script skips empty-sha256 libraries gracefully, validates extractDir non-empty after extraction
+- SFZ paths are provisional -- must verify against actual extracted library contents when packaged
+
 **From Phase 12-01 execution:**
 - compositionToMultiTrackMidi: one MIDI track per composition track for backend sfizz rendering
 - INSTRUMENT_GM_PROGRAM: Record<string, number> maps all 128 GM instrument IDs to program numbers
@@ -528,8 +539,8 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-02-24
-Stopped at: Completed 12-01-PLAN.md (Multi-Track MIDI Generation)
-Resume file: .planning/phases/12-backend-multi-instrument-rendering/12-01-SUMMARY.md
+Stopped at: Completed 12-02-PLAN.md (Backend Instrument Mapping)
+Resume file: .planning/phases/12-backend-multi-instrument-rendering/12-02-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
