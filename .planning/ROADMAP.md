@@ -512,13 +512,14 @@ Plans:
 - Per-instrument gain normalization, ffmpeg stem mixing, reverb + peak normalization
 - Manual step required: source, package, and upload SFZ libraries to R2 before end-to-end testing
 
-**Plans**: 4 plans
+**Plans**: 5 plans
 
 Plans:
-- [ ] 12-01-PLAN.md — Multi-track MIDI generation (compositionToMultiTrackMidi with per-track GM programs)
-- [ ] 12-02-PLAN.md — Backend instrument mapping (all 128 GM → SFZ paths) + manifest entries + download script
-- [ ] 12-03-PLAN.md — Multi-instrument export pipeline (sfizz per-track rendering, gain, stem mixing)
-- [ ] 12-04-PLAN.md — Tests for instrument mapping and stem mixer, full build validation
+- [x] 12-01-PLAN.md — Multi-track MIDI generation (compositionToMultiTrackMidi with per-track GM programs)
+- [x] 12-02-PLAN.md — Backend instrument mapping (all 128 GM → SFZ paths) + manifest entries + download script
+- [x] 12-03-PLAN.md — Multi-instrument export pipeline (sfizz per-track rendering, gain, stem mixing)
+- [x] 12-04-PLAN.md — Tests for instrument mapping and stem mixer, full build validation
+- [ ] 12-05-PLAN.md — Gap closure: upload missing R2 libraries, populate instruments.json sha256/sizeBytes
 
 ### Phase 13: Testing & Benchmarks
 **Goal**: Establish quality benchmarks and comprehensive testing for accuracy verification
