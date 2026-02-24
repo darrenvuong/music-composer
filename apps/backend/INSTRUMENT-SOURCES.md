@@ -53,7 +53,7 @@ Managed via `apps/backend/instruments.json` manifest + `scripts/download-instrum
 | DGM | Discord SFZ GM Bank | CC0/CC-BY | https://github.com/sfzinstruments/Discord-SFZ-GM-Bank |
 | SGU | Standard Guitar (Unreal) | Free | https://sfzinstruments.github.io/guitars/standard_guitar/ |
 | JSD | jSteelDrum1 | Free | https://github.com/sfzinstruments/jlearman.SteelDrum |
-| HO | HamOrg Basic | Free | https://musical-artifacts.com/artifacts/466 |
+| HO | HamOrg Lite | Free | https://musical-artifacts.com/artifacts/410 |
 
 ### GM 0-7: Piano
 
@@ -99,7 +99,7 @@ Managed via `apps/backend/instruments.json` manifest + `scripts/download-instrum
 | GM | Frontend ID | Source | Notes |
 |---|---|---|---|
 | 24 | acoustic-guitar-nylon | **FP** | spanish-classical-guitar, CC0 |
-| 25 | acoustic-guitar-steel | **FP** | steel-acoustic-guitar, GPL-3.0+ |
+| 25 | acoustic-guitar-steel | DGM | No dedicated SFZ source available |
 | 26 | electric-guitar-jazz | **FP** | e-guitar-FSBS-jazz |
 | 27 | electric-guitar-clean | **FP** | e-guitar-FSBS-clean |
 | 28 | electric-guitar-muted | **SGU** | 715 MB, multi-articulation. Alt: DGM. |
@@ -232,7 +232,7 @@ Managed via `apps/backend/instruments.json` manifest + `scripts/download-instrum
 | 105 | banjo | DGM | Alt: Flame Studios 5-string Banjo (GPL-3.0+). |
 | 106 | shamisen | DGM | |
 | 107 | koto | DGM | |
-| 108 | kalimba | **FP** | CC0. Also in VCSL. |
+| 108 | kalimba | DGM | No FreePats repo exists for kalimba |
 | 109 | bagpipe | **FP** | CC0 |
 | 110 | fiddle | **VPO** | Use VPO violin |
 | 111 | shanai | DGM | |
@@ -270,13 +270,13 @@ Managed via `apps/backend/instruments.json` manifest + `scripts/download-instrum
 | Salamander (SAL) | 1 | piano |
 | Virtual Playing Orchestra (VPO) | 21 | orchestral strings, brass, woodwinds, celesta, choir, ensembles, fiddle |
 | VCSL originals (VCSL) | 11 | harpsichord, pipe-organ, timpani, xylo, glock, vibes, marimba, bells, harp, tenor-sax, recorder |
-| FreePats (FP) | 28 | guitars, synths, e-pianos, accordion, bass, ocarina, bagpipe, kalimba, etc. |
+| FreePats (FP) | 26 | guitars, synths, e-pianos, accordion, bass, ocarina, bagpipe, etc. |
 | Karoryfer (KR) | 3 | acoustic-bass, alto-sax, baritone-sax |
 | MTG SoloSax (MTG) | 1 | soprano-sax |
 | Standard Guitar (SGU) | 1 | electric-guitar-muted |
 | jSteelDrum (JSD) | 1 | steel-drums |
 | HamOrg (HO) | 1 | drawbar-organ |
-| Discord GM Bank (DGM) | 60 | everything else (baseline for synths, ethnic, FX, niche) |
+| Discord GM Bank (DGM) | 62 | everything else (baseline for synths, ethnic, FX, niche) |
 | **TOTAL** | **128** | **All GM programs covered** |
 
 ### Estimated Backend Storage
