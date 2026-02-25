@@ -532,10 +532,14 @@ Plans:
   5. Regression test suite prevents quality degradation
   6. Automated CI pipeline runs all benchmarks on each release
   7. Public accuracy scores published for transparency
-**Plans**: TBD (run /gsd:plan-phase 13)
+**Plans**: 5 plans
 
 Plans:
-- [ ] 13-01: TBD during phase planning
+- [ ] 13-01-PLAN.md — MIDI accuracy metrics module (precision/recall/F-measure) + accuracy test suite
+- [ ] 13-02-PLAN.md — DAW compatibility tests (SMF validation) + round-trip fidelity measurements
+- [ ] 13-03-PLAN.md — Performance benchmarks with vitest bench (transcription, export, pitch utilities)
+- [ ] 13-04-PLAN.md — Notation accuracy screenshot tests (Playwright) + accuracy report aggregator
+- [ ] 13-05-PLAN.md — CI pipeline enhancement (benchmarks workflow) + public accuracy scores in README
 
 ### Phase 14: Web Usability & Launch Readiness
 **Goal**: Polish web app UX to a launchable state for public users
@@ -669,7 +673,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. CDN & Asset Hosting Completion | 4/4 | Complete | 2026-02-20 |
 | 12. Backend Multi-Instrument Rendering | 5/5 | Complete | 2026-02-25 |
-| 13. Testing & Benchmarks | 0/TBD | Not started | - |
+| 13. Testing & Benchmarks | 0/5 | Planned | - |
 | 14. Web Usability & Launch Readiness | 0/5 | Not started | - |
 | 15. AI Features | 0/TBD | Not started | - |
 | 16. iOS App | 0/TBD | Not started | - |
