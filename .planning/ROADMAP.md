@@ -532,7 +532,9 @@ Plans:
   5. Regression test suite prevents quality degradation
   6. Automated CI pipeline runs all benchmarks on each release
   7. Public accuracy scores published for transparency
-**Plans**: 5 plans
+  8. Benchmark MIDI suite (10-20 files) stress-testing dynamics, pedal, polyphony, tempo changes
+  9. Audio metrics pipeline computes objective quality metrics (clipping, RMS, spectral analysis) from rendered audio
+**Plans**: 7 plans
 
 Plans:
 - [ ] 13-01-PLAN.md — MIDI accuracy metrics module (precision/recall/F-measure) + accuracy test suite
@@ -540,6 +542,8 @@ Plans:
 - [ ] 13-03-PLAN.md — Performance benchmarks with vitest bench (transcription, export, pitch utilities)
 - [ ] 13-04-PLAN.md — Notation accuracy screenshot tests (Playwright) + accuracy report aggregator
 - [ ] 13-05-PLAN.md — CI pipeline enhancement (benchmarks workflow) + public accuracy scores in README
+- [ ] 13-06-PLAN.md — Benchmark MIDI suite: stress-test files for dynamics, pedal, polyphony, tempo
+- [ ] 13-07-PLAN.md — Audio quality metrics pipeline (spectrogram generation, clipping/RMS/spectral analysis)
 
 ### Phase 14: Web Usability & Launch Readiness
 **Goal**: Polish web app UX to a launchable state for public users
@@ -552,16 +556,15 @@ Plans:
   4. Loading states and feedback are clear during async operations
   5. Core user flows (create, edit, play, export) are smooth and discoverable
   6. Web app deployed and accessible at production URL
+  7. Systematic `data-testid` schema on notes, measures, selections, panels, and playback controls
+  8. Playwright UX audit: golden user journeys (5 critical paths), accessibility (axe-core), responsive screenshots, interaction timing, first-run experience
+  9. UX audit generates a reviewable report (screenshots + metrics) identifying improvement opportunities
 
 **Research**: 08-RESEARCH.md (competitor UX analysis, standard stack, architecture patterns)
-**Plans**: 5 plans
+**Plans**: TBD (replan — old plans predate UX audit scope)
 
 Plans:
-- [ ] 14-01-PLAN.md — Install react-error-boundary, sonner, react-joyride + setup providers
-- [ ] 14-02-PLAN.md — Responsive CSS breakpoints (768px tablet, 1200px desktop)
-- [ ] 14-03-PLAN.md — Onboarding tour with react-joyride (3-5 steps)
-- [ ] 14-04-PLAN.md — Toast notifications for export and loading states
-- [ ] 14-05-PLAN.md — Vercel deployment configuration and production deploy
+- [ ] 14-01: TBD during phase planning
 
 ### Phase 15: AI Features
 **Goal**: Leverage AI to assist composers with intelligent suggestions and automation
@@ -577,6 +580,7 @@ Plans:
   - AI-powered arrangement suggestions
   - Voice leading assistance
   - Melody completion/continuation
+  - AI-in-the-loop audio QA: Claude evaluates spectrograms + metrics from Phase 13 pipeline against structured rubric (pass/fail, regression detection, A/B instrument comparison, root cause analysis)
   - Lyrics-to-melody generation
 **Plans**: TBD (run /gsd:plan-phase 15)
 
@@ -673,7 +677,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. CDN & Asset Hosting Completion | 4/4 | Complete | 2026-02-20 |
 | 12. Backend Multi-Instrument Rendering | 5/5 | Complete | 2026-02-25 |
-| 13. Testing & Benchmarks | 0/5 | Planned | - |
+| 13. Testing & Benchmarks | 0/7 | Planned | - |
 | 14. Web Usability & Launch Readiness | 0/5 | Not started | - |
 | 15. AI Features | 0/TBD | Not started | - |
 | 16. iOS App | 0/TBD | Not started | - |
