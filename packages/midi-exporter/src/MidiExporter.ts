@@ -202,7 +202,7 @@ function getGMProgram(instrumentId: string): number {
  * Non-drum tracks get channels 0-8, then 10-15 (skipping 9).
  * If more than 15 non-drum tracks exist, channels wrap modulo 15 with a warning.
  */
-function assignMidiChannel(trackIndex: number, isDrum: boolean, nonDrumIndex: number, totalNonDrumTracks: number): number {
+function assignMidiChannel(_trackIndex: number, isDrum: boolean, nonDrumIndex: number, totalNonDrumTracks: number): number {
   if (isDrum) return 9;
 
   if (totalNonDrumTracks > 15) {

@@ -17,10 +17,10 @@
       "name": "Virtual Playing Orchestra 3.2.4",
       "description": "Orchestral strings, brass, woodwinds, choir, celesta (21 instruments)",
       "archive": "vpo.tar.gz",
-      "parts": 0,
-      "sha256": "",
+      "parts": 3,
+      "sha256": "33bd32068659f4ffa3d39281258f26dea2dfdd88d9e424cc2e772838b2ebcc0d",
       "extractDir": "vpo",
-      "sizeBytes": 0
+      "sizeBytes": 617950211
     },
     {
       "id": "vcsl",
@@ -28,29 +28,29 @@
       "description": "Percussion, keyboards, harp, sax, recorder, organ (11 instruments)",
       "archive": "vcsl.tar.gz",
       "parts": 0,
-      "sha256": "",
+      "sha256": "e987224b78df0626285747a7a9ce20a4c86e469ce0d274e1fe6ea55471994523",
       "extractDir": "vcsl",
-      "sizeBytes": 0
+      "sizeBytes": 20475409
     },
     {
       "id": "freepats",
       "name": "FreePats Collection",
       "description": "Guitars, synths, e-pianos, accordion, bass, misc (28 instruments)",
       "archive": "freepats.tar.gz",
-      "parts": 0,
-      "sha256": "",
+      "parts": 5,
+      "sha256": "511db33f24e5233c6e8e2e25f6f6a2f6d0461fde325e5e3daf8849e55183a91d",
       "extractDir": "freepats",
-      "sizeBytes": 0
+      "sizeBytes": 1148890998
     },
     {
       "id": "karoryfer",
       "name": "Karoryfer Samples",
       "description": "Meatbass, Weresax, Bear Sax (3 instruments)",
       "archive": "karoryfer.tar.gz",
-      "parts": 0,
-      "sha256": "",
+      "parts": 3,
+      "sha256": "dc42d43f6687a67fc8b1a9b4f0da7f2f8e83dc83c318fc37c65646f3a1578c5e",
       "extractDir": "karoryfer",
-      "sizeBytes": 0
+      "sizeBytes": 583565598
     },
     {
       "id": "mtg-solosax",
@@ -58,9 +58,9 @@
       "description": "Soprano saxophone, 24-bit 48kHz (1 instrument)",
       "archive": "mtg-solosax.tar.gz",
       "parts": 0,
-      "sha256": "",
+      "sha256": "ebc30072b14c106bac2a555473dc39996b58f8ffc5207dce2f3284efb3d3b429",
       "extractDir": "mtg-solosax",
-      "sizeBytes": 0
+      "sizeBytes": 105023149
     },
     {
       "id": "discord-gm",
@@ -68,19 +68,19 @@
       "description": "Baseline SFZ for all 128 GM programs (60 instruments used)",
       "archive": "discord-gm.tar.gz",
       "parts": 0,
-      "sha256": "",
+      "sha256": "812a18f32a3b7624897f9994de4da0b0b3f6f30b0219e264b776a6aba2bee3f6",
       "extractDir": "discord-gm",
-      "sizeBytes": 0
+      "sizeBytes": 183900314
     },
     {
       "id": "standard-guitar",
       "name": "Standard Guitar (Unreal)",
       "description": "Multi-articulation electric guitar (1 instrument)",
       "archive": "standard-guitar.tar.gz",
-      "parts": 0,
-      "sha256": "",
+      "parts": 3,
+      "sha256": "1ea9232a5336a7cd22be91a2ecef2deb8a7e8c49eb9fb7a4f3380acda6c4b406",
       "extractDir": "standard-guitar",
-      "sizeBytes": 0
+      "sizeBytes": 754083068
     },
     {
       "id": "jsteeldrum",
@@ -88,9 +88,9 @@
       "description": "Steel drum with 5 velocity layers (1 instrument)",
       "archive": "jsteeldrum.tar.gz",
       "parts": 0,
-      "sha256": "",
+      "sha256": "faf4a50731359468a14eea39b34537dca9b9c979cb25fa1b1a0abdfa5455682d",
       "extractDir": "jsteeldrum",
-      "sizeBytes": 0
+      "sizeBytes": 39819306
     },
     {
       "id": "hamorg",
@@ -98,9 +98,9 @@
       "description": "Tonewheel organ (1 instrument)",
       "archive": "hamorg.tar.gz",
       "parts": 0,
-      "sha256": "",
+      "sha256": "1aed70925766b7a297bacebe8464de7200a64959d8a55dd8c53140cc647bb358",
       "extractDir": "hamorg",
-      "sizeBytes": 0
+      "sizeBytes": 277585
     }
   ]
 }
