@@ -20,7 +20,8 @@
     "type-check": "turbo type-check",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "generate-benchmarks": "tsx benchmarks/midi/generateAll.ts",
-    "accuracy": "tsx benchmarks/run-accuracy.ts"
+    "accuracy": "tsx benchmarks/run-accuracy.ts",
+    "update-readme-scores": "tsx benchmarks/update-readme-badge.ts"
   },
   "devDependencies": {
     "eslint-config-expo": "^7.0.0",
