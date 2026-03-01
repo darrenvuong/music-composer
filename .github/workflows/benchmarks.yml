@@ -1,0 +1,67 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+# Prevent concurrent benchmark runs for consistent results
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Create benchmark results directory
+        run: mkdir -p benchmarks/results
+
+      - name: Run midi-transcriber benchmarks
+        run: pnpm --filter midi-transcriber bench -- --outputJson benchmarks/results/midi-transcriber-bench.json
+        continue-on-error: true
+
+      - name: Run midi-exporter benchmarks
+        run: pnpm --filter midi-exporter bench -- --outputJson benchmarks/results/midi-exporter-bench.json
+        continue-on-error: true
+
+      - name: Run music-engine benchmarks
+        run: pnpm --filter music-engine bench -- --outputJson benchmarks/results/music-engine-bench.json
+        continue-on-error: true
+
+      - name: Upload benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmarks/results/
+          retention-days: 90
+
+      - name: Generate accuracy report
+        run: npx tsx benchmarks/run-accuracy.ts
+        continue-on-error: true
+
+      - name: Upload accuracy report
+        uses: actions/upload-artifact@v4
+        with:
+          name: accuracy-report-${{ github.sha }}
+          path: benchmarks/results/accuracy.json
+          retention-days: 90
