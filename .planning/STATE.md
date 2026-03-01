@@ -545,6 +545,15 @@ None currently.
 - All 4 frontend instrument classes (Soundfont, SplendidGrandPiano, Versilian, DrumMachine) now load from R2
 - SUSTAINED_INSTRUMENTS exported from instrumentLoader to fix pre-existing unused variable build error
 
+**From Phase 13-01 execution:**
+- evaluateNoteAccuracy computes precision/recall/F-measure with configurable onset/offset/pitch tolerance
+- 50ms default onset tolerance per mir_eval standard for note matching
+- Offset tolerance: max(50ms, 20% of reference duration) per mir_eval standard
+- Greedy onset-based matching: each note matches at most once, sorted by onset time
+- NoteEvent interface: midi, onsetSec, offsetSec for cross-system accuracy evaluation
+- parsedNotesToNoteEvents bridges ParsedMIDI format to accuracy NoteEvent format
+- Baseline scores: F=1.000 note accuracy, 92.3% key detection, 100% rhythm quantization
+
 **From Phase 13-07 execution:**
 - Iterative bit-reversal FFT over recursive for better memory efficiency with large arrays
 - Hann windowing for spectral analysis to reduce spectral leakage at window boundaries
