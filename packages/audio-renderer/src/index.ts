@@ -67,5 +67,27 @@ export {
   type StemMixOptions,
 } from './stemMixer';
 
+// WAV parser (PCM sample extraction)
+export {
+  parseWav,
+  type WavData,
+} from './wavParser';
+
+// FFT (spectral analysis)
+export {
+  fft,
+  magnitudeSpectrum,
+  zeroPadToPowerOf2,
+} from './fft';
+
+// Audio quality metrics
+export {
+  analyzeAudio,
+  metricsToJson,
+  type AudioMetrics,
+  type AudioMetricsOptions,
+  type SilenceRegion,
+} from './audioMetrics';
+
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.
