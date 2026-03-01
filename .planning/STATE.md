@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 Phase: 13 of 22 (Testing & Benchmarks)
 Plan: 7 of 7 (PHASE COMPLETE)
 Status: Phase Complete
-Last activity: 2026-03-01 - Completed 13-07 (Audio Quality Metrics Pipeline)
+Last activity: 2026-03-01 - Completed 13-06 (Benchmark MIDI Suite)
 
 Progress: [██████████████████████░] Phase 13/22 in progress
 
@@ -563,11 +563,20 @@ None currently.
 - 85% energy threshold for spectral rolloff (standard MIR value)
 - Synthetic WAV generation in tests via createTestWav helper (no external audio files)
 
+**From Phase 13-06 execution:**
+- GeneratorEntry interface: { name, description, midi } for benchmark MIDI generators
+- 17 generators across 6 categories: dynamics(3), pedal(3), polyphony(3), tempo(3), articulation(2), edgeCases(3)
+- Tick-based note placement for tempo-varying MIDI (avoids time-to-tick conversion ambiguity)
+- CC64 values normalized 0-1 for @tonejs/midi (not 0-127)
+- Removed type:module from benchmarks/package.json for @tonejs/midi CJS compatibility
+- ALL_GENERATORS array pattern for batch MIDI file generation
+- benchmarks/midi/output/ gitignored; generators are source of truth
+
 ## Session Continuity
 
 Last session: 2026-03-01
-Stopped at: Completed 13-07-PLAN.md (Audio Quality Metrics Pipeline) -- Phase 13 fully COMPLETE
-Resume file: .planning/phases/13-testing-benchmarks/13-07-SUMMARY.md
+Stopped at: Completed 13-06-PLAN.md (Benchmark MIDI Suite)
+Resume file: .planning/phases/13-testing-benchmarks/13-06-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
