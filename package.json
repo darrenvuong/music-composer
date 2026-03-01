@@ -18,7 +18,8 @@
     "test": "turbo test",
     "lint": "turbo lint",
     "type-check": "turbo type-check",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "generate-benchmarks": "tsx benchmarks/midi/generateAll.ts"
   },
   "devDependencies": {
     "eslint-config-expo": "^7.0.0",

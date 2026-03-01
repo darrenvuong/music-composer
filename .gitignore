@@ -39,3 +39,6 @@ Thumbs.db
 *.sf2
 apps/web/public/soundfonts/
 apps/backend/soundfonts/
+
+# Generated benchmark MIDI files
+benchmarks/midi/output/
