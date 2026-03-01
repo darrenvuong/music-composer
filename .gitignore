@@ -42,3 +42,7 @@ apps/backend/soundfonts/
 
 # Generated benchmark MIDI files
 benchmarks/midi/output/
+
+# Generated accuracy reports (results dir tracked via .gitkeep)
+benchmarks/results/*.json
+benchmarks/results/*.md

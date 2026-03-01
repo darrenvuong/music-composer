@@ -19,13 +19,15 @@
     "lint": "turbo lint",
     "type-check": "turbo type-check",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
-    "generate-benchmarks": "tsx benchmarks/midi/generateAll.ts"
+    "generate-benchmarks": "tsx benchmarks/midi/generateAll.ts",
+    "accuracy": "tsx benchmarks/run-accuracy.ts"
   },
   "devDependencies": {
     "eslint-config-expo": "^7.0.0",
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "prettier": "latest",
+    "tsx": "^4.0.0",
     "turbo": "latest",
     "typescript": "^5.0.0"
   }
