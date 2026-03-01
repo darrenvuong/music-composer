@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 13 of 22 (Testing & Benchmarks)
-Plan: 7 of 7 (PHASE COMPLETE)
-Status: Phase Complete
-Last activity: 2026-03-01 - Completed 13-06 (Benchmark MIDI Suite)
+Plan: 6 of 7 (13-05 remaining)
+Status: Executing
+Last activity: 2026-03-01 - Completed 13-04 (Notation Accuracy & Report Aggregator)
 
 Progress: [██████████████████████░] Phase 13/22 in progress
 
@@ -47,11 +47,11 @@ Progress: [██████████████████████░
 | 11-cdn-asset-hosting-completion | 4 | 24min | 6min |
 
 | 12-backend-multi-instrument-rendering | 5 | 91min | 18min |
-| 13-testing-benchmarks | 1 | 3min | 3min |
+| 13-testing-benchmarks | 2 | 6min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 13-02 (3min), 12-05 (16min), 12-04 (3min), 12-03 (4min), 12-02 (35min)
-- Trend: Phase 13 started - MIDI export accuracy tests complete
+- Last 5 plans: 13-04 (3min), 13-02 (3min), 12-05 (16min), 12-04 (3min), 12-03 (4min)
+- Trend: Phase 13 in progress - notation accuracy tests and report aggregator complete
 
 *Updated after each plan completion*
 
@@ -572,11 +572,20 @@ None currently.
 - ALL_GENERATORS array pattern for batch MIDI file generation
 - benchmarks/midi/output/ gitignored; generators are source of truth
 
+**From Phase 13-04 execution:**
+- Playwright notation accuracy tests use notation- prefix on snapshot names for independent baselines
+- AccuracyScore/AccuracyReport types for structured accuracy score aggregation
+- 5% degradation threshold (score < baseline * 0.95) for regression detection
+- run-accuracy.ts aggregates midi-transcriber, midi-exporter, music-engine, and Playwright test suites
+- Baseline comparison via benchmarks/results/baseline.json (copy accuracy.json to set baseline)
+- tsx added as explicit root devDependency for TypeScript script execution
+- ESM import.meta.url pattern for __dirname in benchmarks scripts
+
 ## Session Continuity
 
 Last session: 2026-03-01
-Stopped at: Completed 13-06-PLAN.md (Benchmark MIDI Suite)
-Resume file: .planning/phases/13-testing-benchmarks/13-06-SUMMARY.md
+Stopped at: Completed 13-04-PLAN.md (Notation Accuracy & Report Aggregator)
+Resume file: .planning/phases/13-testing-benchmarks/13-04-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
