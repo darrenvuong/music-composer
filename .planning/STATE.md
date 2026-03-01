@@ -10,9 +10,9 @@ See: .planning/PROJECT.md (updated 2025-01-25)
 ## Current Position
 
 Phase: 13 of 22 (Testing & Benchmarks)
-Plan: 6 of 7 (13-05 remaining)
-Status: Executing
-Last activity: 2026-03-01 - Completed 13-04 (Notation Accuracy & Report Aggregator)
+Plan: 7 of 7 (Phase 13 complete)
+Status: Phase Complete
+Last activity: 2026-03-01 - Completed 13-05 (CI Pipeline Enhancement + README Accuracy Scores)
 
 Progress: [██████████████████████░] Phase 13/22 in progress
 
@@ -47,11 +47,11 @@ Progress: [██████████████████████░
 | 11-cdn-asset-hosting-completion | 4 | 24min | 6min |
 
 | 12-backend-multi-instrument-rendering | 5 | 91min | 18min |
-| 13-testing-benchmarks | 2 | 6min | 3min |
+| 13-testing-benchmarks | 3 | 9min | 3min |
 
 **Recent Trend:**
-- Last 5 plans: 13-04 (3min), 13-02 (3min), 12-05 (16min), 12-04 (3min), 12-03 (4min)
-- Trend: Phase 13 in progress - notation accuracy tests and report aggregator complete
+- Last 5 plans: 13-05 (3min), 13-04 (3min), 13-02 (3min), 12-05 (16min), 12-04 (3min)
+- Trend: Phase 13 complete - CI pipeline enhanced with accuracy tests and benchmarks
 
 *Updated after each plan completion*
 
@@ -572,6 +572,13 @@ None currently.
 - ALL_GENERATORS array pattern for batch MIDI file generation
 - benchmarks/midi/output/ gitignored; generators are source of truth
 
+**From Phase 13-05 execution:**
+- continue-on-error for accuracy and benchmark CI steps so report failures do not block CI
+- Concurrency group for benchmarks workflow prevents overlapping runs for consistent results
+- Marker-based README replacement (ACCURACY-SCORES-START/END) for idempotent score updates
+- README seeded with project overview, architecture, testing commands, and accuracy markers
+- update-readme-badge.ts reads accuracy.json and builds formatted markdown table between markers
+
 **From Phase 13-04 execution:**
 - Playwright notation accuracy tests use notation- prefix on snapshot names for independent baselines
 - AccuracyScore/AccuracyReport types for structured accuracy score aggregation
@@ -584,8 +591,8 @@ None currently.
 ## Session Continuity
 
 Last session: 2026-03-01
-Stopped at: Completed 13-04-PLAN.md (Notation Accuracy & Report Aggregator)
-Resume file: .planning/phases/13-testing-benchmarks/13-04-SUMMARY.md
+Stopped at: Completed 13-05-PLAN.md (CI Pipeline Enhancement + README Accuracy Scores) - Phase 13 complete
+Resume file: .planning/phases/13-testing-benchmarks/13-05-SUMMARY.md
 
 ### Active Refactoring (2026-02-15)
 
