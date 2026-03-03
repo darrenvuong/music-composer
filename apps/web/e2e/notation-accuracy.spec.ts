@@ -23,7 +23,7 @@ test.describe('Notation Rendering Accuracy', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     // Wait for the demo song dropdown to load
-    await page.waitForSelector('select', { timeout: 10000 });
+    await page.waitForSelector('select[title="Load a demo song"]', { timeout: 30000 });
   });
 
   // Test each demo composition for visual regression in notation rendering

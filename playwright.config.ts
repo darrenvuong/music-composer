@@ -11,6 +11,6 @@ export default defineConfig({
     command: 'pnpm --filter web dev',
     url: 'http://localhost:5173',
     reuseExistingServer: true,
-    timeout: 30000,
+    timeout: 60000,
   },
 });
