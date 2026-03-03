@@ -10,27 +10,27 @@ import { test, expect } from '@playwright/test';
 
 // Demo songs matching the actual app UI buttons (same set as demo-screenshots)
 const DEMOS = [
-  { name: 'Feature Test', buttonText: 'Feature Test' },
-  { name: 'Happy Birthday', buttonText: 'Happy Birthday' },
-  { name: 'Interstellar', buttonText: 'Interstellar' },
-  { name: 'Hero Academia', buttonText: 'Hero Academia' },
-  { name: 'Lilium', buttonText: 'Lilium' },
-  { name: 'Loneliness', buttonText: 'Loneliness' },
-  { name: 'Vogel im Kafig', buttonText: 'Vogel im Käfig' },
+  { name: 'Feature Test', label: 'Feature Test' },
+  { name: 'Happy Birthday', label: 'Happy Birthday' },
+  { name: 'Interstellar', label: 'Interstellar - Main Theme' },
+  { name: 'Hero Academia', label: 'You Can Become a Hero' },
+  { name: 'Lilium', label: 'Lilium' },
+  { name: 'Loneliness', label: 'Loneliness' },
+  { name: 'Vogel im Kafig', label: 'Vogel im Käfig' },
 ];
 
 test.describe('Notation Rendering Accuracy', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    // Wait for the app to fully load by checking for a known demo button
-    await page.waitForSelector('button:has-text("Feature Test")', { timeout: 10000 });
+    // Wait for the demo song dropdown to load
+    await page.waitForSelector('select', { timeout: 10000 });
   });
 
   // Test each demo composition for visual regression in notation rendering
   for (const demo of DEMOS) {
     test(`${demo.name} notation renders accurately`, async ({ page }) => {
-      // Click the demo button
-      await page.click(`button:has-text("${demo.buttonText}")`);
+      // Select the demo from the dropdown
+      await page.selectOption('select', { label: demo.label });
 
       // Wait for the score SVG to render
       await page.waitForSelector('svg', { timeout: 5000 });
@@ -48,7 +48,7 @@ test.describe('Notation Rendering Accuracy', () => {
 
   test('key signature sharps render correctly', async ({ page }) => {
     // Load Feature Test which exercises key signatures and accidentals
-    await page.click('button:has-text("Feature Test")');
+    await page.selectOption('select', { label: 'Feature Test' });
     await page.waitForSelector('svg', { timeout: 5000 });
     await page.waitForTimeout(1000);
 
@@ -60,8 +60,8 @@ test.describe('Notation Rendering Accuracy', () => {
   });
 
   test('multi-track score renders with correct clefs', async ({ page }) => {
-    // Load Interstellar demo which is likely to have multiple tracks/staves
-    await page.click('button:has-text("Interstellar")');
+    // Load Interstellar demo which has multiple tracks/staves
+    await page.selectOption('select', { label: 'Interstellar - Main Theme' });
     await page.waitForSelector('svg', { timeout: 5000 });
     // Multi-track compositions need more rendering time
     await page.waitForTimeout(1500);
