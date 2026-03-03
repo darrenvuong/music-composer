@@ -33,7 +33,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 10.1: Audio Timeline & Sample Layering** - Non-notation audio tracks, sound effect placement, sample/loop layering (INSERTED)
 - [x] **Phase 11: CDN & Asset Hosting Completion** - Migrate all frontend audio assets + backend Salamander to self-hosted R2
 - [x] **Phase 12: Backend Multi-Instrument Rendering** - High-quality SFZ rendering for all instruments, R2-hosted backend sample libraries
-- [ ] **Phase 13: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
+- [x] **Phase 13: Testing & Benchmarks** - MIDI/DAW/notation accuracy benchmarks and quality assurance
 - [ ] **Phase 14: Web Usability & Launch Readiness** - Polish web app UX for public launch
 - [ ] **Phase 15: AI Features** - AI-powered composition assistance (scope TBD)
 - [ ] **Phase 16: iOS App** - Build and deploy iOS app to App Store
@@ -537,13 +537,13 @@ Plans:
 **Plans**: 7 plans
 
 Plans:
-- [ ] 13-01-PLAN.md — MIDI accuracy metrics module (precision/recall/F-measure) + accuracy test suite
-- [ ] 13-02-PLAN.md — DAW compatibility tests (SMF validation) + round-trip fidelity measurements
-- [ ] 13-03-PLAN.md — Performance benchmarks with vitest bench (transcription, export, pitch utilities)
-- [ ] 13-04-PLAN.md — Notation accuracy screenshot tests (Playwright) + accuracy report aggregator
-- [ ] 13-05-PLAN.md — CI pipeline enhancement (benchmarks workflow) + public accuracy scores in README
-- [ ] 13-06-PLAN.md — Benchmark MIDI suite: stress-test files for dynamics, pedal, polyphony, tempo
-- [ ] 13-07-PLAN.md — Audio quality metrics pipeline (spectrogram generation, clipping/RMS/spectral analysis)
+- [x] 13-01-PLAN.md — MIDI accuracy metrics module (precision/recall/F-measure) + accuracy test suite
+- [x] 13-02-PLAN.md — DAW compatibility tests (SMF validation) + round-trip fidelity measurements
+- [x] 13-03-PLAN.md — Performance benchmarks with vitest bench (transcription, export, pitch utilities)
+- [x] 13-04-PLAN.md — Notation accuracy screenshot tests (Playwright) + accuracy report aggregator
+- [x] 13-05-PLAN.md — CI pipeline enhancement (benchmarks workflow) + public accuracy scores in README
+- [x] 13-06-PLAN.md — Benchmark MIDI suite: stress-test files for dynamics, pedal, polyphony, tempo
+- [x] 13-07-PLAN.md — Audio quality metrics pipeline (spectrogram generation, clipping/RMS/spectral analysis)
 
 ### Phase 14: Web Usability & Launch Readiness
 **Goal**: Polish web app UX to a launchable state for public users
@@ -677,7 +677,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 10.1 Audio Timeline & Sample Layering | 0/TBD | Not started | - |
 | 11. CDN & Asset Hosting Completion | 4/4 | Complete | 2026-02-20 |
 | 12. Backend Multi-Instrument Rendering | 5/5 | Complete | 2026-02-25 |
-| 13. Testing & Benchmarks | 0/7 | Planned | - |
+| 13. Testing & Benchmarks | 7/7 | Complete | 2026-03-01 |
 | 14. Web Usability & Launch Readiness | 0/5 | Not started | - |
 | 15. AI Features | 0/TBD | Not started | - |
 | 16. iOS App | 0/TBD | Not started | - |
