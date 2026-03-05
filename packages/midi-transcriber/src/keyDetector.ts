@@ -56,16 +56,16 @@ const PITCH_CLASSES = [
  */
 const PITCH_TO_FIFTHS_MAJOR: Record<number, number> = {
   0: 0, // C major
-  1: 7, // C# major (could also be Db = -5)
+  1: -5, // Db major (prefer flat spelling over C# = 7)
   2: 2, // D major
-  3: -3, // Eb major (could also be D# = 9)
+  3: -3, // Eb major
   4: 4, // E major
   5: -1, // F major
-  6: 6, // F# major (could also be Gb = -6)
+  6: 6, // F# major
   7: 1, // G major
-  8: -4, // Ab major (could also be G# = 8)
+  8: -4, // Ab major
   9: 3, // A major
-  10: -2, // Bb major (could also be A# = 10)
+  10: -2, // Bb major
   11: 5, // B major
 };
 
@@ -78,14 +78,14 @@ const PITCH_TO_FIFTHS_MINOR: Record<number, number> = {
   0: -3, // C minor (relative of Eb major)
   1: 4, // C# minor (relative of E major)
   2: -1, // D minor (relative of F major)
-  3: 6, // D# minor / Eb minor (relative of F#/Gb major)
+  3: -6, // Eb minor (prefer flat spelling over D# = 6)
   4: 1, // E minor (relative of G major)
   5: -4, // F minor (relative of Ab major)
   6: 3, // F# minor (relative of A major)
   7: -2, // G minor (relative of Bb major)
   8: 5, // G# minor (relative of B major)
   9: 0, // A minor (relative of C major)
-  10: 7, // A# minor / Bb minor (relative of C#/Db major)
+  10: -5, // Bb minor (prefer flat spelling over A# = 7)
   11: 2, // B minor (relative of D major)
 };
 

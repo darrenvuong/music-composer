@@ -67,12 +67,10 @@ describe('transcribeMidi', () => {
       expect(result.timeSignature).toEqual({ numerator: 3, denominator: 4 });
     });
 
-    it('uses key inference when meta event key is not preserved by library', () => {
-      // Note: @tonejs/midi doesn't properly round-trip key signatures
-      // When key sig meta event is missing/undefined, we fall back to inference
+    it('preserves key signature through MIDI round-trip', () => {
+      // @tonejs/midi key signature encoding bug is fixed via pnpm patch
       const buffer = createTestMidi({
         keySignature: { key: 'G', scale: 'major' },
-        // Add G major scale notes to make inference work
         notes: [67, 69, 71, 72, 74, 76, 78].map((midi, i) => ({
           midi,
           time: i * 0.5,
@@ -81,8 +79,8 @@ describe('transcribeMidi', () => {
       });
       const result = transcribeMidi(buffer);
 
-      // Since key sig doesn't round-trip, we expect inference
-      expect(result.inferredKey.method).toBe('pitch-histogram');
+      // Key sig now round-trips correctly via meta-event
+      expect(result.inferredKey.method).toBe('meta-event');
       expect(result.keySignature).toEqual({ fifths: 1, mode: 'major' });
     });
   });

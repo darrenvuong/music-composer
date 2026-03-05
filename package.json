@@ -9,7 +9,8 @@
       "react-dom": "^19.2.0"
     },
     "patchedDependencies": {
-      "smplr@0.16.4": "patches/smplr@0.16.4.patch"
+      "smplr@0.16.4": "patches/smplr@0.16.4.patch",
+      "@tonejs/midi@2.0.28": "patches/@tonejs__midi@2.0.28.patch"
     }
   },
   "scripts": {

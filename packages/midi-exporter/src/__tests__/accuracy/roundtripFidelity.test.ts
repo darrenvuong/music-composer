@@ -195,9 +195,7 @@ describe('Round-trip Fidelity', () => {
       ]);
 
       const report = measureRoundtripFidelity(composition);
-      // With keySig honestly scored as false, max = 0.4+0.3+0.1+0+0.1 = 0.9
-      // Floating point: 0.8999... so use 0.89 threshold
-      expect(report.overallScore).toBeGreaterThanOrEqual(0.89);
+      expect(report.overallScore).toBeGreaterThanOrEqual(0.9);
     });
   });
 
@@ -309,9 +307,8 @@ describe('Round-trip Fidelity', () => {
       console.log('Tempo+key fidelity:', JSON.stringify(report, null, 2));
 
       expect(report.tempoPreserved).toBe(true);
-      // Key signature is NOT preserved due to @tonejs/midi limitation (scored honestly)
-      // Max score with keySig=0: 0.4*pitch + 0.3*dur + 0.1*tempo + 0 + 0.1*timeSig = 0.9
-      expect(report.overallScore).toBeGreaterThanOrEqual(0.7);
+      expect(report.keySignaturePreserved).toBe(true);
+      expect(report.overallScore).toBeGreaterThanOrEqual(0.9);
     });
   });
 
@@ -329,10 +326,9 @@ describe('Round-trip Fidelity', () => {
 
       const report = measureRoundtripFidelity(composition);
 
-      // @tonejs/midi does not preserve key signatures — this test documents
-      // the known limitation. When the library is fixed, flip this assertion
-      // to expect(report.keySignaturePreserved).toBe(true)
-      expect(report.keySignaturePreserved).toBe(false);
+      // Parser now works around @tonejs/midi decode bug by recovering key name
+      // from the raw integer. Key signature should be preserved.
+      expect(report.keySignaturePreserved).toBe(true);
     });
   });
 

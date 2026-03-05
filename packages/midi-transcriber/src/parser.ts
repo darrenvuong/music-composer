@@ -33,16 +33,20 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
   }));
 
   // Extract key signature (if present)
+  // Note: @tonejs/midi had a key signature encoding bug (indexOf+7 instead of indexOf-7).
+  // We patch it via pnpm.patchedDependencies to fix the round-trip.
   let keySignature: KeySignature | undefined;
   if (midi.header.keySignatures.length > 0) {
     // Use the first key signature (most common case)
     const ks = midi.header.keySignatures[0];
-    keySignature = {
-      key: ks.key,
-      scale: ks.scale as "major" | "minor",
-      sharpsFlats: calculateSharpsFlats(ks.key, ks.scale),
-      confidence: 1.0, // Explicit meta event = full confidence
-    };
+    if (ks.key) {
+      keySignature = {
+        key: ks.key,
+        scale: ks.scale as "major" | "minor",
+        sharpsFlats: calculateSharpsFlats(ks.key, ks.scale),
+        confidence: 1.0, // Explicit meta event = full confidence
+      };
+    }
   }
 
   // Extract all notes from all tracks, preserving track information

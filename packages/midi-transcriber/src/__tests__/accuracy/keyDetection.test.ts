@@ -75,8 +75,8 @@ const MAJOR_KEYS: Array<{
   { name: 'E major',  rootMidi: 64, expectedFifths: 4 },
   { name: 'B major',  rootMidi: 59, expectedFifths: 5 },   // B3
   { name: 'F# major', rootMidi: 66, expectedFifths: 6 },
-  { name: 'Gb major', rootMidi: 66, expectedFifths: -6 },  // Enharmonic of F#
-  { name: 'Db major', rootMidi: 61, expectedFifths: -5 },
+  { name: 'Gb major', rootMidi: 66, expectedFifths: -6 },  // Enharmonic of F#; detector returns F# (6)
+  { name: 'Db major', rootMidi: 61, expectedFifths: -5 },  // Detector now prefers Db over C#
   { name: 'Ab major', rootMidi: 56, expectedFifths: -4 },  // Ab3
   { name: 'Eb major', rootMidi: 63, expectedFifths: -3 },
   { name: 'Bb major', rootMidi: 58, expectedFifths: -2 },  // Bb3
