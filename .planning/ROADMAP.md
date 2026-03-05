@@ -561,10 +561,15 @@ Plans:
   9. UX audit generates a reviewable report (screenshots + metrics) identifying improvement opportunities
 
 **Research**: 08-RESEARCH.md (competitor UX analysis, standard stack, architecture patterns)
-**Plans**: TBD (replan — old plans predate UX audit scope)
+**Plans**: 6 plans
 
 Plans:
-- [ ] 14-01: TBD during phase planning
+- [ ] 14-01-PLAN.md — Install sonner toast system, replace alert() calls, add loading spinners
+- [ ] 14-02-PLAN.md — Reorganize header into groups, add responsive CSS for tablet breakpoints
+- [ ] 14-03-PLAN.md — Add systematic data-testid attributes to all interactive elements
+- [ ] 14-04-PLAN.md — Add React Joyride onboarding tour for first-time users
+- [ ] 14-05-PLAN.md — Create Playwright UX audit suite (journeys, accessibility, responsive)
+- [ ] 14-06-PLAN.md — Deploy to Vercel, create UX audit report generator, human verification
 
 ### Phase 15: AI Features
 **Goal**: Leverage AI to assist composers with intelligent suggestions and automation
@@ -678,7 +683,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 3.1 -> 3.2 -> 4 -> 5 -> 6 -> 7 -
 | 11. CDN & Asset Hosting Completion | 4/4 | Complete | 2026-02-20 |
 | 12. Backend Multi-Instrument Rendering | 5/5 | Complete | 2026-02-25 |
 | 13. Testing & Benchmarks | 7/7 | Complete | 2026-03-01 |
-| 14. Web Usability & Launch Readiness | 0/5 | Not started | - |
+| 14. Web Usability & Launch Readiness | 0/6 | Planned | - |
 | 15. AI Features | 0/TBD | Not started | - |
 | 16. iOS App | 0/TBD | Not started | - |
 | 17. Android App | 0/TBD | Not started | - |
