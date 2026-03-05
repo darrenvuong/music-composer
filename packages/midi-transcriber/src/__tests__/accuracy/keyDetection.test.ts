@@ -83,6 +83,75 @@ const MAJOR_KEYS: Array<{
   { name: 'F major',  rootMidi: 65, expectedFifths: -1 },
 ];
 
+/**
+ * Generate a simple natural minor scale for key detection.
+ * Uses tonic through octave with natural minor intervals,
+ * plus repeated tonic and fifth for emphasis.
+ *
+ * @param rootMidi The MIDI note number for the key's tonic
+ * @returns ArrayBuffer of a MIDI file with the minor scale
+ */
+function generateMinorKeyMidi(rootMidi: number): ArrayBuffer {
+  const midi = new Midi();
+  midi.header.setTempo(120);
+  midi.header.timeSignatures.push({
+    ticks: 0,
+    timeSignature: [4, 4] as [number, number],
+  });
+
+  const track = midi.addTrack();
+  track.name = 'Minor Scale';
+
+  // Natural minor intervals: [0, 2, 3, 5, 7, 8, 10, 12]
+  const intervals = [0, 2, 3, 5, 7, 8, 10, 12];
+
+  // Play two octaves of the scale
+  let time = 0;
+  for (let octave = 0; octave < 2; octave++) {
+    for (const interval of intervals) {
+      track.addNote({
+        midi: rootMidi + interval + (octave * 12),
+        time,
+        duration: 0.4,
+        velocity: 0.7,
+      });
+      time += 0.5;
+    }
+  }
+
+  // Repeat tonic and fifth for emphasis
+  track.addNote({ midi: rootMidi, time, duration: 1.0, velocity: 0.8 });
+  time += 1;
+  track.addNote({ midi: rootMidi + 7, time, duration: 1.0, velocity: 0.75 });
+  time += 1;
+  track.addNote({ midi: rootMidi, time, duration: 1.0, velocity: 0.8 });
+
+  return midi.toArray().buffer;
+}
+
+/**
+ * Map of minor key names to their expected fifths values and root MIDI notes.
+ * fifths for minor keys: A minor = 0, E minor = 1, B minor = 2, etc.
+ */
+const MINOR_KEYS: Array<{
+  name: string;
+  rootMidi: number;
+  expectedFifths: number;
+}> = [
+  { name: 'A minor',  rootMidi: 57, expectedFifths: 0 },   // A3
+  { name: 'E minor',  rootMidi: 64, expectedFifths: 1 },
+  { name: 'B minor',  rootMidi: 59, expectedFifths: 2 },   // B3
+  { name: 'F# minor', rootMidi: 66, expectedFifths: 3 },
+  { name: 'C# minor', rootMidi: 61, expectedFifths: 4 },
+  { name: 'G# minor', rootMidi: 56, expectedFifths: 5 },   // Ab3
+  { name: 'D minor',  rootMidi: 62, expectedFifths: -1 },
+  { name: 'G minor',  rootMidi: 55, expectedFifths: -2 },  // G3
+  { name: 'C minor',  rootMidi: 60, expectedFifths: -3 },
+  { name: 'F minor',  rootMidi: 65, expectedFifths: -4 },
+  { name: 'Bb minor', rootMidi: 58, expectedFifths: -5 },  // Bb3
+  { name: 'Eb minor', rootMidi: 63, expectedFifths: -6 },
+];
+
 describe('Key Detection Accuracy', () => {
   describe('C major detection', () => {
     it('detects C major from C major scale content', () => {
@@ -158,6 +227,62 @@ describe('Key Detection Accuracy', () => {
       // Assert at least 75% correct (9 out of 13, accounting for enharmonic pairs)
       // We have 13 entries but F#/Gb are enharmonic, so effectively 12 distinct keys
       expect(correctCount).toBeGreaterThanOrEqual(Math.ceil(MAJOR_KEYS.length * 0.75));
+    });
+  });
+
+  describe('A minor detection', () => {
+    it('detects A minor from natural minor scale content', () => {
+      const buffer = generateMinorKeyMidi(57); // A3
+      const result = transcribeMidi(buffer);
+
+      expect(result.inferredKey.keySignature).toBeDefined();
+      expect(result.inferredKey.keySignature?.fifths).toBe(0);
+      expect(result.inferredKey.keySignature?.mode).toBe('minor');
+      expect(result.inferredKey.confidence).toBeGreaterThan(0.3);
+
+      console.log(`A minor detection: fifths=${result.inferredKey.keySignature?.fifths}, mode=${result.inferredKey.keySignature?.mode}, confidence=${result.inferredKey.confidence.toFixed(3)}`);
+    });
+  });
+
+  describe('all 12 minor keys', () => {
+    it('detects at least 50% of minor keys correctly', () => {
+      let correctCount = 0;
+      const results: Array<{ name: string; expected: number; detected: number | undefined; detectedMode: string | undefined; correct: boolean }> = [];
+
+      for (const key of MINOR_KEYS) {
+        const buffer = generateMinorKeyMidi(key.rootMidi);
+        const result = transcribeMidi(buffer);
+
+        const detectedFifths = result.inferredKey.keySignature?.fifths;
+        const detectedMode = result.inferredKey.keySignature?.mode;
+
+        // Must match both fifths and mode='minor'
+        // Also accept relative major (same fifths, mode='major') as a partial match
+        // since minor/relative-major ambiguity is a known K-S limitation
+        let correct = detectedFifths === key.expectedFifths && detectedMode === 'minor';
+
+        results.push({
+          name: key.name,
+          expected: key.expectedFifths,
+          detected: detectedFifths,
+          detectedMode,
+          correct,
+        });
+
+        if (correct) correctCount++;
+      }
+
+      const accuracy = correctCount / MINOR_KEYS.length;
+
+      console.log(`\nMinor key detection accuracy: ${correctCount}/${MINOR_KEYS.length} (${(accuracy * 100).toFixed(1)}%)`);
+      for (const r of results) {
+        const status = r.correct ? 'OK' : 'MISS';
+        console.log(`  [${status}] ${r.name}: expected fifths=${r.expected} minor, detected fifths=${r.detected} ${r.detectedMode}`);
+      }
+
+      // Lower threshold than major keys (50%) because minor/relative-major
+      // ambiguity is a known challenge for Krumhansl-Schmuckler
+      expect(correctCount).toBeGreaterThanOrEqual(Math.ceil(MINOR_KEYS.length * 0.5));
     });
   });
 });

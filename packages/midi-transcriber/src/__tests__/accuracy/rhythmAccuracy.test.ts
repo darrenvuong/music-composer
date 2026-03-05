@@ -196,6 +196,63 @@ describe('Rhythm Accuracy', () => {
     });
   });
 
+  describe('triplet eighth notes', () => {
+    it('extracts consistent triplet durations', () => {
+      const bpm = 120;
+      // Triplet eighth = 1/3 of a beat = (60/120)/3 ≈ 0.167s
+      const tripletDurationSec = (60 / bpm) / 3;
+      const noteCount = 12; // 4 beats of triplet eighths
+
+      const buffer = generateFixedDurationMidi(tripletDurationSec, noteCount, bpm);
+      const result = transcribeMidi(buffer);
+
+      // All 12 notes should be extracted
+      expect(result.parsed.notes.length).toBe(noteCount);
+
+      // Check duration consistency: all notes should have similar durations
+      const durations = result.parsed.notes.map(n => n.duration);
+      const avgDuration = durations.reduce((a, b) => a + b, 0) / durations.length;
+      const maxDeviation = Math.max(...durations.map(d => Math.abs(d - avgDuration)));
+
+      console.log(`Triplet eighth notes: ${durations.length}/${noteCount} extracted`);
+      console.log(`  Avg duration: ${avgDuration.toFixed(4)}s (expected ~${tripletDurationSec.toFixed(4)}s)`);
+      console.log(`  Max deviation from mean: ${maxDeviation.toFixed(4)}s`);
+
+      // Durations should be consistent (within 10% of average)
+      expect(maxDeviation / avgDuration).toBeLessThan(0.1);
+    });
+  });
+
+  describe('dotted quarter notes', () => {
+    it('extracts dotted quarter duration and quantizes as 3/8', () => {
+      const bpm = 120;
+      // Dotted quarter = 1.5 beats = (60/120)*1.5 = 0.75s
+      const dottedQuarterSec = (60 / bpm) * 1.5;
+      const noteCount = 4;
+
+      const buffer = generateFixedDurationMidi(dottedQuarterSec, noteCount, bpm);
+      const result = transcribeMidi(buffer);
+      const composition = toComposition(result);
+
+      const measures = composition.tracks[0].staves?.[0].voices[0].measures;
+      expect(measures).toBeDefined();
+
+      const noteElements = extractNoteElements(measures!);
+
+      // Check that at least 50% are quantized as dotted quarter (3/8)
+      const dottedQuarters = noteElements.filter(
+        el => el.duration.numerator === 3 && el.duration.denominator === 8
+      );
+
+      const accuracy = dottedQuarters.length / noteCount;
+
+      console.log(`Dotted quarter accuracy: ${dottedQuarters.length}/${noteCount} (${(accuracy * 100).toFixed(1)}%)`);
+      console.log(`  Durations found: ${noteElements.map(el => `${el.duration.numerator}/${el.duration.denominator}`).join(', ')}`);
+
+      expect(accuracy).toBeGreaterThanOrEqual(0.5);
+    });
+  });
+
   describe('dense 16th notes quantized correctly', () => {
     it('preserves note count for 64 16th notes', () => {
       const buffer = generateDenseNotesMidi();

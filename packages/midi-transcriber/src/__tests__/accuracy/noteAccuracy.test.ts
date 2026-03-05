@@ -139,8 +139,8 @@ describe('Note Accuracy', () => {
       const estimated = parsedNotesToNoteEvents(result.parsed.notes);
 
       const accuracy = evaluateNoteAccuracy(allReference, estimated, {
-        onsetToleranceSec: 0.1,   // 100ms tolerance for tempo-mapped timing
-        offsetToleranceSec: 0.2,  // 200ms tolerance for offset
+        onsetToleranceSec: 0.05,   // 50ms mir_eval standard (programmatic MIDI — no lossy conversion)
+        offsetToleranceSec: 0.1,   // 100ms offset tolerance
       });
 
       // Log score for tracking
@@ -206,8 +206,8 @@ describe('Note Accuracy', () => {
       const estimated = parsedNotesToNoteEvents(result.parsed.notes);
 
       const accuracy = evaluateNoteAccuracy(allReference, estimated, {
-        onsetToleranceSec: 0.1,
-        offsetToleranceSec: 0.3,
+        onsetToleranceSec: 0.05,   // 50ms mir_eval standard (programmatic MIDI — no lossy conversion)
+        offsetToleranceSec: 0.15,  // 150ms offset tolerance
       });
 
       // Log score for tracking
