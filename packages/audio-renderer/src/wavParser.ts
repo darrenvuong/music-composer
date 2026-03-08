@@ -48,12 +48,19 @@ export function parseWav(buffer: Buffer): WavData {
   }
 
   const fmtSize = buffer.readUInt32LE(fmtOffset + 4);
-  const audioFormat = buffer.readUInt16LE(fmtOffset + 8);
+  let audioFormat = buffer.readUInt16LE(fmtOffset + 8);
   const numChannels = buffer.readUInt16LE(fmtOffset + 10);
   const sampleRate = buffer.readUInt32LE(fmtOffset + 12);
   // byteRate at fmtOffset + 16 (unused)
   // blockAlign at fmtOffset + 20 (unused)
   const bitsPerSample = buffer.readUInt16LE(fmtOffset + 22);
+
+  // WAVE_FORMAT_EXTENSIBLE (0xFFFE = 65534): the real format is in the SubFormat GUID.
+  // Layout after basic fmt fields: cbSize(2) + validBits(2) + channelMask(4) + SubFormat(16).
+  // The first 2 bytes of SubFormat are the actual format code (1=PCM, 3=float).
+  if (audioFormat === 0xFFFE && fmtSize >= 40) {
+    audioFormat = buffer.readUInt16LE(fmtOffset + 32);
+  }
 
   // Validate audio format: 1 = PCM, 3 = IEEE float
   if (audioFormat !== 1 && audioFormat !== 3) {

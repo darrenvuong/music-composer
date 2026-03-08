@@ -1,5 +1,6 @@
 import { Composition } from 'types';
 import { compositionTrackToMidi } from 'midi-exporter';
+import { applyVelocityCurve } from 'music-engine/velocityCurve';
 import {
   convertWavToMp3,
   renderMidiWithSfizz,
@@ -12,6 +13,10 @@ import {
   peakNormalizeWav,
   computeTrackAveragePan,
   applyStereoPanToWav,
+  extractVolumeExpressionEnvelope,
+  extractSoftPedalEnvelope,
+  mergeGainEnvelopes,
+  applyGainEnvelope,
   REVERB_DECAY,
   REVERB_WET_MIX,
   RELEASE_TAIL_SECONDS,
@@ -81,13 +86,14 @@ export async function initializeExportService(): Promise<void> {
  * Uses sfizz for high-quality per-instrument rendering.
  *
  * Pipeline:
- * 1. Generate per-track MIDI (CC7/CC11 handled natively by sfizz)
+ * 1. Generate per-track MIDI (strip CC7/CC11/CC67, apply x² velocity curve)
  * 2. Render each track with its instrument-specific SFZ via sfizz
  * 3. Apply per-instrument gain normalization
  * 4. Apply pitch-based stereo panning
- * 5. Mix all stems with ffmpeg amix (normalize=0)
- * 6. Apply reverb and peak normalization
- * 7. Convert to requested format
+ * 5. Apply post-render CC7/CC11/CC67 gain envelopes
+ * 6. Mix all stems with ffmpeg amix (normalize=0)
+ * 7. Apply reverb and peak normalization
+ * 8. Convert to requested format
  *
  * @param composition - The composition to render
  * @param options - Export options (format, quality)
@@ -118,9 +124,15 @@ export async function renderCompositionToAudio(
     // Resolve full SFZ path for this instrument
     const sfzPath = resolveInstrumentSfzPath(instrumentId, soundfontsDir);
 
-    // Generate a standalone MIDI file (CC7/CC11 handled natively by sfizz)
+    // Generate a standalone MIDI file with:
+    // - stripCC: remove CC7/CC11/CC67 so sfizz doesn't apply them as linear gain
+    // - velocityTransform: apply x² curve to match frontend dynamics
     const trackMidiBuffer = Buffer.from(
-      compositionTrackToMidi(composition, i, { releaseTailSeconds: RELEASE_TAIL_SECONDS })
+      compositionTrackToMidi(composition, i, {
+        releaseTailSeconds: RELEASE_TAIL_SECONDS,
+        stripCC: [7, 11, 67],
+        velocityTransform: (v) => applyVelocityCurve(v, 'square'),
+      })
     );
 
     console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library}`);
@@ -144,19 +156,34 @@ export async function renderCompositionToAudio(
     );
     wavBuffer = await applyStereoPanToWav(wavBuffer, avgPan);
 
+    // 5. Apply post-render gain envelopes from CC7/CC11 + hairpins + soft pedal
+    const trackVolumeEvents = track.volumeEvents ?? (i === 0 ? composition.volumeEvents : undefined);
+    const trackPedalEvents = track.pedalEvents ?? (i === 0 ? composition.pedalEvents : undefined);
+    const trackHairpinEvents = i === 0 ? composition.hairpinEvents : undefined;
+
+    const volumeEnvelope = extractVolumeExpressionEnvelope(
+      trackVolumeEvents, trackHairpinEvents, tempo
+    );
+    const softPedalEnvelope = extractSoftPedalEnvelope(trackPedalEvents, tempo);
+    const combinedEnvelope = mergeGainEnvelopes(volumeEnvelope, softPedalEnvelope);
+
+    if (combinedEnvelope.length > 0) {
+      wavBuffer = await applyGainEnvelope(wavBuffer, combinedEnvelope);
+    }
+
     stems.push(wavBuffer);
   }
 
-  // 5. Mix all stems
+  // 6. Mix all stems
   let mixedWav = await mixWavStems(stems);
 
-  // 6. Apply reverb using ffmpeg (deterministic IR, fast native processing)
+  // 7. Apply reverb using ffmpeg (deterministic IR, fast native processing)
   mixedWav = await applyReverbToWav(mixedWav, { decay: REVERB_DECAY, wetMix: REVERB_WET_MIX });
 
   // Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
   mixedWav = await peakNormalizeWav(mixedWav);
 
-  // 7. Convert to requested format
+  // 8. Convert to requested format
   const finalBuffer = options.format === 'mp3'
     ? await convertWavToMp3(mixedWav, options.quality)
     : mixedWav;

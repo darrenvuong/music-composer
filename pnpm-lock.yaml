@@ -59,6 +59,9 @@ importers:
       midi-exporter:
         specifier: workspace:^
         version: link:../../packages/midi-exporter
+      music-engine:
+        specifier: workspace:*
+        version: link:../../packages/music-engine
       types:
         specifier: workspace:*
         version: link:../../packages/types
@@ -6632,7 +6635,7 @@ packages:
       '@nolyfill/is-core-module': 1.0.39
       debug: 4.4.3
       eslint: 8.57.1
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.54.0)(eslint-import-resolver-typescript@3.10.1)(eslint@8.57.1)
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@7.18.0)(eslint-import-resolver-typescript@3.10.1)(eslint@8.57.1)
       get-tsconfig: 4.13.0
       is-bun-module: 2.0.0
       stable-hash: 0.0.5

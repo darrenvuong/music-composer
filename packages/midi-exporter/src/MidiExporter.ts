@@ -20,6 +20,8 @@ import type {
   Chord,
   PedalEvent,
   TempoEvent,
+  VolumeEvent,
+  HairpinEvent,
 } from 'types';
 
 const DEFAULT_VELOCITY = 80;
@@ -526,11 +528,35 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
       });
     }
 
-    // Add expression events (pedal, volume, hairpin)
-    addExpressionEvents(noteTrack, composition, beatToTicks);
+    // Add expression events — merge all per-track + global events for single-track export
+    const mergedPedalEvents = mergeTrackAndGlobalEvents(
+      composition.tracks.map(t => t.pedalEvents),
+      composition.pedalEvents
+    );
+    const mergedVolumeEvents = mergeTrackAndGlobalEvents(
+      composition.tracks.map(t => t.volumeEvents),
+      composition.volumeEvents
+    );
+    addExpressionEvents(noteTrack, mergedPedalEvents, mergedVolumeEvents, composition.hairpinEvents, beatToTicks);
   }
 
   return midi.toArray().buffer as ArrayBuffer;
+}
+
+/**
+ * Merge per-track events with global fallback events.
+ * Returns the union of all per-track events if any exist, otherwise global.
+ */
+function mergeTrackAndGlobalEvents<T>(
+  trackEventArrays: (T[] | undefined)[],
+  globalEvents: T[] | undefined
+): T[] | undefined {
+  const perTrack: T[] = [];
+  for (const events of trackEventArrays) {
+    if (events) perTrack.push(...events);
+  }
+  if (perTrack.length > 0) return perTrack;
+  return globalEvents;
 }
 
 /**
@@ -648,13 +674,15 @@ function setupMidiHeader(
  */
 function addExpressionEvents(
   noteTrack: ReturnType<InstanceType<typeof Midi>['addTrack']>,
-  composition: Composition,
+  pedalEvents: PedalEvent[] | undefined,
+  volumeEvents: VolumeEvent[] | undefined,
+  hairpinEvents: HairpinEvent[] | undefined,
   beatToTicks: (beat: number) => number,
   stripCC?: Set<number>
 ): void {
   // Add pedal events as CC changes
-  if (composition.pedalEvents) {
-    for (const pedal of composition.pedalEvents) {
+  if (pedalEvents) {
+    for (const pedal of pedalEvents) {
       const cc = pedalTypeToCC(pedal.pedalType);
 
       // Skip if this CC number is in the strip set
@@ -677,8 +705,8 @@ function addExpressionEvents(
   }
 
   // Add volume events as CC changes
-  if (composition.volumeEvents) {
-    for (const vol of composition.volumeEvents) {
+  if (volumeEvents) {
+    for (const vol of volumeEvents) {
       const cc = vol.volumeType === 'volume' ? 7 : 11; // CC7 = volume, CC11 = expression
 
       // Skip if this CC number is in the strip set
@@ -693,8 +721,8 @@ function addExpressionEvents(
   }
 
   // Add hairpin events as interpolated CC11 (expression) changes
-  if (composition.hairpinEvents && !stripCC?.has(11)) {
-    for (const hairpin of composition.hairpinEvents) {
+  if (hairpinEvents && !stripCC?.has(11)) {
+    for (const hairpin of hairpinEvents) {
       const steps = 15;
       const spanBeats = hairpin.endBeat - hairpin.startBeat;
 
@@ -780,10 +808,11 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
       });
     }
 
-    // Apply global expression events to the first note track only
-    if (i === 0) {
-      addExpressionEvents(midiTrack, composition, beatToTicks);
-    }
+    // Apply per-track expression events (fall back to global for first track)
+    const trackPedalEvents = track.pedalEvents ?? (i === 0 ? composition.pedalEvents : undefined);
+    const trackVolumeEvents = track.volumeEvents ?? (i === 0 ? composition.volumeEvents : undefined);
+    const trackHairpinEvents = i === 0 ? composition.hairpinEvents : undefined;
+    addExpressionEvents(midiTrack, trackPedalEvents, trackVolumeEvents, trackHairpinEvents, beatToTicks);
   }
 
   return midi.toArray().buffer as ArrayBuffer;
@@ -805,7 +834,7 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
 export function compositionTrackToMidi(
   composition: Composition,
   trackIndex: number,
-  options?: { stripCC?: number[]; releaseTailSeconds?: number }
+  options?: { stripCC?: number[]; releaseTailSeconds?: number; velocityTransform?: (velocity: number) => number }
 ): ArrayBuffer {
   if (trackIndex < 0 || trackIndex >= composition.tracks.length) {
     throw new Error(
@@ -832,17 +861,22 @@ export function compositionTrackToMidi(
 
   const noteEvents = extractNotesForTrack(track, composition.timeSignature);
   for (const event of noteEvents) {
+    const vel = options?.velocityTransform
+      ? options.velocityTransform(event.velocity)
+      : event.velocity;
     midiTrack.addNote({
       midi: event.midi,
       ticks: beatToTicks(event.startBeat),
       durationTicks: beatToTicks(event.durationBeats),
-      velocity: event.velocity / 127,
+      velocity: vel / 127,
     });
   }
 
-  // Expression events (pedal, volume, hairpin) apply to every track
+  // Expression events: use per-track events if available, fall back to global
+  const trackPedalEvents = track.pedalEvents ?? composition.pedalEvents;
+  const trackVolumeEvents = track.volumeEvents ?? composition.volumeEvents;
   const stripCCSet = options?.stripCC ? new Set(options.stripCC) : undefined;
-  addExpressionEvents(midiTrack, composition, beatToTicks, stripCCSet);
+  addExpressionEvents(midiTrack, trackPedalEvents, trackVolumeEvents, composition.hairpinEvents, beatToTicks, stripCCSet);
 
   // Pad MIDI with a tail marker so sfizz --use-eot renders release/decay tails
   if (options?.releaseTailSeconds && noteEvents.length > 0) {

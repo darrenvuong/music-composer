@@ -10,20 +10,13 @@
  * post-render gain envelopes with the correct curve power.
  */
 
-import * as fs from 'fs/promises';
-import * as path from 'path';
-import * as os from 'os';
-import { exec } from 'child_process';
-import { promisify } from 'util';
-
-import type { Composition, PedalEvent } from 'types';
+import type { Composition, PedalEvent, VolumeEvent, HairpinEvent } from 'types';
 
 import {
   BACKEND_SOFT_PEDAL_GAIN,
   VOLUME_EXPRESSION_CURVE_POWER,
 } from './audioConfig';
-
-const execAsync = promisify(exec);
+import { parseWav } from './wavParser';
 
 /**
  * A single point in a time-varying gain envelope.
@@ -36,7 +29,7 @@ export interface GainEnvelopePoint {
 
 /**
  * Extract a combined CC7 (volume) and CC11 (expression) gain envelope
- * from a Composition's volumeEvents and hairpinEvents.
+ * from volume and hairpin events.
  *
  * - VolumeEvents with volumeType 'volume' update CC7.
  * - VolumeEvents with volumeType 'expression' update CC11.
@@ -45,14 +38,35 @@ export interface GainEnvelopePoint {
  *
  * At each point: gain = (cc7 * cc11) ^ VOLUME_EXPRESSION_CURVE_POWER
  *
- * @param composition - The composition containing volumeEvents and hairpinEvents
- * @param tempo - Tempo in BPM for beat-to-seconds conversion
+ * Overloaded: accepts either a Composition (backward compat) or direct event arrays.
+ *
+ * @param compositionOrVolumeEvents - Composition or VolumeEvent array
+ * @param tempoOrHairpinEvents - Tempo (if first arg is Composition) or HairpinEvent array
+ * @param tempo - Tempo in BPM (if first arg is event array)
  * @returns Sorted array of gain envelope points
  */
 export function extractVolumeExpressionEnvelope(
-  composition: Composition,
-  tempo: number
+  compositionOrVolumeEvents: Composition | VolumeEvent[] | undefined,
+  tempoOrHairpinEvents: number | HairpinEvent[] | undefined,
+  tempo?: number
 ): GainEnvelopePoint[] {
+  let volumeEvents: VolumeEvent[] | undefined;
+  let hairpinEvents: HairpinEvent[] | undefined;
+  let bpm: number;
+
+  if (typeof tempoOrHairpinEvents === 'number') {
+    // Legacy signature: (composition, tempo)
+    const composition = compositionOrVolumeEvents as Composition;
+    volumeEvents = composition.volumeEvents;
+    hairpinEvents = composition.hairpinEvents;
+    bpm = tempoOrHairpinEvents;
+  } else {
+    // New signature: (volumeEvents, hairpinEvents, tempo)
+    volumeEvents = compositionOrVolumeEvents as VolumeEvent[] | undefined;
+    hairpinEvents = tempoOrHairpinEvents as HairpinEvent[] | undefined;
+    bpm = tempo!;
+  }
+
   // Collect all beat-positioned events with their effect on CC7/CC11
   interface BeatEvent {
     beat: number;
@@ -63,8 +77,8 @@ export function extractVolumeExpressionEnvelope(
   const beatEvents: BeatEvent[] = [];
 
   // Process volumeEvents
-  if (composition.volumeEvents) {
-    for (const ev of composition.volumeEvents) {
+  if (volumeEvents) {
+    for (const ev of volumeEvents) {
       if (ev.volumeType === 'volume') {
         beatEvents.push({ beat: ev.beat, cc7: ev.value });
       } else {
@@ -74,8 +88,8 @@ export function extractVolumeExpressionEnvelope(
   }
 
   // Process hairpinEvents - generate interpolated CC11 points (15 steps)
-  if (composition.hairpinEvents) {
-    for (const hairpin of composition.hairpinEvents) {
+  if (hairpinEvents) {
+    for (const hairpin of hairpinEvents) {
       const steps = 15;
       const spanBeats = hairpin.endBeat - hairpin.startBeat;
 
@@ -119,7 +133,7 @@ export function extractVolumeExpressionEnvelope(
 
     const combined = cc7 * cc11;
     const gain = Math.pow(combined, VOLUME_EXPRESSION_CURVE_POWER);
-    const timeSeconds = ev.beat * 60 / tempo;
+    const timeSeconds = ev.beat * 60 / bpm;
 
     envelope.push({ timeSeconds, gain });
   }
@@ -225,33 +239,12 @@ export function mergeGainEnvelopes(
 }
 
 /**
- * Build an ffmpeg volume filter expression from gain envelope points.
+ * Apply a time-varying gain envelope to a WAV buffer by modifying PCM samples directly.
  *
- * Uses nested if(lt(t,...),gain,...) clauses for step interpolation.
- * No comma escaping needed — the expression is written to a filter script
- * file rather than passed on the command line.
+ * Uses step interpolation: each envelope point's gain holds until the next point.
+ * No ffmpeg dependency — works with any number of envelope points.
  *
- * @param envelope - Sorted gain envelope points
- * @returns ffmpeg volume expression string (unescaped)
- */
-function buildVolumeExpression(envelope: GainEnvelopePoint[]): string {
-  if (envelope.length === 0) return '1.0';
-  if (envelope.length === 1) return envelope[0].gain.toFixed(6);
-
-  // Build from last to first (innermost = last gain value)
-  let expr = envelope[envelope.length - 1].gain.toFixed(6);
-  for (let i = envelope.length - 2; i >= 0; i--) {
-    const nextTime = envelope[i + 1].timeSeconds;
-    expr = `if(lt(t,${nextTime.toFixed(6)}),${envelope[i].gain.toFixed(6)},${expr})`;
-  }
-  return expr;
-}
-
-/**
- * Apply a time-varying gain envelope to a WAV buffer using ffmpeg.
- *
- * If the envelope is empty or all gains are 1.0, the buffer is returned
- * unchanged (no ffmpeg invocation).
+ * If the envelope is empty or all gains are 1.0, the buffer is returned unchanged.
  *
  * @param wavBuffer - Input WAV file as a Buffer
  * @param envelope - Sorted gain envelope points to apply
@@ -261,7 +254,6 @@ export async function applyGainEnvelope(
   wavBuffer: Buffer,
   envelope: GainEnvelopePoint[]
 ): Promise<Buffer> {
-  // Skip processing if envelope is empty or all gains are unity
   if (envelope.length === 0) {
     return wavBuffer;
   }
@@ -271,31 +263,73 @@ export async function applyGainEnvelope(
     return wavBuffer;
   }
 
-  const volumeExpr = buildVolumeExpression(envelope);
+  const wav = parseWav(wavBuffer);
+  const { sampleRate, numChannels, bitsPerSample, numFrames } = wav;
 
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'postrgain-'));
+  // Find the "data" subchunk offset in the original buffer so we can write back in-place
+  const outBuffer = Buffer.from(wavBuffer);
+  const dataOffset = findDataChunkOffset(outBuffer);
+  const dataStart = dataOffset + 8; // skip chunk ID + size
+  const bytesPerSample = bitsPerSample / 8;
 
-  try {
-    const inputPath = path.join(tempDir, 'input.wav');
-    const outputPath = path.join(tempDir, 'output.wav');
-    const filterPath = path.join(tempDir, 'filter.txt');
+  // Walk through frames, applying gain via step interpolation
+  let envIdx = 0;
+  let currentGain = envelope.length > 0 && envelope[0].timeSeconds <= 0 ? envelope[0].gain : 1.0;
 
-    await fs.writeFile(inputPath, wavBuffer);
-    // Write filter to file to avoid E2BIG when the expression is large
-    await fs.writeFile(filterPath, `volume='${volumeExpr}':eval=frame`);
+  console.log(`[postRenderGain] Applying gain envelope (${envelope.length} points) to ${numFrames} frames`);
 
-    const cmd =
-      `ffmpeg -y -i "${inputPath}" -filter_script:a "${filterPath}" "${outputPath}"`;
+  for (let frame = 0; frame < numFrames; frame++) {
+    const timeSec = frame / sampleRate;
 
-    console.log('[postRenderGain] Applying gain envelope via ffmpeg');
-    await execAsync(cmd, { timeout: 120000 });
+    // Advance envelope index to find the current gain at this time
+    while (envIdx < envelope.length && envelope[envIdx].timeSeconds <= timeSec) {
+      currentGain = envelope[envIdx].gain;
+      envIdx++;
+    }
 
-    return await fs.readFile(outputPath);
-  } finally {
-    try {
-      await fs.rm(tempDir, { recursive: true });
-    } catch {
-      // Ignore cleanup errors
+    // Apply gain to all channels for this frame
+    for (let ch = 0; ch < numChannels; ch++) {
+      const sampleIdx = frame * numChannels + ch;
+      const byteOffset = dataStart + sampleIdx * bytesPerSample;
+
+      if (byteOffset + bytesPerSample > outBuffer.length) break;
+
+      if (bitsPerSample === 16) {
+        const sample = outBuffer.readInt16LE(byteOffset);
+        const gained = Math.round(sample * currentGain);
+        outBuffer.writeInt16LE(Math.max(-32768, Math.min(32767, gained)), byteOffset);
+      } else if (bitsPerSample === 24) {
+        const lo = outBuffer.readUInt8(byteOffset);
+        const mid = outBuffer.readUInt8(byteOffset + 1);
+        const hi = outBuffer.readInt8(byteOffset + 2);
+        const intVal = (hi << 16) | (mid << 8) | lo;
+        const gained = Math.round(intVal * currentGain);
+        const clamped = Math.max(-8388608, Math.min(8388607, gained));
+        outBuffer.writeUInt8(clamped & 0xFF, byteOffset);
+        outBuffer.writeUInt8((clamped >> 8) & 0xFF, byteOffset + 1);
+        outBuffer.writeInt8((clamped >> 16), byteOffset + 2);
+      } else if (bitsPerSample === 32) {
+        // IEEE float
+        const sample = outBuffer.readFloatLE(byteOffset);
+        outBuffer.writeFloatLE(sample * currentGain, byteOffset);
+      }
     }
   }
+
+  return outBuffer;
+}
+
+/**
+ * Find the byte offset of the "data" subchunk in a WAV buffer.
+ */
+function findDataChunkOffset(buffer: Buffer): number {
+  let offset = 12; // Skip RIFF header
+  while (offset + 8 <= buffer.length) {
+    const id = buffer.toString('ascii', offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    if (id === 'data') return offset;
+    offset += 8 + size;
+    if (offset % 2 !== 0) offset += 1;
+  }
+  throw new Error('WAV "data" subchunk not found');
 }
