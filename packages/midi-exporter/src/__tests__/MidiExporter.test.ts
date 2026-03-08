@@ -5,7 +5,6 @@
 
 import { Midi } from '@tonejs/midi';
 import { compositionToMidi, compositionToMidiBlob, compositionToMultiTrackMidi } from '../MidiExporter';
-import { applyVelocityCurve } from 'music-engine/velocityCurve';
 import { PedalEvent } from 'types';
 import { createComposition, createNote, createChord, createRest, compositionWithElements, compositionWithMultiTracks } from './testHelpers';
 
@@ -43,20 +42,20 @@ describe('MidiExporter', () => {
     expect(notes.map(n => n.midi).sort((a, b) => a - b)).toEqual([60, 64, 67]);
   });
 
-  it('should apply square velocity curve', () => {
+  it('should preserve raw velocity in MIDI output', () => {
     const composition = compositionWithElements([
       createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }, { velocity: 100 }),
     ]);
     const notes = new Midi(compositionToMidi(composition)).tracks.filter(t => t.notes.length > 0)[0].notes;
-    expect(notes[0].velocity).toBeCloseTo(applyVelocityCurve(100, 'square') / 127, 2);
+    expect(notes[0].velocity).toBeCloseTo(100 / 127, 2);
   });
 
-  it('should apply velocity curve to default velocity (80)', () => {
+  it('should use default velocity (80) when not specified', () => {
     const composition = compositionWithElements([
       createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }),
     ]);
     const notes = new Midi(compositionToMidi(composition)).tracks.filter(t => t.notes.length > 0)[0].notes;
-    expect(notes[0].velocity).toBeCloseTo(applyVelocityCurve(80, 'square') / 127, 2);
+    expect(notes[0].velocity).toBeCloseTo(80 / 127, 2);
   });
 
   it('should export time signature and key signature', () => {

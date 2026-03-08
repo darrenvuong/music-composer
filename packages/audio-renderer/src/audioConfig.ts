@@ -204,7 +204,15 @@ export const BACKEND_INSTRUMENT_GAIN: Record<string, number> = {
 /**
  * Look up the backend gain multiplier for an instrument.
  * Returns 1.0 for unknown instruments.
+ *
+ * Applies square-root compression to the calibrated LUFS-based gains.
+ * LUFS integrates loudness over time, which over-penalizes sustaining
+ * instruments (strings, brass, pads) relative to decaying instruments
+ * (piano). Square root halves the dB correction, producing more natural
+ * balance in a musical mix. Calibrated values are preserved in the
+ * dictionary above for reference and re-calibration.
  */
 export function getBackendInstrumentGain(instrumentId: string): number {
-  return BACKEND_INSTRUMENT_GAIN[instrumentId] ?? 1.0;
+  const calibrated = BACKEND_INSTRUMENT_GAIN[instrumentId] ?? 1.0;
+  return Math.sqrt(calibrated);
 }

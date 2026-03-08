@@ -13,7 +13,6 @@ import { Midi } from '@tonejs/midi';
 // Import directly from specific files to avoid pulling in react-native via barrel export
 import { pitchToMidi } from 'music-engine/pitchUtils';
 import { durationToBeats } from 'music-engine/duration';
-import { applyVelocityCurve, DEFAULT_VELOCITY_CURVE } from 'music-engine/velocityCurve';
 import { fifthsToMajorKey, fifthsToMinorKey } from 'music-engine/musicTheory';
 import type {
   Composition,
@@ -516,13 +515,14 @@ export function compositionToMidi(composition: Composition): ArrayBuffer {
     // Extract and process all notes (merged across all tracks)
     const noteEvents = extractNotes(composition.tracks, composition.timeSignature);
 
-    // Add notes to track with velocity curve applied
+    // Add notes to track with raw velocity (no curve — MIDI should preserve
+    // musical intent; playback engines apply their own velocity response)
     for (const event of noteEvents) {
       noteTrack.addNote({
         midi: event.midi,
         ticks: beatToTicks(event.startBeat),
         durationTicks: beatToTicks(event.durationBeats),
-        velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
+        velocity: event.velocity / 127,
       });
     }
 
@@ -770,13 +770,13 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
     // Extract notes for this single track
     const noteEvents = extractNotesForTrack(track, composition.timeSignature);
 
-    // Add notes to track with velocity curve applied
+    // Add notes to track with raw velocity
     for (const event of noteEvents) {
       midiTrack.addNote({
         midi: event.midi,
         ticks: beatToTicks(event.startBeat),
         durationTicks: beatToTicks(event.durationBeats),
-        velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
+        velocity: event.velocity / 127,
       });
     }
 
@@ -836,7 +836,7 @@ export function compositionTrackToMidi(
       midi: event.midi,
       ticks: beatToTicks(event.startBeat),
       durationTicks: beatToTicks(event.durationBeats),
-      velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
+      velocity: event.velocity / 127,
     });
   }
 

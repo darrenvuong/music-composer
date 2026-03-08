@@ -15,6 +15,9 @@ const execAsync = promisify(exec);
 
 import { REVERB_DECAY, REVERB_WET_MIX, PEAK_NORMALIZE_TARGET_DB, REVERB_IR_SEED } from './audioConfig';
 
+/** Path to the bundled real room impulse response WAV */
+const BUNDLED_IR_PATH = path.join(__dirname, '..', 'assets', 'room-ir.wav');
+
 /**
  * Seeded PRNG (Mulberry32) for deterministic impulse response generation.
  * Same seed always produces the same sequence of pseudo-random numbers.
@@ -201,8 +204,15 @@ export async function applyReverbToWav(
         ? wavBuffer.readUInt32LE(24)
         : 44100;
 
-    // Generate (or reuse cached) impulse response WAV
-    const irPath = await generateImpulseResponseWav(decay, sampleRate);
+    // Use bundled real room IR if available, otherwise generate synthetic
+    let irPath: string;
+    try {
+      await fs.access(BUNDLED_IR_PATH);
+      irPath = BUNDLED_IR_PATH;
+    } catch {
+      console.warn('[reverb] Bundled room IR not found, using synthetic IR');
+      irPath = await generateImpulseResponseWav(decay, sampleRate);
+    }
 
     // afir's "dry" and "wet" params are input gain and output gain, NOT
     // a dry/wet mix. To get a proper reverb mix, split the signal: send one
