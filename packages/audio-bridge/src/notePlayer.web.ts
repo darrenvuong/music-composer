@@ -15,6 +15,7 @@ import { SplendidGrandPiano, Soundfont } from 'smplr';
 import { instrumentLoader, type LoadedInstrument } from './instrumentLoader';
 import { soundEffectLoader } from './soundEffectLoader';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
+import { getVolumeAtTime, isSoftPedalActive } from './expressionHelpers';
 import {
   REVERB_DECAY,
   REVERB_WET_MIX,
@@ -747,33 +748,6 @@ function findSustainPedalRelease(
 }
 
 /**
- * Check if soft pedal (una corda) is active at a given time.
- * When active, reduces note velocity/gain.
- */
-function isSoftPedalActive(
-  noteStartTime: number,
-  pedalEvents: PedalEvent[] | undefined,
-  tempo: number
-): boolean {
-  if (!pedalEvents) return false;
-
-  const quarterNoteSecs = 60 / tempo;
-
-  for (const event of pedalEvents) {
-    if (event.pedalType !== 'soft') continue;
-
-    const pedalStartSecs = event.startBeat * quarterNoteSecs;
-    const pedalEndSecs = event.endBeat * quarterNoteSecs;
-
-    if (noteStartTime >= pedalStartSecs && noteStartTime < pedalEndSecs) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-/**
  * Find sostenuto pedal release time for a note, if applicable.
  * Sostenuto only sustains notes that were already sounding when pedal was pressed.
  *
@@ -808,41 +782,6 @@ function findSostenutoPedalRelease(
   }
 
   return null;
-}
-
-/**
- * Get the effective volume level at a given time.
- * Combines CC7 (channel volume) and CC11 (expression) into a single multiplier.
- * Both default to 1.0 if no events are present.
- */
-function getVolumeAtTime(
-  noteStartTime: number,
-  volumeEvents: VolumeEvent[] | undefined,
-  tempo: number
-): number {
-  if (!volumeEvents || volumeEvents.length === 0) return 1.0;
-
-  const quarterNoteSecs = 60 / tempo;
-
-  // Find the most recent volume and expression values before this time
-  let volume = 1.0;  // CC7 default
-  let expression = 1.0;  // CC11 default
-
-  for (const event of volumeEvents) {
-    const eventTimeSecs = event.beat * quarterNoteSecs;
-
-    // Only consider events before or at the note start time
-    if (eventTimeSecs > noteStartTime) break;
-
-    if (event.volumeType === 'volume') {
-      volume = event.value;
-    } else if (event.volumeType === 'expression') {
-      expression = event.value;
-    }
-  }
-
-  // Combine volume and expression (multiplicative)
-  return volume * expression;
 }
 
 /**

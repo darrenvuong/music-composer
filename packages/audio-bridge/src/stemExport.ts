@@ -11,7 +11,8 @@ import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord,
 import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
-import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
+import { getVolumeAtTime, isSoftPedalActive } from './expressionHelpers';
+import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, SOFT_PEDAL_GAIN, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
 import { SOUNDFONT_MAP } from './instrumentLoader';
 
 export interface StemExportOptions {
@@ -317,11 +318,26 @@ async function renderTrackOffline(
 
   if (instrument) {
     // Schedule all notes with the real instrument
+    // Sort volume events for getVolumeAtTime's early-exit optimization
+    const sortedVolumeEvents = composition.volumeEvents
+      ? [...composition.volumeEvents].sort((a, b) => a.beat - b.beat)
+      : undefined;
     const velocityCurve = getVelocityCurve();
     for (const note of trackNotes) {
       const midi = pitchToMidi(note.pitch);
       const noteLength = durationToSeconds(note.duration, tempo);
-      const rawVelocity = Math.max(0, Math.min(127, note.velocity || DEFAULT_VELOCITY));
+      let rawVelocity = note.velocity || DEFAULT_VELOCITY;
+
+      // Apply soft pedal (una corda) - reduces velocity before curve
+      if (isSoftPedalActive(note.startTime, composition.pedalEvents, tempo)) {
+        rawVelocity = Math.round(rawVelocity * SOFT_PEDAL_GAIN);
+      }
+
+      // Apply volume/expression (CC7, CC11) - reduces velocity before curve
+      const volumeMultiplier = getVolumeAtTime(note.startTime, sortedVolumeEvents, tempo);
+      rawVelocity = Math.round(rawVelocity * volumeMultiplier);
+
+      rawVelocity = Math.max(0, Math.min(127, rawVelocity));
       const velocity = applyVelocityCurve(rawVelocity, velocityCurve);
 
       instrument.start({

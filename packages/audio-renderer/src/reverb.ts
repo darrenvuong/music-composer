@@ -13,7 +13,21 @@ import * as os from 'os';
 
 const execAsync = promisify(exec);
 
-import { REVERB_DECAY, REVERB_WET_MIX, PEAK_NORMALIZE_TARGET_DB } from './audioConfig';
+import { REVERB_DECAY, REVERB_WET_MIX, PEAK_NORMALIZE_TARGET_DB, REVERB_IR_SEED } from './audioConfig';
+
+/**
+ * Seeded PRNG (Mulberry32) for deterministic impulse response generation.
+ * Same seed always produces the same sequence of pseudo-random numbers.
+ */
+function mulberry32(seed: number): () => number {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /**
  * Options for reverb processing
@@ -39,7 +53,7 @@ export async function generateImpulseResponseWav(
   sampleRate: number
 ): Promise<string> {
   const irDir = path.join(os.tmpdir(), 'music-composer-ir');
-  const fileName = `ir-decay${decay}-sr${sampleRate}.wav`;
+  const fileName = `ir-decay${decay}-sr${sampleRate}-seed${REVERB_IR_SEED}.wav`;
   const irPath = path.join(irDir, fileName);
 
   // Reuse cached file if it exists
@@ -82,11 +96,13 @@ export async function generateImpulseResponseWav(
   buffer.writeUInt32LE(dataSize, 40);
 
   // Generate interleaved stereo samples: L, R, L, R, ...
+  // Use seeded PRNG so the same IR is generated every time
+  const random = mulberry32(REVERB_IR_SEED);
   let offset = 44;
   for (let i = 0; i < length; i++) {
     const amplitude = Math.exp(-i / (sampleRate * decay / 3));
     for (let ch = 0; ch < numChannels; ch++) {
-      const sample = (Math.random() * 2 - 1) * amplitude;
+      const sample = (random() * 2 - 1) * amplitude;
       // Clamp to 16-bit signed range
       const int16 = Math.max(-32768, Math.min(32767, Math.round(sample * 32767)));
       buffer.writeInt16LE(int16, offset);

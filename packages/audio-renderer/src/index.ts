@@ -49,6 +49,12 @@ export {
   PEAK_NORMALIZE_TARGET_DB,
   BACKEND_INSTRUMENT_GAIN,
   getBackendInstrumentGain,
+  STEREO_PAN_RANGE,
+  PIANO_NOTE_LOW,
+  PIANO_NOTE_HIGH,
+  BACKEND_SOFT_PEDAL_GAIN,
+  VOLUME_EXPRESSION_CURVE_POWER,
+  REVERB_IR_SEED,
 } from './audioConfig';
 
 // Instrument mapping (backend SFZ paths)
@@ -88,6 +94,21 @@ export {
   type AudioMetricsOptions,
   type SilenceRegion,
 } from './audioMetrics';
+
+// Post-render gain envelopes (CC7/CC11/soft pedal)
+export {
+  extractVolumeExpressionEnvelope,
+  extractSoftPedalEnvelope,
+  mergeGainEnvelopes,
+  applyGainEnvelope,
+  type GainEnvelopePoint,
+} from './postRenderGain';
+
+// Stereo positioning (pitch-based pan)
+export {
+  computeTrackAveragePan,
+  applyStereoPanToWav,
+} from './stereoPan';
 
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.

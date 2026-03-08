@@ -10,6 +10,22 @@
 export const REVERB_DECAY = 2.0;
 /** Wet/dry mix: 0 = fully dry, 1 = fully wet (15% wet signal = subtle room) */
 export const REVERB_WET_MIX = 0.15;
+/** Seed for deterministic impulse response generation (same seed = identical reverb) */
+export const REVERB_IR_SEED = 42;
+
+// --- Stereo Positioning (must match frontend audioConfig.ts) ---
+/** Maximum pan deviation from center */
+export const STEREO_PAN_RANGE = 0.15;
+/** MIDI note number for lowest piano key (A0) */
+export const PIANO_NOTE_LOW = 21;
+/** MIDI note number for highest piano key (C8) */
+export const PIANO_NOTE_HIGH = 108;
+
+// --- Post-Render Gain Envelopes ---
+/** Gain multiplier when soft pedal (una corda) is active — squared for backend (0.7^2 = 0.49) */
+export const BACKEND_SOFT_PEDAL_GAIN = 0.7;
+/** Exponent applied to combined CC7*CC11 volume to match frontend's pre-velocity-curve application */
+export const VOLUME_EXPRESSION_CURVE_POWER = 2;
 
 // --- Velocity / Dynamics ---
 /** Default MIDI velocity (0-127) when not specified */

@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "fluent-ffmpeg": "^2.1.3",
-    "js-synthesizer": "^1.11.0"
+    "js-synthesizer": "^1.11.0",
+    "music-engine": "workspace:*",
+    "types": "workspace:*"
   },
   "devDependencies": {
     "@types/fluent-ffmpeg": "^2.1.28",

@@ -641,16 +641,24 @@ function setupMidiHeader(
 /**
  * Add expression events (pedal, volume, hairpin) to a MIDI track.
  * Used by both compositionToMidi and compositionToMultiTrackMidi.
+ *
+ * @param stripCC - Optional set of CC numbers to omit from the MIDI output.
+ *   Used by the backend pipeline to strip CC7/CC11/CC67 so sfizz doesn't apply
+ *   them as linear gain — the backend applies them as post-render envelopes instead.
  */
 function addExpressionEvents(
   noteTrack: ReturnType<InstanceType<typeof Midi>['addTrack']>,
   composition: Composition,
-  beatToTicks: (beat: number) => number
+  beatToTicks: (beat: number) => number,
+  stripCC?: Set<number>
 ): void {
   // Add pedal events as CC changes
   if (composition.pedalEvents) {
     for (const pedal of composition.pedalEvents) {
       const cc = pedalTypeToCC(pedal.pedalType);
+
+      // Skip if this CC number is in the strip set
+      if (stripCC?.has(cc)) continue;
 
       // Add pedal down event (value 1.0 = CC 127)
       noteTrack.addCC({
@@ -673,6 +681,9 @@ function addExpressionEvents(
     for (const vol of composition.volumeEvents) {
       const cc = vol.volumeType === 'volume' ? 7 : 11; // CC7 = volume, CC11 = expression
 
+      // Skip if this CC number is in the strip set
+      if (stripCC?.has(cc)) continue;
+
       noteTrack.addCC({
         number: cc,
         value: vol.value, // Already 0-1 normalized
@@ -682,7 +693,7 @@ function addExpressionEvents(
   }
 
   // Add hairpin events as interpolated CC11 (expression) changes
-  if (composition.hairpinEvents) {
+  if (composition.hairpinEvents && !stripCC?.has(11)) {
     for (const hairpin of composition.hairpinEvents) {
       const steps = 15;
       const spanBeats = hairpin.endBeat - hairpin.startBeat;
@@ -793,7 +804,8 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
  */
 export function compositionTrackToMidi(
   composition: Composition,
-  trackIndex: number
+  trackIndex: number,
+  options?: { stripCC?: number[] }
 ): ArrayBuffer {
   if (trackIndex < 0 || trackIndex >= composition.tracks.length) {
     throw new Error(
@@ -829,7 +841,8 @@ export function compositionTrackToMidi(
   }
 
   // Expression events (pedal, volume, hairpin) apply to every track
-  addExpressionEvents(midiTrack, composition, beatToTicks);
+  const stripCCSet = options?.stripCC ? new Set(options.stripCC) : undefined;
+  addExpressionEvents(midiTrack, composition, beatToTicks, stripCCSet);
 
   return midi.toArray().buffer as ArrayBuffer;
 }

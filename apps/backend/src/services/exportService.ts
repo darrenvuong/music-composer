@@ -10,6 +10,8 @@ import {
   applyGainToWav,
   applyReverbToWav,
   peakNormalizeWav,
+  computeTrackAveragePan,
+  applyStereoPanToWav,
   REVERB_DECAY,
   REVERB_WET_MIX,
   type AudioQuality,
@@ -78,12 +80,13 @@ export async function initializeExportService(): Promise<void> {
  * Uses sfizz for high-quality per-instrument rendering.
  *
  * Pipeline:
- * 1. Generate multi-track MIDI (one track per composition track)
+ * 1. Generate per-track MIDI (CC7/CC11 handled natively by sfizz)
  * 2. Render each track with its instrument-specific SFZ via sfizz
  * 3. Apply per-instrument gain normalization
- * 4. Mix all stems with ffmpeg amix (normalize=0)
- * 5. Apply reverb and peak normalization
- * 6. Convert to requested format
+ * 4. Apply pitch-based stereo panning
+ * 5. Mix all stems with ffmpeg amix (normalize=0)
+ * 6. Apply reverb and peak normalization
+ * 7. Convert to requested format
  *
  * @param composition - The composition to render
  * @param options - Export options (format, quality)
@@ -102,7 +105,9 @@ export async function renderCompositionToAudio(
     throw new Error('Export service not initialized');
   }
 
-  // 1-2. Render each track as a WAV stem with its own single-track MIDI
+  const tempo = composition.tempo || 120;
+
+  // 1-4. Render each track as a WAV stem with its own single-track MIDI
   const stems: Buffer[] = [];
   for (let i = 0; i < composition.tracks.length; i++) {
     const track = composition.tracks[i];
@@ -112,7 +117,7 @@ export async function renderCompositionToAudio(
     // Resolve full SFZ path for this instrument
     const sfzPath = resolveInstrumentSfzPath(instrumentId, soundfontsDir);
 
-    // Generate a standalone MIDI file for this single track
+    // Generate a standalone MIDI file (CC7/CC11 handled natively by sfizz)
     const trackMidiBuffer = Buffer.from(compositionTrackToMidi(composition, i));
 
     console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library}`);
@@ -122,25 +127,33 @@ export async function renderCompositionToAudio(
       quality: options.quality,
     });
 
-    // Apply per-instrument gain normalization
+    // 3. Apply per-instrument gain normalization
     let wavBuffer = result.buffer;
     if (mapping.gain !== 1.0) {
       wavBuffer = await applyGainToWav(wavBuffer, mapping.gain);
     }
 
+    // 4. Apply pitch-based stereo panning
+    const avgPan = computeTrackAveragePan(
+      track,
+      composition.timeSignature || { numerator: 4, denominator: 4 },
+      tempo,
+    );
+    wavBuffer = await applyStereoPanToWav(wavBuffer, avgPan);
+
     stems.push(wavBuffer);
   }
 
-  // 3. Mix all stems
+  // 5. Mix all stems
   let mixedWav = await mixWavStems(stems);
 
-  // 4. Apply reverb using ffmpeg (fast native processing)
+  // 6. Apply reverb using ffmpeg (deterministic IR, fast native processing)
   mixedWav = await applyReverbToWav(mixedWav, { decay: REVERB_DECAY, wetMix: REVERB_WET_MIX });
 
-  // 5. Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
+  // Peak-normalize to -1 dBFS (constant linear gain, no dynamic compression)
   mixedWav = await peakNormalizeWav(mixedWav);
 
-  // 6. Convert to requested format
+  // 7. Convert to requested format
   const finalBuffer = options.format === 'mp3'
     ? await convertWavToMp3(mixedWav, options.quality)
     : mixedWav;
