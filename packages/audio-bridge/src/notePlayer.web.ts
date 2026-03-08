@@ -527,6 +527,8 @@ let pausedOptions: {
   onNoteEnd?: (noteId: string | undefined, index: number) => void;
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
+  trackPedalEvents?: Record<string, PedalEvent[]>;
+  trackVolumeEvents?: Record<string, VolumeEvent[]>;
 } | null = null;
 
 // Current scheduler position (for pause tracking)
@@ -718,6 +720,10 @@ export interface PlayCompositionOptions {
   timeSignature?: { numerator: number; denominator: number };
   /** Map of trackId → instrumentId for multi-track playback */
   trackInstruments?: Record<string, string>;
+  /** Per-track pedal events: trackId → PedalEvent[] (falls back to global pedalEvents) */
+  trackPedalEvents?: Record<string, PedalEvent[]>;
+  /** Per-track volume events: trackId → VolumeEvent[] (falls back to global volumeEvents) */
+  trackVolumeEvents?: Record<string, VolumeEvent[]>;
 }
 
 /**
@@ -798,7 +804,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: PlayCompositionOptions & { _isResume?: boolean } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, _isResume } = options;
+  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, trackPedalEvents, trackVolumeEvents, _isResume } = options;
 
   if (!audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -840,7 +846,7 @@ export async function playComposition(
     stopPlayback();
     // Store notes and options for potential resume
     pausedNotes = notes;
-    pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome, timeSignature };
+    pausedOptions = { tempo, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome, timeSignature, trackPedalEvents, trackVolumeEvents };
     // Reset debug counters for new playback
     notesPlayedCount = 0;
     notesSkippedCount = 0;
@@ -867,10 +873,18 @@ export async function playComposition(
     })));
   }
 
-  // Sort volume events by beat (required for getVolumeAtTime's early-exit optimization)
+  // Sort global volume events by beat (required for getVolumeAtTime's early-exit optimization)
   const sortedVolumeEvents = volumeEvents
     ? [...volumeEvents].sort((a, b) => a.beat - b.beat)
     : undefined;
+
+  // Pre-sort per-track volume events for efficient lookup
+  const sortedTrackVolumeEvents: Record<string, VolumeEvent[]> = {};
+  if (trackVolumeEvents) {
+    for (const [trackId, events] of Object.entries(trackVolumeEvents)) {
+      sortedTrackVolumeEvents[trackId] = [...events].sort((a, b) => a.beat - b.beat);
+    }
+  }
 
   if (sortedNotes.length === 0) {
     if (onComplete) onComplete();
@@ -941,8 +955,12 @@ export async function playComposition(
         let durationSecs = note.durationSeconds ?? durationToSeconds(note.duration, tempo);
         const naturalEndTime = note.startTime + durationSecs;
 
+        // Resolve per-track events (fall back to global events)
+        const notePedalEvents = (note.trackId && trackPedalEvents?.[note.trackId]) || pedalEvents;
+        const noteVolumeEvents = (note.trackId && sortedTrackVolumeEvents[note.trackId]) || sortedVolumeEvents;
+
         // Check sustain pedal (extends all notes while held)
-        const sustainRelease = findSustainPedalRelease(note.startTime, pedalEvents, tempo);
+        const sustainRelease = findSustainPedalRelease(note.startTime, notePedalEvents, tempo);
         if (sustainRelease !== null) {
           const extendedDuration = sustainRelease - note.startTime;
           if (extendedDuration > durationSecs) {
@@ -954,7 +972,7 @@ export async function playComposition(
         const sostenutoRelease = findSostenutoPedalRelease(
           note.startTime,
           naturalEndTime,
-          pedalEvents,
+          notePedalEvents,
           tempo
         );
         if (sostenutoRelease !== null) {
@@ -968,12 +986,12 @@ export async function playComposition(
         let velocity = note.velocity !== undefined ? note.velocity / 127 : DEFAULT_PLAYBACK_VELOCITY;
 
         // Apply soft pedal (una corda) - reduces gain
-        if (isSoftPedalActive(note.startTime, pedalEvents, tempo)) {
+        if (isSoftPedalActive(note.startTime, notePedalEvents, tempo)) {
           velocity *= SOFT_PEDAL_GAIN;
         }
 
         // Apply volume/expression (CC7, CC11)
-        velocity *= getVolumeAtTime(note.startTime, sortedVolumeEvents, tempo);
+        velocity *= getVolumeAtTime(note.startTime, noteVolumeEvents, tempo);
 
         // Track note for stereo positioning
         trackNoteForPanning(midi, durationSecs);

@@ -1,5 +1,6 @@
 import type { Part } from './part';
 import type { Stave } from './instrument';
+import type { PedalEvent, VolumeEvent } from './expression';
 
 /**
  * View mode for rendering a track in the UI.
@@ -38,6 +39,12 @@ export interface Track {
   // Legacy structure (deprecated but supported for backward compatibility)
   /** @deprecated Use staves instead. Parts in this track. */
   parts: Part[];
+
+  // Per-track expression events (from MIDI import; global fallback on Composition)
+  /** Pedal events specific to this track */
+  pedalEvents?: PedalEvent[];
+  /** Volume/expression events specific to this track */
+  volumeEvents?: VolumeEvent[];
 
   // Playback controls (all optional with sensible defaults)
   /** Volume level (0-1, default 1) */

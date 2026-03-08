@@ -66,6 +66,8 @@ export interface MIDIPedalEvent {
   isDown: boolean;
   /** Type of pedal: 'sustain' (CC64), 'sostenuto' (CC66), 'soft' (CC67) */
   pedalType: 'sustain' | 'sostenuto' | 'soft';
+  /** Index of the MIDI track this event came from */
+  trackIndex: number;
 }
 
 /**
@@ -80,6 +82,8 @@ export interface MIDIVolumeEvent {
   value: number;
   /** Type: 'volume' (CC7) or 'expression' (CC11) */
   type: 'volume' | 'expression';
+  /** Index of the MIDI track this event came from */
+  trackIndex: number;
 }
 
 /**

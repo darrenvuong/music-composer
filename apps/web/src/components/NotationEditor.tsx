@@ -127,7 +127,7 @@ export function NotationEditor() {
 
   // Hooks
   const { isPlaying, isPaused, attackingElementIds, sustainingElementIds, playNote, playComposition, pausePlayback, resumePlayback, stopPlayback } = useAudio();
-  const { composition, appendElement, getScheduledNotes, getPedalEvents, updateElementById, deleteElementById } = useCompositionActions();
+  const { composition, appendElement, getScheduledNotes, getPedalEvents, getVolumeEvents, updateElementById, deleteElementById } = useCompositionActions();
   const { copyElements, copyDrumPattern, paste } = useClipboard();
 
   // Demo song loading
@@ -722,16 +722,18 @@ export function NotationEditor() {
 
         if (notes.length > 0) {
           const pedalEvents = getPedalEvents();
+          const volumeEvents = getVolumeEvents();
           await playComposition(notes, {
             tempo,
             pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+            volumeEvents: volumeEvents.length > 0 ? volumeEvents : undefined,
             metronome: metronomeEnabled,
             timeSignature: composition?.timeSignature,
           });
         }
       }
     });
-  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, playComposition, composition?.tempo, composition?.timeSignature, composition?.tracks, metronomeEnabled, withPlaybackLock, drumPatterns]);
+  }, [isPlaying, isPaused, pausePlayback, resumePlayback, getScheduledNotes, getPedalEvents, getVolumeEvents, playComposition, composition?.tempo, composition?.timeSignature, composition?.tracks, metronomeEnabled, withPlaybackLock, drumPatterns]);
 
   // Handle stop (return to beginning)
   const handleStop = useCallback(() => {

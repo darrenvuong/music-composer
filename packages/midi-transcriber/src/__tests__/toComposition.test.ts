@@ -89,6 +89,7 @@ describe('toComposition chord grouping', () => {
       volumeEvents: [],
       trackCount: 1,
       trackNames: ['Track 1'],
+      trackInstruments: [{ programNumber: 0, name: 'acoustic_grand_piano', family: 'piano', channel: 0 }],
     };
 
     return {
@@ -109,6 +110,7 @@ describe('toComposition chord grouping', () => {
       ties: [],
       tuplets: [],
       pedalEvents: [],
+      pedalEventsByTrack: new Map(),
       confidence: { keySignature: 1.0, ties: 1.0, tuplets: 1.0 },
       warnings: [],
     };
@@ -244,6 +246,7 @@ describe('toComposition rest generation', () => {
       volumeEvents: [],
       trackCount: 1,
       trackNames: ['Track 1'],
+      trackInstruments: [{ programNumber: 0, name: 'acoustic_grand_piano', family: 'piano', channel: 0 }],
     };
 
     return {
@@ -264,6 +267,7 @@ describe('toComposition rest generation', () => {
       ties: [],
       tuplets: [],
       pedalEvents: [],
+      pedalEventsByTrack: new Map(),
       confidence: { keySignature: 1.0, ties: 1.0, tuplets: 1.0 },
       warnings: [],
     };

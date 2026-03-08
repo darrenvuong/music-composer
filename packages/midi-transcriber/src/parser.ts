@@ -98,7 +98,8 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     { cc: 67, pedalType: 'soft' },
   ];
 
-  for (const track of midi.tracks) {
+  for (let trackIndex = 0; trackIndex < midi.tracks.length; trackIndex++) {
+    const track = midi.tracks[trackIndex];
     for (const { cc, pedalType } of pedalCCs) {
       const events = track.controlChanges?.[cc];
       if (events) {
@@ -109,6 +110,7 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
             value: event.value,
             isDown: event.value >= 0.5, // >= 64/127 is pedal down
             pedalType,
+            trackIndex,
           });
         }
       }
@@ -126,7 +128,8 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
     { cc: 11, type: 'expression' },
   ];
 
-  for (const track of midi.tracks) {
+  for (let trackIndex = 0; trackIndex < midi.tracks.length; trackIndex++) {
+    const track = midi.tracks[trackIndex];
     for (const { cc, type } of volumeCCs) {
       const events = track.controlChanges?.[cc];
       if (events) {
@@ -136,6 +139,7 @@ export function parseMidiFile(buffer: ArrayBuffer | Uint8Array): ParsedMIDI {
             time: event.time,
             value: event.value,
             type,
+            trackIndex,
           });
         }
       }

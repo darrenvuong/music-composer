@@ -25,6 +25,7 @@ import type {
   TempoEvent,
   TimeSignatureEvent,
   VolumeEvent,
+  PedalEvent,
 } from 'types';
 import { createTrack, generateId } from 'music-engine/factories';
 import { gmProgramToInstrumentId } from './gmInstrumentMap';
@@ -530,7 +531,7 @@ function buildMeasuresFromNotes(
  * @returns A playable Composition
  */
 export function toComposition(result: TranscriptionResult, title?: string): Composition {
-  const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents } = result;
+  const { parsed, meta, keySignature, timeSignature, dynamics, ties, tuplets, pedalEvents, pedalEventsByTrack } = result;
   const { ppq, notes, tempos, timeSignatures, volumeEvents: midiVolumeEvents, trackCount: _trackCount, trackNames, trackInstruments } = parsed;
 
   // Convert MIDI tempo events to core TempoEvent format
@@ -551,13 +552,22 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     denominator: ts.denominator,
   }));
 
-  // Convert MIDI volume/expression events to core VolumeEvent format
-  const volumeEvents: VolumeEvent[] = midiVolumeEvents.map(v => ({
-    type: 'volume' as const,
-    volumeType: v.type,
-    beat: v.ticks / ppq,
-    value: v.value,
-  }));
+  // Convert MIDI volume/expression events to core VolumeEvent format per track
+  const volumeEventsByTrack = new Map<number, VolumeEvent[]>();
+  const allVolumeEvents: VolumeEvent[] = [];
+  for (const v of midiVolumeEvents) {
+    const ve: VolumeEvent = {
+      type: 'volume' as const,
+      volumeType: v.type,
+      beat: v.ticks / ppq,
+      value: v.value,
+    };
+    allVolumeEvents.push(ve);
+    if (!volumeEventsByTrack.has(v.trackIndex)) {
+      volumeEventsByTrack.set(v.trackIndex, []);
+    }
+    volumeEventsByTrack.get(v.trackIndex)!.push(ve);
+  }
 
   // Handle empty MIDI files gracefully
   if (notes.length === 0) {
@@ -642,6 +652,16 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
         track.staves[1].voices[0].measures = bassMeasures;   // Bass clef
       }
 
+      // Assign per-track events (single track gets all events from its MIDI track)
+      const trackPedals = pedalEventsByTrack.get(trackIdx);
+      if (trackPedals && trackPedals.length > 0) {
+        track.pedalEvents = trackPedals;
+      }
+      const trackVolumes = volumeEventsByTrack.get(trackIdx);
+      if (trackVolumes && trackVolumes.length > 0) {
+        track.volumeEvents = trackVolumes;
+      }
+
       tracks.push(track);
     } else {
       // Non-piano single-track: single stave
@@ -669,6 +689,16 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
         if (track.staves.length > 1) {
           track.staves = [track.staves[0]];
         }
+      }
+
+      // Assign per-track events
+      const trackPedals = pedalEventsByTrack.get(trackIdx);
+      if (trackPedals && trackPedals.length > 0) {
+        track.pedalEvents = trackPedals;
+      }
+      const trackVolumes = volumeEventsByTrack.get(trackIdx);
+      if (trackVolumes && trackVolumes.length > 0) {
+        track.volumeEvents = trackVolumes;
       }
 
       tracks.push(track);
@@ -711,6 +741,16 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
         track.staves = [track.staves[0]];
       }
 
+      // Assign per-track events from the corresponding MIDI track
+      const trackPedals = pedalEventsByTrack.get(trackIdx);
+      if (trackPedals && trackPedals.length > 0) {
+        track.pedalEvents = trackPedals;
+      }
+      const trackVolumes = volumeEventsByTrack.get(trackIdx);
+      if (trackVolumes && trackVolumes.length > 0) {
+        track.volumeEvents = trackVolumes;
+      }
+
       tracks.push(track);
     }
   }
@@ -729,6 +769,11 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
 
   const now = new Date().toISOString();
 
+  // For multi-track MIDIs, events live on each track (not global) to prevent
+  // cross-track contamination. For single-track, keep global events too
+  // (identical to the track's events) for backward compatibility.
+  const isMultiTrack = !isSingleTrack;
+
   return {
     schemaVersion: 1,
     id: generateId('composition'),
@@ -737,10 +782,10 @@ export function toComposition(result: TranscriptionResult, title?: string): Comp
     keySignature: keySignature ?? { fifths: 0, mode: 'major' },
     tempo: meta.tempo,
     tracks,
-    pedalEvents: pedalEvents.length > 0 ? pedalEvents : undefined,
+    pedalEvents: isMultiTrack ? undefined : (pedalEvents.length > 0 ? pedalEvents : undefined),
     tempoEvents: tempoEvents.length > 0 ? tempoEvents : undefined,
     timeSignatureEvents: timeSignatureEvents.length > 0 ? timeSignatureEvents : undefined,
-    volumeEvents: volumeEvents.length > 0 ? volumeEvents : undefined,
+    volumeEvents: isMultiTrack ? undefined : (allVolumeEvents.length > 0 ? allVolumeEvents : undefined),
     createdAt: now,
     updatedAt: now,
   };

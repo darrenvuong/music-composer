@@ -12,7 +12,7 @@ import {
 } from 'audio-bridge';
 import { useCompositionStore, getActiveTracks, applyTrackVolume, logger } from 'music-engine';
 import type { ScheduledNote } from 'audio-bridge';
-import type { Pitch, Duration, PedalEvent } from 'types';
+import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
 
 // Duration of the bright "attack" highlight before fading to sustain
 const ATTACK_DURATION_MS = 350;
@@ -20,6 +20,7 @@ const ATTACK_DURATION_MS = 350;
 interface PlaybackOptions {
   tempo?: number;
   pedalEvents?: PedalEvent[];
+  volumeEvents?: VolumeEvent[];
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
 }
@@ -173,7 +174,7 @@ export function useAudio(): UseAudioReturn {
     const signal = abortControllerRef.current.signal;
 
     try {
-      const { tempo = 120, pedalEvents, metronome, timeSignature } = options;
+      const { tempo = 120, pedalEvents, volumeEvents, metronome, timeSignature } = options;
       const ready = await ensureAudioReady();
       if (!ready || notes.length === 0) {
         isOperatingRef.current = false;
@@ -238,15 +239,30 @@ export function useAudio(): UseAudioReturn {
         trackInstruments[track.id] = track.instrumentId ?? 'piano';
       }
 
+      // Build per-track pedal/volume event maps from composition tracks
+      const trackPedalEvents: Record<string, PedalEvent[]> = {};
+      const trackVolumeEvents: Record<string, VolumeEvent[]> = {};
+      for (const track of composition.tracks) {
+        if (track.pedalEvents && track.pedalEvents.length > 0) {
+          trackPedalEvents[track.id] = track.pedalEvents;
+        }
+        if (track.volumeEvents && track.volumeEvents.length > 0) {
+          trackVolumeEvents[track.id] = track.volumeEvents;
+        }
+      }
+
       setIsPlaying(true);
       setIsPaused(false);
 
       await audioPlayComposition(adjustedNotes, {
         tempo,
         pedalEvents,
+        volumeEvents,
         metronome,
         timeSignature,
         trackInstruments,
+        trackPedalEvents: Object.keys(trackPedalEvents).length > 0 ? trackPedalEvents : undefined,
+        trackVolumeEvents: Object.keys(trackVolumeEvents).length > 0 ? trackVolumeEvents : undefined,
         onNoteStart: (noteId) => {
           if (signal.aborted) return;
           if (noteId) {

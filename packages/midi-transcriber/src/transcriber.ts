@@ -39,8 +39,11 @@ export interface TranscriptionResult {
   /** Detected tuplets */
   tuplets: TupletInfo[];
 
-  /** Sustain pedal events converted to start/end beats */
+  /** Sustain pedal events converted to start/end beats (all tracks merged, for backward compat) */
   pedalEvents: PedalEvent[];
+
+  /** Per-track pedal events: MIDI trackIndex -> PedalEvent[] */
+  pedalEventsByTrack: Map<number, PedalEvent[]>;
 
   /** Overall confidence scores */
   confidence: {
@@ -169,8 +172,14 @@ export function transcribeMidi(
     );
   }
 
-  // Step 9: Convert pedal events
-  const pedalEvents = convertPedalEvents(parsed.pedalEvents, parsed.ppq);
+  // Step 9: Convert pedal events (per-track)
+  const pedalEventsByTrack = convertPedalEventsByTrack(parsed.pedalEvents, parsed.ppq);
+  // Merge all per-track events into a single flat array for backward compat
+  const pedalEvents: PedalEvent[] = [];
+  for (const events of pedalEventsByTrack.values()) {
+    pedalEvents.push(...events);
+  }
+  pedalEvents.sort((a, b) => a.startBeat - b.startBeat);
 
   return {
     parsed,
@@ -182,6 +191,7 @@ export function transcribeMidi(
     ties,
     tuplets,
     pedalEvents,
+    pedalEventsByTrack,
     confidence: {
       keySignature: inferredKey.confidence,
       ties: avgTieConfidence,
@@ -207,53 +217,72 @@ export function transcribeMidiFromBase64(
 }
 
 /**
- * Convert raw MIDI pedal events to PedalEvent[] with start/end beats.
- * Pairs pedal down events with their corresponding pedal up events.
- * Handles sustain (CC64), sostenuto (CC66), and soft (CC67) pedals.
+ * Convert raw MIDI pedal events to PedalEvent[] per track.
+ * Groups events by trackIndex first, then pairs pedal down/up within each
+ * track independently. This prevents cross-track pedal contamination.
  */
-function convertPedalEvents(rawEvents: ParsedMIDI['pedalEvents'], ppq: number): PedalEvent[] {
-  const pedalEvents: PedalEvent[] = [];
-
-  // Track pedal down state for each pedal type
-  const pedalDownBeat: Record<'sustain' | 'sostenuto' | 'soft', number | null> = {
-    sustain: null,
-    sostenuto: null,
-    soft: null,
-  };
-
+function convertPedalEventsByTrack(
+  rawEvents: ParsedMIDI['pedalEvents'],
+  ppq: number
+): Map<number, PedalEvent[]> {
+  // Group raw events by trackIndex
+  const eventsByTrack = new Map<number, ParsedMIDI['pedalEvents']>();
   for (const event of rawEvents) {
-    const beat = event.ticks / ppq;
-    const pedalType = event.pedalType;
-
-    if (event.isDown && pedalDownBeat[pedalType] === null) {
-      // Pedal pressed
-      pedalDownBeat[pedalType] = beat;
-    } else if (!event.isDown && pedalDownBeat[pedalType] !== null) {
-      // Pedal released - create event
-      pedalEvents.push({
-        type: 'pedal',
-        pedalType,
-        startBeat: pedalDownBeat[pedalType]!,
-        endBeat: beat,
-      });
-      pedalDownBeat[pedalType] = null;
+    const trackIdx = event.trackIndex;
+    if (!eventsByTrack.has(trackIdx)) {
+      eventsByTrack.set(trackIdx, []);
     }
+    eventsByTrack.get(trackIdx)!.push(event);
   }
 
-  // Handle cases where pedals are still down at end of file
-  const lastEventTicks = rawEvents.length > 0 ? rawEvents[rawEvents.length - 1].ticks : 0;
-  for (const pedalType of ['sustain', 'sostenuto', 'soft'] as const) {
-    if (pedalDownBeat[pedalType] !== null) {
-      pedalEvents.push({
-        type: 'pedal',
-        pedalType,
-        startBeat: pedalDownBeat[pedalType]!,
-        endBeat: lastEventTicks / ppq + 4, // Extend 4 beats past last event
-      });
+  const result = new Map<number, PedalEvent[]>();
+
+  for (const [trackIdx, trackEvents] of eventsByTrack) {
+    // Sort by ticks within this track
+    const sorted = [...trackEvents].sort((a, b) => a.ticks - b.ticks);
+    const pedalEvents: PedalEvent[] = [];
+
+    // Track pedal down state for each pedal type
+    const pedalDownBeat: Record<'sustain' | 'sostenuto' | 'soft', number | null> = {
+      sustain: null,
+      sostenuto: null,
+      soft: null,
+    };
+
+    for (const event of sorted) {
+      const beat = event.ticks / ppq;
+      const pedalType = event.pedalType;
+
+      if (event.isDown && pedalDownBeat[pedalType] === null) {
+        pedalDownBeat[pedalType] = beat;
+      } else if (!event.isDown && pedalDownBeat[pedalType] !== null) {
+        pedalEvents.push({
+          type: 'pedal',
+          pedalType,
+          startBeat: pedalDownBeat[pedalType]!,
+          endBeat: beat,
+        });
+        pedalDownBeat[pedalType] = null;
+      }
     }
+
+    // Handle pedals still down at end of track
+    const lastEventTicks = sorted.length > 0 ? sorted[sorted.length - 1].ticks : 0;
+    for (const pedalType of ['sustain', 'sostenuto', 'soft'] as const) {
+      if (pedalDownBeat[pedalType] !== null) {
+        pedalEvents.push({
+          type: 'pedal',
+          pedalType,
+          startBeat: pedalDownBeat[pedalType]!,
+          endBeat: lastEventTicks / ppq + 4,
+        });
+      }
+    }
+
+    result.set(trackIdx, pedalEvents);
   }
 
-  return pedalEvents;
+  return result;
 }
 
 function keySignatureToString(key: CoreKeySignature | undefined): string {
