@@ -142,8 +142,9 @@ export function transcribeMidi(
   // Step 6: Dynamics mapping
   const dynamics = mapVelocityToDynamics(allNotes, parsed.ppq, config);
 
-  // Step 7: Tie detection
-  const ties = detectTies(allNotes, config);
+  // Step 7: Tie detection — drop individual low-confidence ties (likely repeated notes, not ties)
+  const rawTies = detectTies(allNotes, config);
+  const ties = rawTies.filter(t => t.confidence >= 0.9);
   const avgTieConfidence = ties.length > 0
     ? ties.reduce((sum, t) => sum + t.confidence, 0) / ties.length
     : 1.0;

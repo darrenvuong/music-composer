@@ -65,6 +65,28 @@ export function useAudio(): UseAudioReturn {
   // Track attack→sustain transition timeouts for cleanup
   const attackTimeoutIds = useRef<Map<string, NodeJS.Timeout>>(new Map());
 
+  // --- Batched highlight updates ---
+  // Accumulate changes in mutable refs, flush to React state once per frame
+  const attackingRef = useRef<Set<string>>(new Set());
+  const sustainingRef = useRef<Set<string>>(new Set());
+  const highlightDirtyRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
+
+  const flushHighlights = useCallback(() => {
+    rafIdRef.current = null;
+    if (!highlightDirtyRef.current) return;
+    highlightDirtyRef.current = false;
+    setAttackingElementIds(new Set(attackingRef.current));
+    setSustainingElementIds(new Set(sustainingRef.current));
+  }, []);
+
+  const scheduleHighlightFlush = useCallback(() => {
+    highlightDirtyRef.current = true;
+    if (rafIdRef.current === null) {
+      rafIdRef.current = requestAnimationFrame(flushHighlights);
+    }
+  }, [flushHighlights]);
+
   // Clear all attack timeouts
   const clearAttackTimeouts = useCallback(() => {
     for (const timeoutId of attackTimeoutIds.current.values()) {
@@ -78,6 +100,9 @@ export function useAudio(): UseAudioReturn {
     return () => {
       abortControllerRef.current?.abort();
       clearAttackTimeouts();
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
     };
   }, [clearAttackTimeouts]);
 
@@ -223,42 +248,28 @@ export function useAudio(): UseAudioReturn {
         timeSignature,
         trackInstruments,
         onNoteStart: (noteId) => {
-          // Skip setState if aborted (component unmounting)
           if (signal.aborted) return;
           if (noteId) {
-            // Add to both attacking (bright) and sustaining (will show after attack ends)
-            setAttackingElementIds(prev => new Set(prev).add(noteId));
-            setSustainingElementIds(prev => new Set(prev).add(noteId));
+            attackingRef.current.add(noteId);
+            sustainingRef.current.add(noteId);
+            scheduleHighlightFlush();
 
             // Schedule transition from attack to sustain-only after ATTACK_DURATION_MS
             const timeoutId = setTimeout(() => {
-              // Skip setState if aborted
               if (signal.aborted) return;
-              setAttackingElementIds(prev => {
-                const next = new Set(prev);
-                next.delete(noteId);
-                return next;
-              });
+              attackingRef.current.delete(noteId);
               attackTimeoutIds.current.delete(noteId);
+              scheduleHighlightFlush();
             }, ATTACK_DURATION_MS);
             attackTimeoutIds.current.set(noteId, timeoutId);
           }
         },
         onNoteEnd: (noteId) => {
-          // Skip setState if aborted (component unmounting)
           if (signal.aborted) return;
           if (noteId) {
-            // Remove from both sets
-            setAttackingElementIds(prev => {
-              const next = new Set(prev);
-              next.delete(noteId);
-              return next;
-            });
-            setSustainingElementIds(prev => {
-              const next = new Set(prev);
-              next.delete(noteId);
-              return next;
-            });
+            attackingRef.current.delete(noteId);
+            sustainingRef.current.delete(noteId);
+            scheduleHighlightFlush();
             // Clear any pending attack timeout
             const timeoutId = attackTimeoutIds.current.get(noteId);
             if (timeoutId) {
@@ -268,14 +279,18 @@ export function useAudio(): UseAudioReturn {
           }
         },
         onComplete: () => {
-          // Skip setState if aborted (component unmounting)
           if (signal.aborted) return;
           setIsPlaying(false);
           setIsPaused(false);
+          attackingRef.current.clear();
+          sustainingRef.current.clear();
+          if (rafIdRef.current !== null) {
+            cancelAnimationFrame(rafIdRef.current);
+            rafIdRef.current = null;
+          }
           setAttackingElementIds(new Set());
           setSustainingElementIds(new Set());
           clearAttackTimeouts();
-          // Release operation lock on completion
           isOperatingRef.current = false;
         },
       });
@@ -284,7 +299,7 @@ export function useAudio(): UseAudioReturn {
       isOperatingRef.current = false;
       throw error;
     }
-  }, [ensureAudioReady, clearAttackTimeouts]);
+  }, [ensureAudioReady, clearAttackTimeouts, scheduleHighlightFlush]);
 
   const pausePlayback = useCallback(() => {
     // Note: We intentionally do NOT check isOperatingRef here.
@@ -311,6 +326,12 @@ export function useAudio(): UseAudioReturn {
     audioStopPlayback();
     setIsPlaying(false);
     setIsPaused(false);
+    attackingRef.current.clear();
+    sustainingRef.current.clear();
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
     setAttackingElementIds(new Set());
     setSustainingElementIds(new Set());
     clearAttackTimeouts();

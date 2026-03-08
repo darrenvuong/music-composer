@@ -196,7 +196,7 @@ export const DEFAULT_CONFIG: TranscriptionConfig = {
     toleranceTicks: 10, // ~10ms tolerance at 480 PPQ, 120 BPM
   },
   tieDetection: {
-    maxGapTicks: 10, // Small gap tolerance for MIDI timing imprecision
+    maxGapTicks: 3, // Tight gap tolerance — real ties from DAW note-splitting have near-zero gaps
     requireSamePitch: true, // Standard ties require same pitch
   },
   dynamics: {

@@ -530,7 +530,6 @@ class InstrumentLoader {
     console.log(`[instrumentLoader] Loading Soundfont GM: ${soundfontName}...`);
 
     const sf = new Soundfont(context, {
-      instrument: soundfontName,
       instrumentUrl: `${R2_SOUNDFONT_URL}/${soundfontName}-ogg.js`,
       destination: gainNode,
       storage,
