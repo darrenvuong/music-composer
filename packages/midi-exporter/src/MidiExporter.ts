@@ -805,7 +805,7 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
 export function compositionTrackToMidi(
   composition: Composition,
   trackIndex: number,
-  options?: { stripCC?: number[] }
+  options?: { stripCC?: number[]; releaseTailSeconds?: number }
 ): ArrayBuffer {
   if (trackIndex < 0 || trackIndex >= composition.tracks.length) {
     throw new Error(
@@ -843,6 +843,20 @@ export function compositionTrackToMidi(
   // Expression events (pedal, volume, hairpin) apply to every track
   const stripCCSet = options?.stripCC ? new Set(options.stripCC) : undefined;
   addExpressionEvents(midiTrack, composition, beatToTicks, stripCCSet);
+
+  // Pad MIDI with a tail marker so sfizz --use-eot renders release/decay tails
+  if (options?.releaseTailSeconds && noteEvents.length > 0) {
+    const lastNoteOffBeat = Math.max(
+      ...noteEvents.map(e => e.startBeat + e.durationBeats)
+    );
+    const tempo = composition.tempo || 120;
+    const tailBeats = options.releaseTailSeconds * (tempo / 60);
+    midiTrack.addCC({
+      number: 123, // All Notes Off
+      value: 0,
+      ticks: beatToTicks(lastNoteOffBeat + tailBeats),
+    });
+  }
 
   return midi.toArray().buffer as ArrayBuffer;
 }

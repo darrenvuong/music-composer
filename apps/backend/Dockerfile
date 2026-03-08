@@ -60,6 +60,7 @@ RUN pnpm install --frozen-lockfile || pnpm install
 # Copy all source code
 COPY packages/ ./packages/
 COPY apps/backend/ ./apps/backend/
+COPY scripts/ ./scripts/
 
 # Build types package (needed for type definitions)
 RUN pnpm --filter types build || true

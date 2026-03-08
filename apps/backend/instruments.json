@@ -27,10 +27,10 @@
       "name": "Versilian Community Sample Library",
       "description": "Percussion, keyboards, harp, sax, recorder, organ (11 instruments)",
       "archive": "vcsl.tar.gz",
-      "parts": 0,
-      "sha256": "e987224b78df0626285747a7a9ce20a4c86e469ce0d274e1fe6ea55471994523",
+      "parts": 2,
+      "sha256": "de01b91543be36e7a6522cabb95bdf3a8d857e7164c508ea14788f7c9a2ff8f4",
       "extractDir": "vcsl",
-      "sizeBytes": 20475409
+      "sizeBytes": 491266043
     },
     {
       "id": "freepats",

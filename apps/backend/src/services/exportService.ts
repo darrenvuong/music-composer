@@ -14,6 +14,7 @@ import {
   applyStereoPanToWav,
   REVERB_DECAY,
   REVERB_WET_MIX,
+  RELEASE_TAIL_SECONDS,
   type AudioQuality,
 } from 'audio-renderer';
 
@@ -118,7 +119,9 @@ export async function renderCompositionToAudio(
     const sfzPath = resolveInstrumentSfzPath(instrumentId, soundfontsDir);
 
     // Generate a standalone MIDI file (CC7/CC11 handled natively by sfizz)
-    const trackMidiBuffer = Buffer.from(compositionTrackToMidi(composition, i));
+    const trackMidiBuffer = Buffer.from(
+      compositionTrackToMidi(composition, i, { releaseTailSeconds: RELEASE_TAIL_SECONDS })
+    );
 
     console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library}`);
 

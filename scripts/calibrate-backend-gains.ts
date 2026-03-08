@@ -2,7 +2,11 @@
 
 /**
  * Calibrate backend instrument gains by rendering each instrument with sfizz
- * and measuring peak levels relative to Salamander Grand Piano.
+ * and measuring integrated loudness (LUFS) relative to Salamander Grand Piano.
+ *
+ * Uses ffmpeg's loudnorm filter for LUFS measurement, which correctly handles
+ * instruments with identical peaks but different perceived loudness (e.g. the
+ * Discord GM bank normalizes all peaks to ~0.105 internally).
  *
  * Usage:
  *   npx tsx scripts/calibrate-backend-gains.ts --soundfonts-dir /path/to/soundfonts
@@ -16,9 +20,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 
-// Import the instrument map and wav parser from the project
+// Import the instrument map from the project
 import { BACKEND_INSTRUMENT_MAP } from '../packages/audio-renderer/src/instrumentMapping';
-import { parseWav } from '../packages/audio-renderer/src/wavParser';
 
 // ---------------------------------------------------------------------------
 // CLI Argument Parsing
@@ -82,26 +85,50 @@ function parseArgs(): CliArgs {
 // MIDI Generation
 // ---------------------------------------------------------------------------
 
-function createCalibrationMidi(): Buffer {
+/**
+ * Per-instrument calibration notes. Most instruments use MIDI 60 (middle C),
+ * but some have restricted ranges and need a different note.
+ */
+const CALIBRATION_NOTE: Record<string, number> = {
+  // Percussion with high ranges
+  'glockenspiel': 79,       // range 67-97
+  'xylophone': 75,          // range 55-97
+  'tubular-bells': 68,      // range 60-77
+  // Woodwinds with high ranges
+  'piccolo': 77,            // range 62+
+  'recorder': 78,           // range 65-91
+  // Low instruments
+  'electric-bass': 36,      // range 26-46
+  'timpani': 48,            // range 41-55
+  // Instruments where note 60 should work but we use mid-range to be safe
+  'harpsichord': 65,        // range 29-84
+  'vibraphone': 71,         // range 53-89
+  'pipe-organ': 65,         // range 36-96
+  'harp': 65,               // range 28-102
+  'tenor-saxophone': 66,    // range 44-89
+  'bagpipe': 55,            // range 36-81
+};
+
+function createCalibrationMidi(midiNote: number = 60): Buffer {
   const midi = new Midi();
   midi.header.setTempo(120);
   const track = midi.addTrack();
   track.addNote({
-    midi: 60,           // Middle C
+    midi: midiNote,
     velocity: 80 / 127, // Normalized velocity
     time: 0,
-    duration: 2,        // 2 seconds
+    duration: 4,        // 4 seconds (longer for reliable LUFS integration)
   });
   return Buffer.from(midi.toArray());
 }
 
 // ---------------------------------------------------------------------------
-// Rendering & Peak Measurement
+// Rendering & LUFS Measurement
 // ---------------------------------------------------------------------------
 
 interface RenderResult {
   instrumentId: string;
-  peak: number;
+  lufs: number;
   sfzPath: string;
 }
 
@@ -115,7 +142,7 @@ function renderAndMeasure(
 
   try {
     execSync(
-      `sfizz_render --sfz "${sfzPath}" --midi "${midiPath}" --wav "${outputPath}" --sample-rate 48000`,
+      `sfizz_render --sfz "${sfzPath}" --midi "${midiPath}" --wav "${outputPath}" -s 48000`,
       { stdio: 'pipe', timeout: 30000 }
     );
   } catch (err: unknown) {
@@ -129,24 +156,39 @@ function renderAndMeasure(
     return null;
   }
 
-  const wavBuffer = fs.readFileSync(outputPath);
-  const wavData = parseWav(wavBuffer);
-
-  // Compute linear peak across all channels
-  let peak = 0;
-  for (const channel of wavData.channels) {
-    for (let i = 0; i < channel.length; i++) {
-      const abs = Math.abs(channel[i]);
-      if (abs > peak) {
-        peak = abs;
+  // Measure integrated loudness (LUFS) using ffmpeg's loudnorm filter.
+  // loudnorm JSON is printed to stderr, so redirect 2>&1 to capture it.
+  let lufs = -70; // Default for silent/failed measurement
+  try {
+    const output = execSync(
+      `ffmpeg -i "${outputPath}" -af loudnorm=print_format=json -f null - 2>&1`,
+      { stdio: 'pipe', timeout: 30000 }
+    ).toString();
+    const lufsMatch = output.match(/"input_i"\s*:\s*"(-?[\d.]+)"/);
+    if (lufsMatch) {
+      lufs = parseFloat(lufsMatch[1]);
+    } else {
+      console.error(`  [WARN] Could not parse LUFS for ${instrumentId}`);
+    }
+  } catch (err: unknown) {
+    // ffmpeg may exit non-zero but still print loudnorm data
+    if (err && typeof err === 'object' && 'stdout' in err) {
+      const stdout = (err as { stdout: Buffer }).stdout.toString();
+      const lufsMatch = stdout.match(/"input_i"\s*:\s*"(-?[\d.]+)"/);
+      if (lufsMatch) {
+        lufs = parseFloat(lufsMatch[1]);
+      } else {
+        console.error(`  [ERROR] ffmpeg failed for ${instrumentId}`);
       }
+    } else {
+      console.error(`  [ERROR] ffmpeg failed for ${instrumentId}`);
     }
   }
 
   // Clean up the WAV file
   fs.unlinkSync(outputPath);
 
-  return { instrumentId, peak, sfzPath };
+  return { instrumentId, lufs, sfzPath };
 }
 
 // ---------------------------------------------------------------------------
@@ -173,7 +215,7 @@ function writeGainsToConfig(gains: Record<string, number>): void {
 function main(): void {
   const { soundfontsDir, dryRun, instrument } = parseArgs();
 
-  console.log('=== Backend Instrument Gain Calibration ===');
+  console.log('=== Backend Instrument Gain Calibration (LUFS) ===');
   console.log(`Soundfonts directory: ${soundfontsDir}`);
   console.log(`Mode: ${dryRun ? 'dry-run (no config changes)' : 'live (will update audioConfig.ts)'}`);
   if (instrument) {
@@ -181,7 +223,7 @@ function main(): void {
   }
   console.log('');
 
-  // Verify sfizz_render is available
+  // Verify sfizz_render and ffmpeg are available
   try {
     execSync('which sfizz_render', { stdio: 'pipe' });
   } catch {
@@ -190,13 +232,31 @@ function main(): void {
     process.exit(1);
   }
 
+  try {
+    execSync('which ffmpeg', { stdio: 'pipe' });
+  } catch {
+    console.error('Error: ffmpeg not found in PATH.');
+    console.error('Install ffmpeg for LUFS measurement.');
+    process.exit(1);
+  }
+
   // Create temp directory for MIDI and WAV files
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'calibrate-gains-'));
 
-  // Write calibration MIDI file
-  const midiPath = path.join(tmpDir, 'calibration.mid');
-  fs.writeFileSync(midiPath, createCalibrationMidi());
-  console.log(`Calibration MIDI: ${midiPath}`);
+  // Pre-generate calibration MIDI files (one per unique note)
+  const midiCache = new Map<number, string>();
+  function getMidiPath(note: number): string {
+    let p = midiCache.get(note);
+    if (!p) {
+      p = path.join(tmpDir, `calibration-note${note}.mid`);
+      fs.writeFileSync(p, createCalibrationMidi(note));
+      midiCache.set(note, p);
+    }
+    return p;
+  }
+
+  console.log(`Default calibration note: MIDI 60 (middle C), 4s duration`);
+  console.log(`Per-instrument overrides: ${Object.keys(CALIBRATION_NOTE).length} instruments`);
   console.log('');
 
   // Determine which instruments to process
@@ -209,7 +269,7 @@ function main(): void {
     instrumentIds.unshift('piano');
   }
 
-  // Render each instrument and collect peaks
+  // Render each instrument and measure LUFS
   const results: RenderResult[] = [];
   let skipped = 0;
   let failed = 0;
@@ -227,11 +287,18 @@ function main(): void {
       continue;
     }
 
-    console.log(`${progress} Rendering ${id}...`);
+    const note = CALIBRATION_NOTE[id] || 60;
+    const noteLabel = note !== 60 ? ` (note ${note})` : '';
+    console.log(`${progress} Rendering ${id}${noteLabel}...`);
+    const midiPath = getMidiPath(note);
     const result = renderAndMeasure(id, sfzPath, midiPath, tmpDir);
 
     if (result) {
-      console.log(`  peak = ${result.peak.toFixed(6)}`);
+      if (result.lufs < -70) {
+        console.log(`  LUFS = ${result.lufs.toFixed(1)} [SILENT - SFZ may have sample path issues]`);
+      } else {
+        console.log(`  LUFS = ${result.lufs.toFixed(1)}`);
+      }
       results.push(result);
     } else {
       failed++;
@@ -244,37 +311,53 @@ function main(): void {
   const pianoResult = results.find((r) => r.instrumentId === 'piano');
   if (!pianoResult) {
     console.error('Error: Salamander piano render failed or was skipped. Cannot compute relative gains.');
-    cleanup(tmpDir, midiPath);
+    cleanup(tmpDir);
     process.exit(1);
   }
 
-  if (pianoResult.peak === 0) {
-    console.error('Error: Salamander piano peak is 0. Check if the SFZ and samples are valid.');
-    cleanup(tmpDir, midiPath);
+  if (pianoResult.lufs < -70) {
+    console.error('Error: Salamander piano LUFS is essentially silent. Check if the SFZ and samples are valid.');
+    cleanup(tmpDir);
     process.exit(1);
   }
 
-  const salamanderPeak = pianoResult.peak;
-  console.log(`Reference: piano peak = ${salamanderPeak.toFixed(6)}`);
+  const pianoLUFS = pianoResult.lufs;
+  console.log(`Reference: piano LUFS = ${pianoLUFS.toFixed(1)}`);
   console.log('');
 
-  // Compute gains
+  // Compute gains using dB difference -> linear multiplier
   const gains: Record<string, number> = {};
 
-  console.log('--- Calibrated Gains ---');
-  console.log(`${'Instrument'.padEnd(30)} ${'Peak'.padStart(10)} ${'Gain'.padStart(8)}`);
-  console.log('-'.repeat(50));
+  console.log('--- Calibrated Gains (LUFS-based) ---');
+  console.log(`${'Instrument'.padEnd(30)} ${'LUFS'.padStart(8)} ${'dB diff'.padStart(8)} ${'Gain'.padStart(8)}`);
+  console.log('-'.repeat(58));
 
   for (const result of results) {
-    const gain = result.peak > 0
-      ? salamanderPeak / result.peak
-      : 1.0;
+    let gain: number;
+    let dbDiff: number;
+
+    if (result.lufs < -70) {
+      // Essentially silent — keep gain=1.0
+      gain = 1.0;
+      dbDiff = 0;
+    } else {
+      // Convert LUFS difference to linear gain: 10^((pianoLUFS - instrumentLUFS) / 20)
+      dbDiff = pianoLUFS - result.lufs;
+      gain = Math.pow(10, dbDiff / 20);
+    }
+
+    // Cap extreme gains — anything over 50x suggests a broken render
+    if (gain > 50) {
+      console.warn(`  WARNING: ${result.instrumentId} gain=${gain.toFixed(2)} capped to 1.0 (likely silent render)`);
+      gain = 1.0;
+    }
     gains[result.instrumentId] = gain;
 
-    const peakStr = result.peak.toFixed(6);
+    const lufsStr = result.lufs < -70 ? 'silent' : result.lufs.toFixed(1);
+    const dbStr = result.lufs < -70 ? 'N/A' : (dbDiff >= 0 ? '+' : '') + dbDiff.toFixed(1);
     const gainStr = gain.toFixed(2);
     const marker = result.instrumentId === 'piano' ? ' (ref)' : '';
-    console.log(`${result.instrumentId.padEnd(30)} ${peakStr.padStart(10)} ${gainStr.padStart(8)}${marker}`);
+    console.log(`${result.instrumentId.padEnd(30)} ${lufsStr.padStart(8)} ${dbStr.padStart(8)} ${gainStr.padStart(8)}${marker}`);
   }
 
   console.log('');
@@ -290,16 +373,13 @@ function main(): void {
   }
 
   // Cleanup
-  cleanup(tmpDir, midiPath);
+  cleanup(tmpDir);
 }
 
-function cleanup(tmpDir: string, midiPath: string): void {
+function cleanup(tmpDir: string): void {
   try {
-    if (fs.existsSync(midiPath)) {
-      fs.unlinkSync(midiPath);
-    }
     if (fs.existsSync(tmpDir)) {
-      fs.rmdirSync(tmpDir);
+      fs.rmSync(tmpDir, { recursive: true });
     }
   } catch {
     // Best-effort cleanup
