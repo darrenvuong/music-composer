@@ -81,9 +81,9 @@ export function usePlaybackState(): UsePlaybackStateReturn {
 }
 
 /**
- * Hook for updating notes played count when playback finishes.
- * Only updates once when playback stops (not during playback) to avoid
- * re-rendering the parent component on every poll tick.
+ * Hook for updating notes played count during and after playback.
+ * Polls every 500ms while playing so the debug panel shows a live count,
+ * and does a final update when playback stops.
  */
 export function usePlaybackCountPolling(
   isPlaying: boolean,
@@ -92,11 +92,19 @@ export function usePlaybackCountPolling(
 ): void {
   const wasPlayingRef = useRef(false);
 
+  // Poll during playback
+  useEffect(() => {
+    if (!isPlaying) return;
+    onCountUpdate();
+    const id = setInterval(onCountUpdate, 500);
+    return () => clearInterval(id);
+  }, [isPlaying, onCountUpdate]);
+
+  // Final update when playback stops
   useEffect(() => {
     if (isPlaying) {
       wasPlayingRef.current = true;
     } else if (wasPlayingRef.current && !isPaused) {
-      // Playback just stopped — update the count once
       wasPlayingRef.current = false;
       onCountUpdate();
     }
