@@ -470,12 +470,16 @@ class InstrumentLoader {
       await dm.load;
       console.log(`[instrumentLoader] DrumMachine ${dmName} loaded. Groups: ${dm.getGroupNames().join(', ')}`);
 
+      const warnedDrumNotes = new Set<number>();
       return {
         play: (note) => {
           // Map MIDI note number to drum sample group name
           const sampleName = MIDI_DRUM_MAP[note.note];
           if (!sampleName) {
-            console.warn(`[instrumentLoader] No drum sample for MIDI note ${note.note}`);
+            if (!warnedDrumNotes.has(note.note)) {
+              warnedDrumNotes.add(note.note);
+              console.warn(`[instrumentLoader] No drum sample for MIDI note ${note.note}`);
+            }
             return;
           }
           dm.start({
