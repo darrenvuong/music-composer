@@ -1,6 +1,5 @@
 import { Composition } from 'types';
 import { compositionTrackToMidi } from 'midi-exporter';
-import { applyVelocityCurve } from 'music-engine/velocityCurve';
 import {
   convertWavToMp3,
   renderMidiWithSfizz,
@@ -86,7 +85,7 @@ export async function initializeExportService(): Promise<void> {
  * Uses sfizz for high-quality per-instrument rendering.
  *
  * Pipeline:
- * 1. Generate per-track MIDI (strip CC7/CC11/CC67, apply x² velocity curve)
+ * 1. Generate per-track MIDI (strip CC7/CC11/CC67, raw velocity for sfizz)
  * 2. Render each track with its instrument-specific SFZ via sfizz
  * 3. Apply per-instrument gain normalization
  * 4. Apply pitch-based stereo panning
@@ -126,12 +125,11 @@ export async function renderCompositionToAudio(
 
     // Generate a standalone MIDI file with:
     // - stripCC: remove CC7/CC11/CC67 so sfizz doesn't apply them as linear gain
-    // - velocityTransform: apply x² curve to match frontend dynamics
+    // - raw velocity: sfizz has its own per-SFZ velocity response curves
     const trackMidiBuffer = Buffer.from(
       compositionTrackToMidi(composition, i, {
         releaseTailSeconds: RELEASE_TAIL_SECONDS,
         stripCC: [7, 11, 67],
-        velocityTransform: (v) => applyVelocityCurve(v, 'square'),
       })
     );
 

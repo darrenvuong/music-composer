@@ -24,8 +24,8 @@ export const PIANO_NOTE_HIGH = 108;
 // --- Post-Render Gain Envelopes ---
 /** Gain multiplier when soft pedal (una corda) is active — squared for backend (0.7^2 = 0.49) */
 export const BACKEND_SOFT_PEDAL_GAIN = 0.7;
-/** Exponent applied to combined CC7*CC11 volume to match frontend's pre-velocity-curve application */
-export const VOLUME_EXPRESSION_CURVE_POWER = 2;
+/** Exponent applied to combined CC7*CC11 volume (1 = linear, matching frontend's direct multiplier) */
+export const VOLUME_EXPRESSION_CURVE_POWER = 1;
 
 // --- Velocity / Dynamics ---
 /** Default MIDI velocity (0-127) when not specified */
@@ -35,7 +35,7 @@ export const DEFAULT_VELOCITY_CURVE = 'square' as const;
 
 // --- Release Tail ---
 /** Extra seconds appended to MIDI for instrument release/decay tails (used with sfizz --use-eot) */
-export const RELEASE_TAIL_SECONDS = 3;
+export const RELEASE_TAIL_SECONDS = 5;
 
 // --- Normalization ---
 /** Target peak level in dBFS for peak normalization */
@@ -201,6 +201,9 @@ export const BACKEND_INSTRUMENT_GAIN: Record<string, number> = {
   'drum-kit': 2.28,
 };
 
+/** Minimum gain applied to any instrument (-6 dB floor) */
+const MINIMUM_INSTRUMENT_GAIN = 0.5;
+
 /**
  * Look up the backend gain multiplier for an instrument.
  * Returns 1.0 for unknown instruments.
@@ -209,10 +212,10 @@ export const BACKEND_INSTRUMENT_GAIN: Record<string, number> = {
  * LUFS integrates loudness over time, which over-penalizes sustaining
  * instruments (strings, brass, pads) relative to decaying instruments
  * (piano). Square root halves the dB correction, producing more natural
- * balance in a musical mix. Calibrated values are preserved in the
- * dictionary above for reference and re-calibration.
+ * balance in a musical mix. A minimum floor of 0.5 (-6 dB) ensures no
+ * instrument becomes inaudible in the mix.
  */
 export function getBackendInstrumentGain(instrumentId: string): number {
   const calibrated = BACKEND_INSTRUMENT_GAIN[instrumentId] ?? 1.0;
-  return Math.sqrt(calibrated);
+  return Math.max(MINIMUM_INSTRUMENT_GAIN, Math.sqrt(calibrated));
 }
