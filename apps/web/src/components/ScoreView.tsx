@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { Renderer, Stave, StaveConnector } from 'vexflow';
 import type { Composition, Pitch, MeasureElement, TempoEvent, Track, ClefType } from 'types';
 import { keySignatureToVexFlow } from 'music-engine';
-import { LAYOUT } from '../rendering/vexflowHelpers';
+import { LAYOUT, ATTACK_COLOR, SUSTAIN_COLOR } from '../rendering/vexflowHelpers';
 import {
   getTrackStaveInfo,
   getTrackMeasures,
@@ -141,8 +141,6 @@ export function ScoreView({
             trackInfo.name,
             timeSignature,
             keySignature,
-            attackingElementIds,
-            sustainingElementIds,
             selectedElementId,
             selectedTrackId,
             stavesRef.current,
@@ -267,11 +265,41 @@ export function ScoreView({
         (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
       }
     }
-  }, [composition, width, attackingElementIds, sustainingElementIds, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
+  }, [composition, width, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();
   }, [render]);
+
+  // Apply playback highlights via direct SVG DOM manipulation (avoids full re-render)
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const notes = collectedNotesRef.current;
+    if (notes.length === 0) return;
+
+    for (const cn of notes) {
+      const el = cn.element;
+      if (!el.id) continue;
+
+      const svgEl = cn.staveNote.getSVGElement();
+      if (!svgEl) continue;
+
+      const isAttacking = attackingElementIds?.has(el.id) ?? false;
+      const isSustaining = sustainingElementIds?.has(el.id) ?? false;
+
+      if (isAttacking) {
+        svgEl.style.fill = ATTACK_COLOR;
+        svgEl.style.stroke = ATTACK_COLOR;
+      } else if (isSustaining) {
+        svgEl.style.fill = SUSTAIN_COLOR;
+        svgEl.style.stroke = SUSTAIN_COLOR;
+      } else {
+        // Reset to default (let VexFlow's inline styles or CSS handle it)
+        svgEl.style.fill = '';
+        svgEl.style.stroke = '';
+      }
+    }
+  }, [attackingElementIds, sustainingElementIds]);
 
   const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -355,8 +383,6 @@ function renderTrackRow(
   trackName: string,
   timeSignature: { numerator: number; denominator: number },
   keySignature: { fifths: number },
-  attackingElementIds: Set<string> | undefined,
-  sustainingElementIds: Set<string> | undefined,
   selectedElementId: string | null | undefined,
   selectedTrackId: string | null | undefined,
   stavesInfo: StaveInfo[],
@@ -493,13 +519,11 @@ function renderTrackRow(
         context,
         stave,
         measure.elements,
-        clef,  // Pass clef for note rendering
+        clef,
         timeSignature,
         keySignature,
         staveWidth,
         isFirstInRow,
-        attackingElementIds,
-        sustainingElementIds,
         selectedElementId
       );
 

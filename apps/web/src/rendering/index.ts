@@ -4,4 +4,4 @@
 export * from './LayoutEngine';
 export * from './ClickDetector';
 export * from './VexFlowRenderer';
-export { LAYOUT, elementToStaveNote, calculateMeasureWidth, REST_POSITIONS, countBeatPositions } from './vexflowHelpers';
+export { LAYOUT, ATTACK_COLOR, SUSTAIN_COLOR, elementToStaveNote, calculateMeasureWidth, REST_POSITIONS, countBeatPositions } from './vexflowHelpers';

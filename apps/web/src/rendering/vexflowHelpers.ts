@@ -44,8 +44,8 @@ function isDottedDuration(duration: Duration): boolean {
   return duration.numerator === 3;
 }
 
-const ATTACK_COLOR = '#2196F3';     // Bright blue for note attack
-const SUSTAIN_COLOR = '#90CAF9';    // Faded blue for sustained notes
+export const ATTACK_COLOR = '#2196F3';     // Bright blue for note attack
+export const SUSTAIN_COLOR = '#90CAF9';    // Faded blue for sustained notes
 const SELECTED_COLOR = '#ff5722';   // Orange for selection
 
 /**
@@ -98,18 +98,15 @@ function createGraceNoteGroup(
 /**
  * Convert a NoteElement to a VexFlow StaveNote.
  * Now accepts all ClefType values for proper multi-track rendering.
- * Supports two-phase highlighting: bright during attack, faded during sustain.
+ * Playback highlights (attack/sustain) are applied separately via DOM
+ * manipulation in ScoreView to avoid expensive full re-renders.
  */
 export function elementToStaveNote(
   element: NoteElement,
   clef: ClefType = 'treble',
-  attackingIds?: Set<string>,
-  sustainingIds?: Set<string>,
   selectedId?: string | null
 ): StaveNote {
   const duration = durationToVexFlow(element.duration);
-  const isAttacking = element.id ? (attackingIds?.has(element.id) ?? false) : false;
-  const isSustaining = element.id ? (sustainingIds?.has(element.id) ?? false) : false;
   const isSelected = element.id != null && element.id === selectedId;
   const vfClef = clefToVexFlow(clef);
 
@@ -164,23 +161,11 @@ export function elementToStaveNote(
     });
   }
 
-  // Apply visual styles: selection > attack > sustain
+  // Apply selection style (playback highlights applied via DOM in ScoreView)
   if (isSelected) {
     staveNote.setStyle({
       fillStyle: SELECTED_COLOR,
       strokeStyle: SELECTED_COLOR,
-    });
-  } else if (isAttacking) {
-    // Bright blue during initial attack phase
-    staveNote.setStyle({
-      fillStyle: ATTACK_COLOR,
-      strokeStyle: ATTACK_COLOR,
-    });
-  } else if (isSustaining) {
-    // Faded blue during sustain phase (pedal-extended notes)
-    staveNote.setStyle({
-      fillStyle: SUSTAIN_COLOR,
-      strokeStyle: SUSTAIN_COLOR,
     });
   }
 
