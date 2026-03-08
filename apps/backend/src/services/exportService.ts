@@ -1,5 +1,5 @@
 import { Composition } from 'types';
-import { compositionToMultiTrackMidi } from 'midi-exporter';
+import { compositionTrackToMidi } from 'midi-exporter';
 import {
   convertWavToMp3,
   renderMidiWithSfizz,
@@ -102,11 +102,7 @@ export async function renderCompositionToAudio(
     throw new Error('Export service not initialized');
   }
 
-  // 1. Generate multi-track MIDI
-  const midiArrayBuffer = compositionToMultiTrackMidi(composition);
-  const midiBuffer = Buffer.from(midiArrayBuffer);
-
-  // 2. Render each track as a WAV stem with its instrument-specific SFZ
+  // 1-2. Render each track as a WAV stem with its own single-track MIDI
   const stems: Buffer[] = [];
   for (let i = 0; i < composition.tracks.length; i++) {
     const track = composition.tracks[i];
@@ -116,17 +112,14 @@ export async function renderCompositionToAudio(
     // Resolve full SFZ path for this instrument
     const sfzPath = resolveInstrumentSfzPath(instrumentId, soundfontsDir);
 
-    // sfizz track number: composition track i -> MIDI track i+1 in file (0-indexed)
-    // but sfizz -t is 1-indexed: meta track = 1, first note track = 2
-    // So composition track i -> sfizz track i + 2
-    const sfizzTrackNumber = i + 2;
+    // Generate a standalone MIDI file for this single track
+    const trackMidiBuffer = Buffer.from(compositionTrackToMidi(composition, i));
 
-    console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library} (sfizz track ${sfizzTrackNumber})`);
+    console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library}`);
 
-    const result = await renderMidiWithSfizz(midiBuffer, {
+    const result = await renderMidiWithSfizz(trackMidiBuffer, {
       sfzPath,
       quality: options.quality,
-      trackNumber: sfizzTrackNumber,
     });
 
     // Apply per-instrument gain normalization

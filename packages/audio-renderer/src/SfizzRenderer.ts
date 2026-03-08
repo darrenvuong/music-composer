@@ -41,8 +41,6 @@ export interface SfizzRenderOptions {
   sampleRate?: number;
   /** Enable verbose output */
   verbose?: boolean;
-  /** 1-indexed track number for multi-track MIDI files. If omitted, renders all tracks. */
-  trackNumber?: number;
 }
 
 /**
@@ -90,11 +88,6 @@ export async function renderMidiWithSfizz(
       `--wav "${wavPath}"`,
       `-s ${sampleRate}`,
     ];
-
-    // Select specific track from multi-track MIDI (1-indexed)
-    if (options.trackNumber !== undefined) {
-      args.push(`-t ${options.trackNumber}`);
-    }
 
     args.push('--use-eot'); // Stop rendering at end of MIDI
 

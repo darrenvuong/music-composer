@@ -13,5 +13,6 @@ export {
   compositionToMidi,
   compositionToMidiBlob,
   compositionToMultiTrackMidi,
+  compositionTrackToMidi,
   INSTRUMENT_GM_PROGRAM,
 } from './MidiExporter';

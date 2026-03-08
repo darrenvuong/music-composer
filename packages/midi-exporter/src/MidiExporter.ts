@@ -779,6 +779,62 @@ export function compositionToMultiTrackMidi(composition: Composition): ArrayBuff
 }
 
 /**
+ * Export a single composition track as a standalone MIDI file.
+ *
+ * Creates a complete MIDI file containing only the notes from one track,
+ * preserving tempo map, time signatures, and key signature from the
+ * parent composition. Used by the backend export service so each track
+ * can be rendered independently by sfizz (which doesn't support
+ * track selection from a multi-track MIDI).
+ *
+ * @param composition - The parent composition (for header metadata)
+ * @param trackIndex  - Zero-based index of the track to export
+ * @returns ArrayBuffer containing a single-track MIDI file
+ */
+export function compositionTrackToMidi(
+  composition: Composition,
+  trackIndex: number
+): ArrayBuffer {
+  if (trackIndex < 0 || trackIndex >= composition.tracks.length) {
+    throw new Error(
+      `Track index ${trackIndex} out of range (0..${composition.tracks.length - 1})`
+    );
+  }
+
+  const midi = new Midi();
+  const { beatToTicks } = setupMidiHeader(midi, composition);
+
+  // Track 0: meta track
+  const metaTrack = midi.addTrack();
+  metaTrack.name = 'Meta';
+
+  // Track 1: the single instrument track
+  const track = composition.tracks[trackIndex];
+  const instrumentId = track.instrumentId || 'piano';
+  const isDrum = instrumentId === 'drum-kit';
+
+  const midiTrack = midi.addTrack();
+  midiTrack.name = track.name || `Track ${trackIndex + 1}`;
+  midiTrack.channel = isDrum ? 9 : 0;
+  midiTrack.instrument.number = isDrum ? 0 : getGMProgram(instrumentId);
+
+  const noteEvents = extractNotesForTrack(track, composition.timeSignature);
+  for (const event of noteEvents) {
+    midiTrack.addNote({
+      midi: event.midi,
+      ticks: beatToTicks(event.startBeat),
+      durationTicks: beatToTicks(event.durationBeats),
+      velocity: applyVelocityCurve(event.velocity, DEFAULT_VELOCITY_CURVE) / 127,
+    });
+  }
+
+  // Expression events (pedal, volume, hairpin) apply to every track
+  addExpressionEvents(midiTrack, composition, beatToTicks);
+
+  return midi.toArray().buffer as ArrayBuffer;
+}
+
+/**
  * Convert a Composition to a MIDI Blob for downloading.
  *
  * @param composition - The composition to export
