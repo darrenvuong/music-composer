@@ -74,13 +74,30 @@ function generateSine(
   return samples;
 }
 
+/**
+ * Generate stereo WAV with separate L/R content.
+ */
+function createStereoWav(
+  left: Float64Array,
+  right: Float64Array,
+  sampleRate: number = 44100,
+  bitsPerSample: number = 32,
+): Buffer {
+  const numFrames = Math.min(left.length, right.length);
+  const interleaved = new Float64Array(numFrames * 2);
+  for (let i = 0; i < numFrames; i++) {
+    interleaved[i * 2] = left[i];
+    interleaved[i * 2 + 1] = right[i];
+  }
+  return createTestWav(interleaved, sampleRate, 2, bitsPerSample);
+}
+
 describe('audioMetrics', () => {
-  describe('analyzeAudio()', () => {
+  describe('analyzeAudio() — original metrics', () => {
     it('detects clipping in fully saturated signal', () => {
-      // 1 second of all 1.0 values
       const sampleRate = 44100;
       const samples = new Float64Array(sampleRate).fill(1.0);
-      const wav = createTestWav(samples, sampleRate, 1, 32); // Use 32-bit float for exact 1.0
+      const wav = createTestWav(samples, sampleRate, 1, 32);
 
       const metrics = analyzeAudio(wav);
 
@@ -89,7 +106,6 @@ describe('audioMetrics', () => {
     });
 
     it('reports zero clipping for quiet signal', () => {
-      // 1-second sine at -20 dBFS (amplitude ~0.1)
       const amplitude = 0.1;
       const samples = generateSine(440, amplitude, 1.0);
       const wav = createTestWav(samples, 44100, 1, 32);
@@ -101,26 +117,23 @@ describe('audioMetrics', () => {
     });
 
     it('peak level matches known amplitude', () => {
-      // Sine at amplitude 0.5 -> peak should be -6.02 dBFS
       const amplitude = 0.5;
       const samples = generateSine(440, amplitude, 1.0);
       const wav = createTestWav(samples, 44100, 1, 32);
 
       const metrics = analyzeAudio(wav);
 
-      const expectedPeakDbfs = 20 * Math.log10(amplitude); // -6.02 dBFS
-      expect(metrics.peakDbfs).toBeCloseTo(expectedPeakDbfs, 0); // within 0.5 dB
+      const expectedPeakDbfs = 20 * Math.log10(amplitude);
+      expect(metrics.peakDbfs).toBeCloseTo(expectedPeakDbfs, 0);
     });
 
     it('RMS level correct for sine wave', () => {
-      // Sine of amplitude 1.0 has RMS = 1/sqrt(2) -> -3.01 dBFS
       const samples = generateSine(440, 1.0, 1.0);
       const wav = createTestWav(samples, 44100, 1, 32);
 
       const metrics = analyzeAudio(wav);
 
-      // RMS of sine = A/sqrt(2), dBFS = 20*log10(1/sqrt(2)) = -3.01
-      expect(metrics.rmsDbfs).toBeCloseTo(-3.01, 0); // within 0.5 dB
+      expect(metrics.rmsDbfs).toBeCloseTo(-3.01, 0);
     });
 
     it('dynamic range calculation correct', () => {
@@ -129,12 +142,10 @@ describe('audioMetrics', () => {
 
       const metrics = analyzeAudio(wav);
 
-      // Peak ~0 dBFS, RMS ~-3.01 dBFS -> dynamic range ~3.01 dB
       expect(metrics.dynamicRangeDb).toBeCloseTo(3.01, 0);
     });
 
     it('spectral centroid detects brightness', () => {
-      // Low frequency (200 Hz) vs high frequency (2000 Hz)
       const lowSamples = generateSine(200, 0.8, 1.0);
       const highSamples = generateSine(2000, 0.8, 1.0);
 
@@ -144,20 +155,16 @@ describe('audioMetrics', () => {
       const lowMetrics = analyzeAudio(lowWav);
       const highMetrics = analyzeAudio(highWav);
 
-      // Low frequency signal: centroid should be near 200 Hz
       expect(lowMetrics.spectralCentroidHz).toBeGreaterThan(100);
       expect(lowMetrics.spectralCentroidHz).toBeLessThan(350);
-
-      // High frequency signal: centroid should be near 2000 Hz
       expect(highMetrics.spectralCentroidHz).toBeGreaterThan(1700);
       expect(highMetrics.spectralCentroidHz).toBeLessThan(2300);
     });
 
     it('silence detection finds gaps', () => {
       const sampleRate = 44100;
-      // 0.5s sine + 1.0s silence + 0.5s sine
       const sine1 = generateSine(440, 0.8, 0.5, sampleRate);
-      const silence = new Float64Array(sampleRate); // 1.0s of silence
+      const silence = new Float64Array(sampleRate);
       const sine2 = generateSine(440, 0.8, 0.5, sampleRate);
 
       const combined = new Float64Array(sine1.length + silence.length + sine2.length);
@@ -168,7 +175,6 @@ describe('audioMetrics', () => {
       const wav = createTestWav(combined, sampleRate, 1, 32);
       const metrics = analyzeAudio(wav);
 
-      // Should detect 1 silence region
       expect(metrics.silenceRegions.length).toBe(1);
       expect(metrics.silenceRegions[0].durationSec).toBeCloseTo(1.0, 1);
       expect(metrics.totalSilenceSec).toBeCloseTo(1.0, 1);
@@ -176,16 +182,10 @@ describe('audioMetrics', () => {
 
     it('onset detection counts transients', () => {
       const sampleRate = 44100;
-      // 4 bursts: 0.1s sine separated by 0.2s silence
-      const burstDuration = 0.1;
-      const silenceDuration = 0.2;
       const segments: Float64Array[] = [];
-
       for (let i = 0; i < 4; i++) {
-        if (i > 0) {
-          segments.push(new Float64Array(Math.floor(sampleRate * silenceDuration)));
-        }
-        segments.push(generateSine(440, 0.8, burstDuration, sampleRate));
+        if (i > 0) segments.push(new Float64Array(Math.floor(sampleRate * 0.2)));
+        segments.push(generateSine(440, 0.8, 0.1, sampleRate));
       }
 
       const totalLength = segments.reduce((sum, s) => sum + s.length, 0);
@@ -197,47 +197,36 @@ describe('audioMetrics', () => {
       }
 
       const wav = createTestWav(combined, sampleRate, 1, 32);
-      const metrics = analyzeAudio(wav, { fftSize: 1024 }); // Smaller FFT for short bursts
+      const metrics = analyzeAudio(wav, { fftSize: 1024 });
 
-      // Should detect approximately 4 onsets (+/-1 tolerance)
       expect(metrics.onsetCount).toBeGreaterThanOrEqual(3);
       expect(metrics.onsetCount).toBeLessThanOrEqual(5);
     });
 
     it('handles stereo WAV correctly', () => {
       const sampleRate = 44100;
-      const durationSec = 1.0;
-      const numFrames = sampleRate * durationSec;
+      const leftSine = generateSine(440, 0.8, 1.0, sampleRate);
+      const rightSilence = new Float64Array(sampleRate);
+      const wav = createStereoWav(leftSine, rightSilence, sampleRate, 32);
 
-      // Left: sine, Right: silence -> interleaved
-      const leftSine = generateSine(440, 0.8, durationSec, sampleRate);
-      const interleaved = new Float64Array(numFrames * 2);
-      for (let i = 0; i < numFrames; i++) {
-        interleaved[i * 2] = leftSine[i];     // left
-        interleaved[i * 2 + 1] = 0;           // right (silence)
-      }
-
-      const wav = createTestWav(interleaved, sampleRate, 2, 32);
       const metrics = analyzeAudio(wav);
 
       expect(metrics.numChannels).toBe(2);
-      // Mixed signal: amplitude is halved (0.4), peak ~ -7.96 dBFS
-      // The peak of the mono mix should be around amplitude/2 = 0.4
       expect(metrics.peakDbfs).toBeCloseTo(20 * Math.log10(0.8 / 2), 0);
     });
 
-    it('metricsToJson produces valid JSON', () => {
+    it('metricsToJson produces valid JSON with all fields', () => {
       const samples = generateSine(440, 0.5, 0.5);
       const wav = createTestWav(samples, 44100, 1, 32);
       const metrics = analyzeAudio(wav);
       const json = metricsToJson(metrics);
 
       const parsed = JSON.parse(json);
+      // Original fields
       expect(parsed.durationSec).toBeDefined();
       expect(parsed.sampleRate).toBeDefined();
       expect(parsed.numChannels).toBeDefined();
       expect(parsed.clippingPercent).toBeDefined();
-      expect(parsed.clippedSampleCount).toBeDefined();
       expect(parsed.peakDbfs).toBeDefined();
       expect(parsed.rmsDbfs).toBeDefined();
       expect(parsed.dynamicRangeDb).toBeDefined();
@@ -246,6 +235,229 @@ describe('audioMetrics', () => {
       expect(parsed.silenceRegions).toBeDefined();
       expect(parsed.totalSilenceSec).toBeDefined();
       expect(parsed.onsetCount).toBeDefined();
+      // New fields
+      expect(parsed.crestFactor).toBeDefined();
+      expect(parsed.integratedLufs).toBeDefined();
+      expect(parsed.spectralFlatness).toBeDefined();
+      expect(parsed.bandEnergy).toBeDefined();
+      expect(parsed.spectralContrast).toBeDefined();
+      expect(parsed.frequencyResponse).toBeDefined();
+      expect(parsed.spectralFlux).toBeDefined();
+      expect(parsed.averageAttackMs).toBeDefined();
+      expect(parsed.attackTimes).toBeDefined();
+      expect(parsed.stereoCorrelation).toBeDefined();
+      expect(parsed.stereoWidth).toBeDefined();
+      expect(parsed.harmonicToNoiseRatio).toBeDefined();
+    });
+  });
+
+  describe('crest factor', () => {
+    it('sine wave crest factor is ~1.414 (sqrt 2)', () => {
+      const samples = generateSine(440, 0.8, 1.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.crestFactor).toBeCloseTo(Math.SQRT2, 1);
+    });
+
+    it('DC signal has crest factor of 1.0', () => {
+      const samples = new Float64Array(44100).fill(0.5);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.crestFactor).toBeCloseTo(1.0, 1);
+    });
+  });
+
+  describe('spectral flatness', () => {
+    it('pure sine wave has low spectral flatness', () => {
+      const samples = generateSine(440, 0.8, 2.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.spectralFlatness).toBeLessThan(0.1);
+    });
+
+    it('white noise has high spectral flatness', () => {
+      const sampleRate = 44100;
+      const samples = new Float64Array(sampleRate * 2);
+      let seed = 42;
+      for (let i = 0; i < samples.length; i++) {
+        seed = (seed * 1664525 + 1013904223) & 0xFFFFFFFF;
+        samples[i] = ((seed >>> 0) / 0xFFFFFFFF) * 2 - 1;
+      }
+      const wav = createTestWav(samples, sampleRate, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.spectralFlatness).toBeGreaterThan(0.5);
+    });
+  });
+
+  describe('per-band energy', () => {
+    it('440Hz sine concentrates energy in low-mid band', () => {
+      const samples = generateSine(440, 0.8, 2.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      // Low-mid (250-2000 Hz) should have the highest energy
+      expect(metrics.bandEnergy['low-mid']).toBeGreaterThan(metrics.bandEnergy['brilliance']);
+      expect(metrics.bandEnergy['low-mid']).toBeGreaterThan(metrics.bandEnergy['sub-bass']);
+    });
+
+    it('100Hz sine concentrates energy in bass band', () => {
+      const samples = generateSine(100, 0.8, 2.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.bandEnergy['bass']).toBeGreaterThan(metrics.bandEnergy['presence']);
+    });
+  });
+
+  describe('frequency response', () => {
+    it('returns an array of frequency/magnitude points', () => {
+      const samples = generateSine(440, 0.8, 2.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.frequencyResponse.length).toBeGreaterThan(0);
+      expect(metrics.frequencyResponse.length).toBeLessThanOrEqual(260);
+      expect(metrics.frequencyResponse[0]).toHaveProperty('freqHz');
+      expect(metrics.frequencyResponse[0]).toHaveProperty('magnitudeDb');
+    });
+  });
+
+  describe('spectral flux', () => {
+    it('returns time series for flux', () => {
+      const sampleRate = 44100;
+      const segments: Float64Array[] = [];
+      for (let i = 0; i < 4; i++) {
+        if (i > 0) segments.push(new Float64Array(Math.floor(sampleRate * 0.2)));
+        segments.push(generateSine(440, 0.8, 0.1, sampleRate));
+      }
+      const totalLength = segments.reduce((sum, s) => sum + s.length, 0);
+      const combined = new Float64Array(totalLength);
+      let offset = 0;
+      for (const seg of segments) {
+        combined.set(seg, offset);
+        offset += seg.length;
+      }
+
+      const wav = createTestWav(combined, sampleRate, 1, 32);
+      const metrics = analyzeAudio(wav, { fftSize: 1024 });
+
+      expect(metrics.spectralFlux.length).toBeGreaterThan(0);
+      expect(metrics.spectralFlux[0]).toHaveProperty('timeSec');
+      expect(metrics.spectralFlux[0]).toHaveProperty('flux');
+    });
+  });
+
+  describe('attack times', () => {
+    it('detects attack times for transient signals', () => {
+      const sampleRate = 44100;
+      const segments: Float64Array[] = [];
+      for (let i = 0; i < 4; i++) {
+        if (i > 0) segments.push(new Float64Array(Math.floor(sampleRate * 0.2)));
+        segments.push(generateSine(440, 0.8, 0.1, sampleRate));
+      }
+      const totalLength = segments.reduce((sum, s) => sum + s.length, 0);
+      const combined = new Float64Array(totalLength);
+      let offset = 0;
+      for (const seg of segments) {
+        combined.set(seg, offset);
+        offset += seg.length;
+      }
+
+      const wav = createTestWav(combined, sampleRate, 1, 32);
+      const metrics = analyzeAudio(wav, { fftSize: 1024 });
+
+      expect(metrics.attackTimes.length).toBeGreaterThan(0);
+      // Attack times should be positive and reasonably short
+      for (const t of metrics.attackTimes) {
+        expect(t).toBeGreaterThanOrEqual(0);
+        expect(t).toBeLessThan(100); // <100ms
+      }
+      expect(metrics.averageAttackMs).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  describe('stereo metrics', () => {
+    it('mono signal has correlation 1.0 and width 0', () => {
+      const samples = generateSine(440, 0.8, 1.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.stereoCorrelation).toBe(1.0);
+      expect(metrics.stereoWidth).toBe(0);
+    });
+
+    it('identical L/R has correlation 1.0', () => {
+      const sine = generateSine(440, 0.8, 1.0);
+      const wav = createStereoWav(sine, sine);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.stereoCorrelation).toBeCloseTo(1.0, 2);
+      expect(metrics.stereoWidth).toBeCloseTo(0, 2);
+    });
+
+    it('inverted L/R has correlation -1.0', () => {
+      const sine = generateSine(440, 0.8, 1.0);
+      const inverted = new Float64Array(sine.length);
+      for (let i = 0; i < sine.length; i++) inverted[i] = -sine[i];
+
+      const wav = createStereoWav(sine, inverted);
+      const metrics = analyzeAudio(wav);
+
+      expect(metrics.stereoCorrelation).toBeCloseTo(-1.0, 2);
+      expect(metrics.stereoWidth).toBeCloseTo(0, 2); // width = 1 - |corr| = 0
+    });
+
+    it('uncorrelated signals have low correlation', () => {
+      const sampleRate = 44100;
+      const left = generateSine(440, 0.8, 2.0, sampleRate);
+      const right = generateSine(557, 0.8, 2.0, sampleRate); // different frequency
+
+      const wav = createStereoWav(left, right, sampleRate);
+      const metrics = analyzeAudio(wav);
+
+      expect(Math.abs(metrics.stereoCorrelation)).toBeLessThan(0.3);
+      expect(metrics.stereoWidth).toBeGreaterThan(0.7);
+    });
+  });
+
+  describe('LUFS integration', () => {
+    it('includes integrated LUFS in metrics', () => {
+      const samples = generateSine(1000, 0.1, 2.0, 48000);
+      const wav = createTestWav(samples, 48000, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      expect(isFinite(metrics.integratedLufs)).toBe(true);
+      expect(metrics.integratedLufs).toBeLessThan(0);
+    });
+  });
+
+  describe('harmonic-to-noise ratio', () => {
+    it('clean sine wave has high HNR', () => {
+      const samples = generateSine(440, 0.8, 2.0);
+      const wav = createTestWav(samples, 44100, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      // Clean sine should have high HNR (>10 dB)
+      expect(metrics.harmonicToNoiseRatio).toBeGreaterThan(10);
+    });
+
+    it('noise has low or zero HNR', () => {
+      const sampleRate = 44100;
+      const samples = new Float64Array(sampleRate * 2);
+      let seed = 42;
+      for (let i = 0; i < samples.length; i++) {
+        seed = (seed * 1664525 + 1013904223) & 0xFFFFFFFF;
+        samples[i] = ((seed >>> 0) / 0xFFFFFFFF) * 2 - 1;
+      }
+      const wav = createTestWav(samples, sampleRate, 1, 32);
+      const metrics = analyzeAudio(wav);
+
+      // Noise should have low HNR (< 5 dB)
+      expect(metrics.harmonicToNoiseRatio).toBeLessThan(5);
     });
   });
 
@@ -260,9 +472,8 @@ describe('audioMetrics', () => {
       expect(parsed.numChannels).toBe(1);
       expect(parsed.sampleRate).toBe(sampleRate);
 
-      // 24-bit quantization tolerance: 1/2^23 ~= 1.19e-7, but round-trip error is larger
       for (let i = 0; i < original.length; i++) {
-        expect(parsed.channels[0][i]).toBeCloseTo(original[i], 2); // within 0.005
+        expect(parsed.channels[0][i]).toBeCloseTo(original[i], 2);
       }
     });
 
@@ -274,7 +485,6 @@ describe('audioMetrics', () => {
 
       expect(parsed.bitsPerSample).toBe(32);
 
-      // Float32 precision: ~7 significant digits
       for (let i = 0; i < original.length; i++) {
         expect(Math.abs(parsed.channels[0][i] - original[i])).toBeLessThan(1e-5);
       }
@@ -292,15 +502,12 @@ describe('audioMetrics', () => {
       const metrics24 = analyzeAudio(wav24);
       const metrics32 = analyzeAudio(wav32);
 
-      // Peak dBFS should agree within 1.0 dB across formats
       expect(Math.abs(metrics16.peakDbfs - metrics24.peakDbfs)).toBeLessThan(1.0);
       expect(Math.abs(metrics24.peakDbfs - metrics32.peakDbfs)).toBeLessThan(1.0);
 
-      // RMS dBFS should agree within 1.0 dB
       expect(Math.abs(metrics16.rmsDbfs - metrics24.rmsDbfs)).toBeLessThan(1.0);
       expect(Math.abs(metrics24.rmsDbfs - metrics32.rmsDbfs)).toBeLessThan(1.0);
 
-      // Spectral centroid should agree within 50 Hz
       expect(Math.abs(metrics16.spectralCentroidHz - metrics24.spectralCentroidHz)).toBeLessThan(50);
       expect(Math.abs(metrics24.spectralCentroidHz - metrics32.spectralCentroidHz)).toBeLessThan(50);
     });

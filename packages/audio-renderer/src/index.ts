@@ -97,10 +97,31 @@ export {
 export {
   analyzeAudio,
   metricsToJson,
+  FREQUENCY_BANDS,
   type AudioMetrics,
   type AudioMetricsOptions,
   type SilenceRegion,
+  type FrequencyResponsePoint,
+  type SpectralFluxPoint,
+  type FrequencyBand,
 } from './audioMetrics';
+
+// LUFS measurement (ITU-R BS.1770-4)
+export { computeIntegratedLufs } from './lufs';
+
+// DSP utilities
+export {
+  biquadFilter,
+  chainBiquadFilters,
+  pearsonCorrelation,
+  geometricMean,
+  arithmeticMean,
+  autocorrelation,
+  detectPitchPeriod,
+} from './dspUtils';
+
+// Format normalization (any audio → WAV for analysis)
+export { normalizeToWav, normalizeFileToWav } from './formatNormalizer';
 
 // Post-render gain envelopes (CC7/CC11/soft pedal)
 export {
@@ -119,6 +140,22 @@ export {
   applyStereoPanEnvelope,
   type PanEnvelopePoint,
 } from './stereoPan';
+
+// Audio comparison framework (A/B analysis, regression checking)
+export {
+  compareMetrics,
+  formatComparisonReport,
+  formatComparisonJson,
+  checkRegression,
+  type ComparisonResult,
+  type MetricDelta,
+  type BandComparison,
+  type FrequencyResponseDelta,
+  type ComparisonSummary,
+  type RegressionCheck,
+  type ChangeDirection,
+  type Severity,
+} from './audioComparison';
 
 // Note: velocity curve utilities live in audio-bridge (their canonical home)
 // Import directly from 'audio-bridge' if needed.
