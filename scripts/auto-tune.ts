@@ -18,7 +18,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync } from 'child_process';
+import { execSync, spawn, type ChildProcess } from 'child_process';
 import {
   readConfigValue,
   writeConfigValue,
@@ -244,6 +244,9 @@ function applySuggestion(
   if (constantName === 'LUFS_TARGET') newValue = Math.max(-20, Math.min(-3, newValue));
   if (constantName === 'HIGH_SHELF_GAIN_DB') newValue = Math.max(-6, Math.min(6, newValue));
 
+  // Clean up floating point artifacts (e.g. 0.6499999999999999 → 0.65)
+  newValue = parseFloat(newValue.toPrecision(10));
+
   const success = writeConfigValue(target, constantName, newValue);
   if (!success) return null;
 
@@ -265,6 +268,38 @@ async function main(): Promise<void> {
   console.log('');
 
   fs.mkdirSync(outputDir, { recursive: true });
+
+  // Start dev server for frontend pipeline
+  let devServerProcess: ChildProcess | null = null;
+  const devServerUrl = 'http://localhost:5173';
+  const needsDevServer = pipeline === 'frontend' || pipeline === 'both';
+  if (needsDevServer) {
+    console.log('Starting dev server for frontend pipeline...');
+    devServerProcess = spawn('pnpm', ['--filter', 'web', 'dev'], {
+      cwd: path.resolve(__dirname, '..'),
+      stdio: 'pipe',
+      env: { ...process.env, BROWSER: 'none' },
+    });
+    const maxWait = 60000;
+    const start = Date.now();
+    let ready = false;
+    while (Date.now() - start < maxWait) {
+      try {
+        const resp = await fetch(devServerUrl);
+        if (resp.ok) { ready = true; break; }
+      } catch { /* not ready */ }
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    if (!ready) {
+      devServerProcess.kill();
+      throw new Error(`Dev server did not start within ${maxWait / 1000}s`);
+    }
+    console.log('Dev server ready\n');
+  }
+
+  const stopDevServer = () => {
+    if (devServerProcess) { devServerProcess.kill(); devServerProcess = null; }
+  };
 
   const iterations: IterationResult[] = [];
   const pipelines = pipeline === 'both' ? ['backend', 'frontend'] as const : [pipeline] as const;
@@ -334,17 +369,18 @@ async function main(): Promise<void> {
       const rolledBack: string[] = [];
 
       if (iter < maxIterations) {
-        // Apply top suggestion only (conservative: one change at a time)
-        const topSuggestion = report.suggestions[0];
-        if (topSuggestion) {
-          console.log(`  Applying: ${topSuggestion.message}`);
-          const change = applySuggestion(topSuggestion);
+        // Try suggestions in order until one can be applied
+        for (const suggestion of report.suggestions) {
+          const change = applySuggestion(suggestion);
           if (change) {
+            console.log(`  Applying: ${suggestion.message}`);
             configChanges.push(change);
             console.log(`    ${change.constant}: ${change.oldValue} → ${change.newValue}`);
-          } else {
-            console.log(`    Could not apply suggestion (non-numeric or not found)`);
+            break;
           }
+        }
+        if (configChanges.length === 0 && report.suggestions.length > 0) {
+          console.log(`  No applicable suggestions (all are non-numeric or not found)`);
         }
       }
 
@@ -407,6 +443,8 @@ async function main(): Promise<void> {
       }
     }
   }
+
+  stopDevServer();
 }
 
 main().catch((err) => {

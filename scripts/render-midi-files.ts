@@ -242,10 +242,16 @@ async function main(): Promise<void> {
 
       // 4. Analyze final output
       const metrics: AudioMetrics = JSON.parse(output.finalMetrics);
-      summaries.push(extractSummary(name, metrics));
-
       const durationMs = Date.now() - startTime;
-      renderResults.push({ name, success: true, durationMs });
+      const isSilent = (metrics.peakDbfs ?? -120) <= -100;
+
+      if (isSilent) {
+        console.log(`  WARNING: Render produced silence — skipping from analysis`);
+        renderResults.push({ name, success: false, error: 'Rendered as silence', durationMs });
+      } else {
+        summaries.push(extractSummary(name, metrics));
+        renderResults.push({ name, success: true, durationMs });
+      }
 
       // Print key metrics
       console.log(`  LUFS: ${metrics.integratedLufs?.toFixed(1) ?? 'N/A'}`);

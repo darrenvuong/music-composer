@@ -185,47 +185,29 @@ async function renderMidiInBrowser(
   const compositionDir = path.join(outputDir, name);
   fs.mkdirSync(compositionDir, { recursive: true });
 
-  // Navigate to app (fresh state)
+  // Read MIDI file and encode as base64 for the browser
+  const midiBuffer = fs.readFileSync(midiFilePath);
+  const midiBase64 = midiBuffer.toString('base64');
+  const filename = path.basename(midiFilePath);
+
+  // Navigate to app and wait for the auto-tune bridge to load
   await page.goto('/');
   await page.waitForLoadState('networkidle');
+  await page.waitForFunction(() => (window as any).__autoTune !== undefined, { timeout: 30000 });
 
-  // Upload MIDI file via the hidden file input
-  const fileInput = page.locator('input[type="file"][accept=".mid,.midi"]');
-  await fileInput.setInputFiles(midiFilePath);
+  // Import MIDI via the automation bridge
+  const importResult = await page.evaluate(
+    ({ base64, name }: { base64: string; name: string }) =>
+      (window as any).__autoTune.importMidi(base64, name),
+    { base64: midiBase64, name: filename },
+  ) as { title: string; tracks: number };
+  console.log(`  Imported: "${importResult.title}" (${importResult.tracks} tracks)`);
 
-  // Wait for MIDI import to complete (composition loads into state)
-  await page.waitForTimeout(2000);
-
-  // Export all stems via page.evaluate
-  // This runs inside the browser context using OfflineAudioContext
-  const stemsData = await page.evaluate(async () => {
-    // Access the composition from the app's state
-    // The app stores composition in a global-ish store
-    const appRoot = document.querySelector('[data-composition]');
-    const compositionJson = appRoot?.getAttribute('data-composition');
-
-    if (!compositionJson) {
-      // Try to find composition via the store/hook system
-      // The StemExportModal uses the composition prop directly
-      // We need to access it through the window or app state
-      throw new Error('Could not find composition in DOM. The app may need a data bridge for automation.');
-    }
-
-    const composition = JSON.parse(compositionJson);
-    const { exportAllStems } = await import('audio-bridge');
-
-    const stems = await exportAllStems(composition, { format: 'wav' });
-
-    // Convert blobs to base64 for transfer back to Node
-    const results: Array<{ trackName: string; data: string }> = [];
-    for (const stem of stems) {
-      const arrayBuffer = await stem.blob.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      results.push({ trackName: stem.trackName, data: base64 });
-    }
-
-    return results;
-  });
+  // Export all stems via the automation bridge (OfflineAudioContext rendering)
+  page.setDefaultTimeout(300000); // 5 min — offline rendering can be slow
+  const stemsData = await page.evaluate(
+    () => (window as any).__autoTune.exportAllStems(),
+  ) as Array<{ trackName: string; data: string }>;
 
   // Convert base64 back to Buffers and save
   const wavBuffers: Array<{ trackName: string; buffer: Buffer }> = [];
@@ -264,7 +246,7 @@ async function main(): Promise<void> {
   let browser: Browser | null = null;
   try {
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext();
+    const context = await browser.newContext({ baseURL: devServerUrl });
 
     const summaries: CompositionMetricsSummary[] = [];
     const renderResults: { name: string; success: boolean; error?: string; durationMs: number }[] = [];
@@ -276,6 +258,11 @@ async function main(): Promise<void> {
 
       const startTime = Date.now();
       const page = await context.newPage();
+      page.on('console', msg => {
+        const text = msg.text();
+        if (text.startsWith('[auto-tune]')) console.log(`  ${text}`);
+      });
+      page.on('pageerror', err => console.error(`  Browser error: ${err.message}`));
 
       try {
         const { name, wavBuffers } = await renderMidiInBrowser(page, midiFile, outputDir);
@@ -294,10 +281,16 @@ async function main(): Promise<void> {
             metricsJson
           );
 
-          summaries.push(extractSummary(name, metrics));
-
           const durationMs = Date.now() - startTime;
-          renderResults.push({ name, success: true, durationMs });
+          const isSilent = (metrics.peakDbfs ?? -120) <= -100;
+
+          if (isSilent) {
+            console.log(`  WARNING: Render produced silence — skipping from analysis`);
+            renderResults.push({ name, success: false, error: 'Rendered as silence', durationMs });
+          } else {
+            summaries.push(extractSummary(name, metrics));
+            renderResults.push({ name, success: true, durationMs });
+          }
 
           console.log(`  Tracks rendered: ${wavBuffers.length}`);
           console.log(`  LUFS: ${metrics.integratedLufs?.toFixed(1) ?? 'N/A'}`);

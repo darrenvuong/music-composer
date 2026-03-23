@@ -152,57 +152,69 @@ export function generateSuggestions(
   const suggestions: TuningSuggestion[] = [];
   const configFile = pipeline === 'backend' ? 'audio-renderer' as const : 'audio-bridge' as const;
 
-  const get = (key: string) => aggregates[key]?.mean ?? 0;
+  const get = (key: string): number | null => {
+    const stats = aggregates[key];
+    if (!stats || stats.values.length === 0) return null;
+    return stats.mean;
+  };
+
+  const clipping = get('clippingPercent');
+  const lufs = get('integratedLufs');
+  const centroid = get('spectralCentroidHz');
+  const dynRange = get('dynamicRangeDb');
+  const width = get('stereoWidth');
+  const crest = get('crestFactor');
+  const hnr = get('harmonicToNoiseRatio');
 
   // --- Clipping ---
-  if (get('clippingPercent') > 0.0005) {
+  if (clipping !== null && clipping > 0.0005) {
     if (pipeline === 'backend') {
       suggestions.push({
         constant: 'FINAL_LOUDNESS_BOOST',
         configFile,
-        message: `Mean clipping ${(get('clippingPercent') * 100).toFixed(3)}% — reduce FINAL_LOUDNESS_BOOST`,
+        message: `Mean clipping ${(clipping * 100).toFixed(3)}% — reduce FINAL_LOUDNESS_BOOST`,
         severity: 'critical',
         trigger: 'clippingPercent',
-        observedValue: get('clippingPercent'),
+        observedValue: clipping,
       });
     } else {
       suggestions.push({
         constant: 'INSTRUMENT_GAIN (check highest values)',
         configFile,
-        message: `Mean clipping ${(get('clippingPercent') * 100).toFixed(3)}% — reduce highest INSTRUMENT_GAIN values`,
+        message: `Mean clipping ${(clipping * 100).toFixed(3)}% — reduce highest INSTRUMENT_GAIN values`,
         severity: 'critical',
         trigger: 'clippingPercent',
-        observedValue: get('clippingPercent'),
+        observedValue: clipping,
       });
     }
   }
 
   // --- Loudness ---
-  if (get('integratedLufs') < -14) {
+  if (lufs !== null && lufs < -14) {
     const constant = pipeline === 'backend' ? 'LUFS_TARGET' : 'DEFAULT_PLAYBACK_VELOCITY';
     suggestions.push({
       constant,
       configFile,
-      message: `Mean LUFS ${get('integratedLufs').toFixed(1)} is too quiet — increase ${constant}`,
+      message: `Mean LUFS ${lufs.toFixed(1)} is too quiet — increase ${constant}`,
       severity: 'warning',
       trigger: 'integratedLufs',
-      observedValue: get('integratedLufs'),
+      observedValue: lufs,
     });
   }
-  if (get('integratedLufs') > -6) {
+  if (lufs !== null && lufs > -6) {
     const constant = pipeline === 'backend' ? 'FINAL_LOUDNESS_BOOST' : 'DEFAULT_PLAYBACK_VELOCITY';
     suggestions.push({
       constant,
       configFile,
-      message: `Mean LUFS ${get('integratedLufs').toFixed(1)} is too loud — reduce ${constant}`,
+      message: `Mean LUFS ${lufs.toFixed(1)} is too loud — reduce ${constant}`,
       severity: 'warning',
       trigger: 'integratedLufs',
-      observedValue: get('integratedLufs'),
+      observedValue: lufs,
     });
   }
 
   // --- Spectral balance ---
-  if (get('spectralCentroidHz') < 1200) {
+  if (centroid !== null && centroid < 1200) {
     const constant = pipeline === 'backend' ? 'HIGH_SHELF_GAIN_DB' : 'REVERB_WET_MIX';
     const action = pipeline === 'backend'
       ? 'increase HIGH_SHELF_GAIN_DB for brightness'
@@ -210,13 +222,13 @@ export function generateSuggestions(
     suggestions.push({
       constant,
       configFile,
-      message: `Mean spectral centroid ${get('spectralCentroidHz').toFixed(0)} Hz is low — ${action}`,
+      message: `Mean spectral centroid ${centroid.toFixed(0)} Hz is low — ${action}`,
       severity: 'warning',
       trigger: 'spectralCentroidHz',
-      observedValue: get('spectralCentroidHz'),
+      observedValue: centroid,
     });
   }
-  if (get('spectralCentroidHz') > 4000) {
+  if (centroid !== null && centroid > 4000) {
     const constant = pipeline === 'backend' ? 'HIGH_SHELF_GAIN_DB' : 'REVERB_WET_MIX';
     const action = pipeline === 'backend'
       ? 'reduce HIGH_SHELF_GAIN_DB to avoid harshness'
@@ -224,58 +236,58 @@ export function generateSuggestions(
     suggestions.push({
       constant,
       configFile,
-      message: `Mean spectral centroid ${get('spectralCentroidHz').toFixed(0)} Hz is high — ${action}`,
+      message: `Mean spectral centroid ${centroid.toFixed(0)} Hz is high — ${action}`,
       severity: 'warning',
       trigger: 'spectralCentroidHz',
-      observedValue: get('spectralCentroidHz'),
+      observedValue: centroid,
     });
   }
 
   // --- Dynamics ---
-  if (get('dynamicRangeDb') < 6) {
+  if (dynRange !== null && dynRange < 6) {
     suggestions.push({
       constant: pipeline === 'backend' ? 'LUFS_TARGET' : 'DEFAULT_PLAYBACK_VELOCITY',
       configFile,
-      message: `Dynamic range ${get('dynamicRangeDb').toFixed(1)} dB is crushed — review velocity curve and normalization`,
+      message: `Dynamic range ${dynRange.toFixed(1)} dB is crushed — review velocity curve and normalization`,
       severity: 'warning',
       trigger: 'dynamicRangeDb',
-      observedValue: get('dynamicRangeDb'),
+      observedValue: dynRange,
     });
   }
 
   // --- Stereo ---
-  if (get('stereoWidth') < 0.05) {
+  if (width !== null && width < 0.05) {
     suggestions.push({
       constant: 'STEREO_PAN_RANGE',
       configFile,
-      message: `Stereo width ${get('stereoWidth').toFixed(3)} is essentially mono — increase STEREO_PAN_RANGE`,
+      message: `Stereo width ${width.toFixed(3)} is essentially mono — increase STEREO_PAN_RANGE`,
       severity: 'info',
       trigger: 'stereoWidth',
-      observedValue: get('stereoWidth'),
+      observedValue: width,
     });
   }
 
   // --- Crest factor ---
-  if (get('crestFactor') < 1.2) {
+  if (crest !== null && crest < 1.2) {
     suggestions.push({
       constant: pipeline === 'backend' ? 'FINAL_LOUDNESS_BOOST' : 'INSTRUMENT_GAIN',
       configFile,
-      message: `Crest factor ${get('crestFactor').toFixed(2)} indicates over-compression — check normalization chain`,
+      message: `Crest factor ${crest.toFixed(2)} indicates over-compression — check normalization chain`,
       severity: 'warning',
       trigger: 'crestFactor',
-      observedValue: get('crestFactor'),
+      observedValue: crest,
     });
   }
 
   // --- HNR ---
-  if (get('harmonicToNoiseRatio') < 10 && get('harmonicToNoiseRatio') > 0) {
+  if (hnr !== null && hnr < 10 && hnr > 0) {
     suggestions.push({
       constant: pipeline === 'backend' ? 'REVERB_WET_MIX' : 'REVERB_WET_MIX',
       configFile,
-      message: `HNR ${get('harmonicToNoiseRatio').toFixed(1)} dB is low — possible noise or excessive reverb`,
+      message: `HNR ${hnr.toFixed(1)} dB is low — possible noise or excessive reverb`,
       severity: 'info',
       trigger: 'harmonicToNoiseRatio',
-      observedValue: get('harmonicToNoiseRatio'),
+      observedValue: hnr,
     });
   }
 
@@ -287,12 +299,14 @@ export function generateSuggestions(
 // ---------------------------------------------------------------------------
 
 export function checkConvergence(aggregates: Record<string, CrossCompositionStats>): boolean {
+  let hasData = false;
   for (const [key, range] of Object.entries(TARGET_RANGES)) {
     const stats = aggregates[key];
     if (!stats || stats.values.length === 0) continue;
+    hasData = true;
     if (stats.mean < range.min || stats.mean > range.max) return false;
   }
-  return true;
+  return hasData;
 }
 
 // ---------------------------------------------------------------------------
