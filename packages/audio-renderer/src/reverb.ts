@@ -13,7 +13,15 @@ import * as os from 'os';
 
 const execAsync = promisify(exec);
 
-import { REVERB_DECAY, REVERB_WET_MIX, PEAK_NORMALIZE_TARGET_DB, REVERB_IR_SEED } from './audioConfig';
+import {
+  REVERB_DECAY,
+  REVERB_WET_MIX,
+  PEAK_NORMALIZE_TARGET_DB,
+  REVERB_IR_SEED,
+  LUFS_TARGET,
+  HIGH_SHELF_GAIN_DB,
+  HIGH_SHELF_FREQUENCY,
+} from './audioConfig';
 
 /** Path to the bundled real room impulse response WAV */
 const BUNDLED_IR_PATH = path.join(__dirname, '..', 'assets', 'room-ir.wav');
@@ -245,3 +253,102 @@ export async function applyReverbToWav(
     }
   }
 }
+
+/**
+ * LUFS-normalize a WAV buffer using ffmpeg's loudnorm filter (EBU R128).
+ *
+ * Two-pass process: measure integrated loudness, then apply linear gain
+ * to reach the target LUFS with a true peak ceiling. This normalizes
+ * perceived loudness rather than just peak level.
+ *
+ * @param wavBuffer - Input WAV file buffer
+ * @param targetLufs - Target integrated loudness in LUFS (default: -14)
+ * @param truePeakLimit - Maximum true peak in dBTP (default: -1)
+ * @returns Normalized WAV buffer
+ */
+export async function lufsNormalizeWav(
+  wavBuffer: Buffer,
+  targetLufs: number = LUFS_TARGET,
+  truePeakLimit: number = PEAK_NORMALIZE_TARGET_DB
+): Promise<Buffer> {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lufsnorm-'));
+  const inputPath = path.join(tempDir, 'input.wav');
+  const outputPath = path.join(tempDir, 'output.wav');
+
+  try {
+    await fs.writeFile(inputPath, wavBuffer);
+
+    // Pass 1: measure loudness stats
+    const measureCmd =
+      `ffmpeg -i "${inputPath}" -af "loudnorm=I=${targetLufs}:TP=${truePeakLimit}:LRA=11:print_format=json" -f null /dev/null 2>&1`;
+    const { stdout: measureOut } = await execAsync(measureCmd, { timeout: 120000 });
+
+    // Parse the JSON stats from loudnorm output
+    const jsonMatch = measureOut.match(/\{[\s\S]*"input_i"[\s\S]*\}/);
+    if (!jsonMatch) {
+      console.warn('[lufsNorm] Could not parse loudnorm stats, returning original');
+      return wavBuffer;
+    }
+
+    const stats = JSON.parse(jsonMatch[0]);
+
+    // Pass 2: apply measured correction with dynamic normalization
+    // (adjusts gain over time to reach target LUFS while respecting true peak limit)
+    const normalizeCmd =
+      `ffmpeg -y -i "${inputPath}" -af "loudnorm=I=${targetLufs}:TP=${truePeakLimit}:LRA=11:` +
+      `measured_I=${stats.input_i}:measured_LRA=${stats.input_lra}:` +
+      `measured_TP=${stats.input_tp}:measured_thresh=${stats.input_thresh}:` +
+      `print_format=summary" "${outputPath}"`;
+    await execAsync(normalizeCmd, { timeout: 120000 });
+
+    return await fs.readFile(outputPath);
+  } finally {
+    try {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
+
+/**
+ * Apply a high shelf EQ to a WAV buffer using ffmpeg.
+ * Boosts or cuts all frequencies above the specified frequency.
+ *
+ * No-op if gain is 0 dB.
+ *
+ * @param wavBuffer - Input WAV file buffer
+ * @param gainDb - Shelf gain in dB (positive = boost, negative = cut, 0 = no-op)
+ * @param frequency - Shelf frequency in Hz
+ * @returns Processed WAV buffer
+ */
+export async function applyHighShelfToWav(
+  wavBuffer: Buffer,
+  gainDb: number = HIGH_SHELF_GAIN_DB,
+  frequency: number = HIGH_SHELF_FREQUENCY
+): Promise<Buffer> {
+  if (gainDb === 0) {
+    return wavBuffer;
+  }
+
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'highshelf-'));
+  const inputPath = path.join(tempDir, 'input.wav');
+  const outputPath = path.join(tempDir, 'output.wav');
+
+  try {
+    await fs.writeFile(inputPath, wavBuffer);
+
+    const cmd =
+      `ffmpeg -y -i "${inputPath}" -af "highshelf=f=${frequency}:g=${gainDb}" "${outputPath}"`;
+    await execAsync(cmd, { timeout: 60000 });
+
+    return await fs.readFile(outputPath);
+  } finally {
+    try {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    } catch {
+      // Ignore cleanup errors
+    }
+  }
+}
+

@@ -2,11 +2,15 @@
 
 /**
  * Calibrate backend instrument gains by rendering each instrument with sfizz
- * and measuring integrated loudness (LUFS) relative to Salamander Grand Piano.
+ * and measuring onset loudness (first 1s LUFS) relative to Salamander Grand Piano.
  *
- * Uses ffmpeg's loudnorm filter for LUFS measurement, which correctly handles
- * instruments with identical peaks but different perceived loudness (e.g. the
- * Discord GM bank normalizes all peaks to ~0.105 internally).
+ * Uses a short measurement window (first 1 second) to capture attack-phase
+ * loudness. This avoids the full-integrated-LUFS problem where sustaining
+ * instruments (strings, brass, pads) accumulate more loudness over time than
+ * decaying instruments (piano), causing over-attenuation in a musical mix.
+ *
+ * Still uses LUFS (perceptually weighted) rather than peak, which correctly
+ * handles the Discord GM bank (all peaks normalized to ~0.105 internally).
  *
  * Usage:
  *   npx tsx scripts/calibrate-backend-gains.ts --soundfonts-dir /path/to/soundfonts
@@ -156,12 +160,13 @@ function renderAndMeasure(
     return null;
   }
 
-  // Measure integrated loudness (LUFS) using ffmpeg's loudnorm filter.
+  // Measure onset loudness: trim to first 1 second, then compute integrated LUFS.
+  // Short window captures attack-phase balance without penalizing sustaining instruments.
   // loudnorm JSON is printed to stderr, so redirect 2>&1 to capture it.
   let lufs = -70; // Default for silent/failed measurement
   try {
     const output = execSync(
-      `ffmpeg -i "${outputPath}" -af loudnorm=print_format=json -f null - 2>&1`,
+      `ffmpeg -i "${outputPath}" -af "atrim=end=1,asetpts=N/SR/TB,loudnorm=print_format=json" -f null - 2>&1`,
       { stdio: 'pipe', timeout: 30000 }
     ).toString();
     const lufsMatch = output.match(/"input_i"\s*:\s*"(-?[\d.]+)"/);
@@ -215,7 +220,7 @@ function writeGainsToConfig(gains: Record<string, number>): void {
 function main(): void {
   const { soundfontsDir, dryRun, instrument } = parseArgs();
 
-  console.log('=== Backend Instrument Gain Calibration (LUFS) ===');
+  console.log('=== Backend Instrument Gain Calibration (1s onset LUFS) ===');
   console.log(`Soundfonts directory: ${soundfontsDir}`);
   console.log(`Mode: ${dryRun ? 'dry-run (no config changes)' : 'live (will update audioConfig.ts)'}`);
   if (instrument) {
@@ -255,7 +260,7 @@ function main(): void {
     return p;
   }
 
-  console.log(`Default calibration note: MIDI 60 (middle C), 4s duration`);
+  console.log(`Default calibration note: MIDI 60 (middle C), 4s render, 1s measurement window`);
   console.log(`Per-instrument overrides: ${Object.keys(CALIBRATION_NOTE).length} instruments`);
   console.log('');
 
@@ -328,7 +333,7 @@ function main(): void {
   // Compute gains using dB difference -> linear multiplier
   const gains: Record<string, number> = {};
 
-  console.log('--- Calibrated Gains (LUFS-based) ---');
+  console.log('--- Calibrated Gains (1s onset LUFS) ---');
   console.log(`${'Instrument'.padEnd(30)} ${'LUFS'.padStart(8)} ${'dB diff'.padStart(8)} ${'Gain'.padStart(8)}`);
   console.log('-'.repeat(58));
 

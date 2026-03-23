@@ -165,6 +165,13 @@ export async function setInstrument(type: InstrumentType): Promise<void> {
 }
 
 /**
+ * Get the master output GainNode (web only, returns null on native).
+ */
+export function getMasterOutput(): GainNode | null {
+  return null;
+}
+
+/**
  * Get the current instrument type.
  */
 export function getCurrentInstrument(): InstrumentType {

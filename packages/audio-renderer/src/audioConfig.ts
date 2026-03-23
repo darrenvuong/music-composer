@@ -28,8 +28,8 @@ export const BACKEND_SOFT_PEDAL_GAIN = 0.7;
 export const VOLUME_EXPRESSION_CURVE_POWER = 1;
 
 // --- Velocity / Dynamics ---
-/** Default MIDI velocity (0-127) when not specified */
-export const DEFAULT_VELOCITY = 80;
+/** Default MIDI velocity (0-127) when not specified — matches frontend's DEFAULT_PLAYBACK_VELOCITY (0.7 * 127 ≈ 89) */
+export const DEFAULT_VELOCITY = 89;
 /** Default velocity curve applied during MIDI export */
 export const DEFAULT_VELOCITY_CURVE = 'square' as const;
 
@@ -38,8 +38,21 @@ export const DEFAULT_VELOCITY_CURVE = 'square' as const;
 export const RELEASE_TAIL_SECONDS = 5;
 
 // --- Normalization ---
-/** Target peak level in dBFS for peak normalization */
-export const PEAK_NORMALIZE_TARGET_DB = -1;
+/** Target peak level in dBFS for peak normalization (used as true peak limit in LUFS mode). Max 0 for ffmpeg 4.x compat. */
+export const PEAK_NORMALIZE_TARGET_DB = 0;
+/** Target integrated loudness in LUFS. -9 matches frontend playback loudness. */
+export const LUFS_TARGET = -9;
+
+// --- Final Loudness ---
+/** Linear gain multiplier applied after LUFS normalization to match frontend loudness.
+ *  2.5 dB boost ≈ 1.334x. Peaks may exceed 0 dBTP (matching frontend behavior). */
+export const FINAL_LOUDNESS_BOOST = 1.334;
+
+// --- High Shelf EQ ---
+/** High shelf boost/cut in dB applied to final mix. 0 = no effect. Positive = brighter. */
+export const HIGH_SHELF_GAIN_DB = 2;
+/** High shelf frequency in Hz (everything above this is boosted/cut) */
+export const HIGH_SHELF_FREQUENCY = 4000;
 
 // --- Per-Instrument Backend Gain Normalization ---
 /**
@@ -47,175 +60,171 @@ export const PEAK_NORMALIZE_TARGET_DB = -1;
  * All instruments normalize to Salamander piano level.
  *
  * Calibrated via scripts/calibrate-backend-gains.ts — renders each instrument
- * with sfizz, measures integrated LUFS, computes gain = 10^((pianoLUFS - instrumentLUFS) / 20).
- * Discord GM instruments at -20.4 LUFS get gain ~0.19 (14.4 dB louder than piano).
+ * with sfizz, measures onset LUFS (first 1s) to capture attack-phase balance.
+ * gain = 10^((pianoLUFS - instrumentLUFS) / 20).
  *
  * Keys are frontend instrument IDs (same as SOUNDFONT_MAP keys).
  */
 export const BACKEND_INSTRUMENT_GAIN: Record<string, number> = {
   // GM 0-7: Piano
   'piano': 1.00,
-  'bright-piano': 2.85,
-  'electric-grand-piano': 1.43,
-  'honky-tonk-piano': 1.85,
-  'electric-piano-1': 0.73,
-  'electric-piano-2': 1.14,
-  'harpsichord': 2.49,
-  'clavinet': 0.19,
+  'bright-piano': 1.57,
+  'electric-grand-piano': 1.27,
+  'honky-tonk-piano': 1.20,
+  'electric-piano-1': 0.49,
+  'electric-piano-2': 0.99,
+  'harpsichord': 1.88,
+  'clavinet': 0.24,
   // GM 8-15: Chromatic Percussion
-  'celesta': 0.91,
-  'glockenspiel': 4.70,
-  'music-box': 0.19,
-  'vibraphone': 1.31,
-  'marimba': 1.82,
-  'xylophone': 2.47,
-  'tubular-bells': 1.63,
-  'dulcimer': 0.19,
+  'celesta': 0.64,
+  'glockenspiel': 4.16,
+  'music-box': 0.24,
+  'vibraphone': 0.96,
+  'marimba': 1.61,
+  'xylophone': 3.06,
+  'tubular-bells': 1.03,
+  'dulcimer': 0.24,
   // GM 16-23: Organ
-  'drawbar-organ': 1.87,
-  'percussive-organ': 0.19,
-  'rock-organ': 0.19,
-  'pipe-organ': 0.45,
-  'reed-organ': 0.19,
-  'accordion': 0.49,
-  'harmonica': 0.19,
-  'tango-accordion': 0.49,
+  'drawbar-organ': 2.31,
+  'percussive-organ': 0.24,
+  'rock-organ': 0.24,
+  'pipe-organ': 0.51,
+  'reed-organ': 0.24,
+  'accordion': 0.42,
+  'harmonica': 0.24,
+  'tango-accordion': 0.42,
   // GM 24-31: Guitar
-  'acoustic-guitar-nylon': 1.30,
-  'acoustic-guitar-steel': 3.74,
-  'electric-guitar-jazz': 1.21,
-  'electric-guitar-clean': 1.44,
-  'electric-guitar-muted': 1.55,
-  'overdriven-guitar': 0.70,
-  'distortion-guitar': 0.35,
-  'guitar-harmonics': 0.19,
+  'acoustic-guitar-nylon': 1.31,
+  'acoustic-guitar-steel': 2.26,
+  'electric-guitar-jazz': 0.68,
+  'electric-guitar-clean': 0.85,
+  'electric-guitar-muted': 0.91,
+  'overdriven-guitar': 0.72,
+  'distortion-guitar': 0.41,
+  'guitar-harmonics': 0.24,
   // GM 32-39: Bass
-  'acoustic-bass': 3.44,
-  'electric-bass': 1.05,
-  'electric-bass-pick': 0.19,
-  'fretless-bass': 0.19,
-  'slap-bass-1': 0.19,
-  'slap-bass-2': 0.19,
-  'synth-bass-1': 0.61,
-  'synth-bass-2': 1.01,
+  'acoustic-bass': 3.80,
+  'electric-bass': 0.76,
+  'electric-bass-pick': 0.24,
+  'fretless-bass': 0.24,
+  'slap-bass-1': 0.24,
+  'slap-bass-2': 0.24,
+  'synth-bass-1': 0.58,
+  'synth-bass-2': 0.65,
   // GM 40-47: Strings
-  'violin': 0.30,
-  'viola': 0.39,
-  'cello': 0.40,
-  'contrabass': 0.22,
-  'tremolo-strings': 0.36,
-  'pizzicato-strings': 0.73,
-  'harp': 1.11,
-  'timpani': 1.96,
+  'violin': 0.41,
+  'viola': 0.58,
+  'cello': 0.47,
+  'contrabass': 0.31,
+  'tremolo-strings': 0.44,
+  'pizzicato-strings': 0.90,
+  'harp': 1.07,
+  'timpani': 1.66,
   // GM 48-55: Ensemble
-  'string-ensemble-1': 0.52,
-  'string-ensemble-2': 0.35,
-  'synth-strings-1': 0.44,
-  'synth-strings-2': 0.62,
-  'choir-aahs': 0.81,
-  'voice-oohs': 0.19,
-  'synth-choir': 0.45,
-  'orchestra-hit': 0.19,
+  'string-ensemble-1': 0.76,
+  'string-ensemble-2': 0.64,
+  'synth-strings-1': 0.54,
+  'synth-strings-2': 0.66,
+  'choir-aahs': 0.61,
+  'voice-oohs': 0.24,
+  'synth-choir': 0.49,
+  'orchestra-hit': 0.24,
   // GM 56-63: Brass
-  'trumpet': 0.34,
-  'trombone': 0.33,
-  'tuba': 0.27,
-  'muted-trumpet': 0.34,
-  'french-horn': 0.36,
-  'brass-section': 0.47,
-  'synth-brass-1': 0.37,
-  'synth-brass-2': 0.62,
+  'trumpet': 0.46,
+  'trombone': 0.60,
+  'tuba': 0.34,
+  'muted-trumpet': 0.46,
+  'french-horn': 0.50,
+  'brass-section': 0.54,
+  'synth-brass-1': 0.39,
+  'synth-brass-2': 0.47,
   // GM 64-71: Reed
-  'soprano-sax': 0.90,
-  'alto-saxophone': 0.33,
-  'tenor-saxophone': 0.96,
-  'baritone-sax': 0.51,
-  'oboe': 0.51,
-  'english-horn': 0.37,
-  'bassoon': 0.35,
-  'clarinet': 1.01,
+  'soprano-sax': 1.03,
+  'alto-saxophone': 0.41,
+  'tenor-saxophone': 0.63,
+  'baritone-sax': 0.60,
+  'oboe': 0.70,
+  'english-horn': 0.51,
+  'bassoon': 0.39,
+  'clarinet': 2.32,
   // GM 72-79: Pipe
-  'piccolo': 0.46,
-  'flute': 0.42,
-  'recorder': 0.68,
-  'pan-flute': 0.19,
-  'blown-bottle': 0.19,
-  'shakuhachi': 0.19,
-  'whistle': 0.19,
-  'ocarina': 0.22,
+  'piccolo': 0.44,
+  'flute': 0.58,
+  'recorder': 0.97,
+  'pan-flute': 0.24,
+  'blown-bottle': 0.24,
+  'shakuhachi': 0.24,
+  'whistle': 0.24,
+  'ocarina': 0.27,
   // GM 80-87: Synth Lead
-  'lead-square': 0.33,
-  'lead-sawtooth': 0.19,
-  'lead-calliope': 0.26,
-  'lead-chiff': 0.19,
-  'lead-charang': 0.19,
-  'lead-voice': 0.19,
-  'lead-fifths': 0.51,
-  'lead-bass-lead': 0.44,
+  'lead-square': 0.37,
+  'lead-sawtooth': 0.24,
+  'lead-calliope': 0.31,
+  'lead-chiff': 0.24,
+  'lead-charang': 0.24,
+  'lead-voice': 0.24,
+  'lead-fifths': 0.58,
+  'lead-bass-lead': 0.52,
   // GM 88-95: Synth Pad
-  'pad-new-age': 0.79,
-  'pad-warm': 0.19,
-  'pad-polysynth': 0.19,
-  'pad-choir': 0.45,
-  'pad-bowed': 0.56,
-  'pad-metallic': 0.19,
-  'pad-halo': 0.19,
+  'pad-new-age': 0.55,
+  'pad-warm': 0.24,
+  'pad-polysynth': 0.24,
+  'pad-choir': 0.49,
+  'pad-bowed': 0.69,
+  'pad-metallic': 0.24,
+  'pad-halo': 0.24,
   'pad-sweep': 0.44,
   // GM 96-103: Synth Effects
-  'fx-rain': 0.19,
-  'fx-soundtrack': 0.56,
-  'fx-crystal': 0.25,
-  'fx-atmosphere': 0.19,
-  'fx-brightness': 0.19,
-  'fx-goblins': 0.46,
-  'fx-echoes': 0.19,
-  'fx-sci-fi': 0.51,
+  'fx-rain': 0.24,
+  'fx-soundtrack': 0.60,
+  'fx-crystal': 0.27,
+  'fx-atmosphere': 0.24,
+  'fx-brightness': 0.24,
+  'fx-goblins': 0.95,
+  'fx-echoes': 0.24,
+  'fx-sci-fi': 0.50,
   // GM 104-111: Ethnic
-  'sitar': 2.25,
-  'banjo': 0.19,
-  'shamisen': 0.19,
-  'koto': 0.19,
-  'kalimba': 0.19,
-  'bagpipe': 0.56,
-  'fiddle': 0.30,
-  'shanai': 0.70,
+  'sitar': 1.93,
+  'banjo': 0.24,
+  'shamisen': 0.24,
+  'koto': 0.24,
+  'kalimba': 0.24,
+  'bagpipe': 0.67,
+  'fiddle': 0.41,
+  'shanai': 0.76,
   // GM 112-119: Percussive
-  'tinkle-bell': 0.19,
-  'agogo': 0.19,
-  'steel-drums': 0.54,
-  'woodblock': 0.19,
-  'taiko-drum': 0.19,
-  'melodic-tom': 0.19,
-  'synth-drum': 0.95,
-  'reverse-cymbal': 0.19,
+  'tinkle-bell': 0.24,
+  'agogo': 0.24,
+  'steel-drums': 0.58,
+  'woodblock': 0.24,
+  'taiko-drum': 0.24,
+  'melodic-tom': 0.24,
+  'synth-drum': 1.17,
+  'reverse-cymbal': 0.24,
   // GM 120-127: Sound Effects
-  'guitar-fret-noise': 0.19,
-  'breath-noise': 0.19,
-  'seashore': 0.19,
-  'bird-tweet': 0.19,
-  'telephone-ring': 0.19,
-  'helicopter': 0.19,
-  'applause': 0.19,
-  'gunshot': 0.19,
+  'guitar-fret-noise': 0.24,
+  'breath-noise': 0.24,
+  'seashore': 0.24,
+  'bird-tweet': 0.24,
+  'telephone-ring': 0.24,
+  'helicopter': 0.24,
+  'applause': 0.24,
+  'gunshot': 0.24,
   // Non-GM
-  'drum-kit': 2.28,
+  'drum-kit': 2.83,
 };
-
-/** Minimum gain applied to any instrument (-6 dB floor) */
-const MINIMUM_INSTRUMENT_GAIN = 0.5;
 
 /**
  * Look up the backend gain multiplier for an instrument.
  * Returns 1.0 for unknown instruments.
  *
- * Applies square-root compression to the calibrated LUFS-based gains.
- * LUFS integrates loudness over time, which over-penalizes sustaining
- * instruments (strings, brass, pads) relative to decaying instruments
- * (piano). Square root halves the dB correction, producing more natural
- * balance in a musical mix. A minimum floor of 0.5 (-6 dB) ensures no
- * instrument becomes inaudible in the mix.
+ * Calibrated via scripts/calibrate-backend-gains.ts — renders each instrument
+ * with sfizz, measures onset LUFS (first 1s) to capture attack-phase balance.
+ * gain = 10^((pianoLUFS - instrumentLUFS) / 20).
+ *
+ * Values are applied directly (no compression) so each instrument matches
+ * Salamander piano level as calibrated.
  */
 export function getBackendInstrumentGain(instrumentId: string): number {
-  const calibrated = BACKEND_INSTRUMENT_GAIN[instrumentId] ?? 1.0;
-  return Math.max(MINIMUM_INSTRUMENT_GAIN, Math.sqrt(calibrated));
+  return BACKEND_INSTRUMENT_GAIN[instrumentId] ?? 1.0;
 }

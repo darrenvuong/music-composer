@@ -9,7 +9,7 @@ import './AudioPreview.css';
 interface AudioPreviewProps {
   src: string;
   onDownload: () => void;
-  format: 'mp3' | 'wav';
+  format: string;
 }
 
 export function AudioPreview({ src, onDownload, format }: AudioPreviewProps) {
@@ -32,6 +32,7 @@ export function AudioPreview({ src, onDownload, format }: AudioPreviewProps) {
   };
 
   const formatTime = (seconds: number) => {
+    if (!isFinite(seconds) || isNaN(seconds)) return '--:--';
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -72,7 +73,22 @@ export function AudioPreview({ src, onDownload, format }: AudioPreviewProps) {
         onTimeUpdate={(e) => {
           if (!isSeeking) setCurrentTime(e.currentTarget.currentTime);
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          if (isFinite(d)) {
+            setDuration(d);
+          } else {
+            // Chrome bug: MediaRecorder WebM blobs report Infinity duration.
+            // Seeking to a large value forces the browser to resolve it.
+            const audio = e.currentTarget;
+            audio.currentTime = 1e10;
+            audio.addEventListener('timeupdate', function resolve() {
+              audio.removeEventListener('timeupdate', resolve);
+              setDuration(audio.duration);
+              audio.currentTime = 0;
+            });
+          }
+        }}
         onEnded={() => setIsPlaying(false)}
       />
 

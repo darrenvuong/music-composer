@@ -14,23 +14,29 @@ import './ExportDropdown.css';
 interface ExportDropdownProps {
   composition: Composition;
   svgRef: React.RefObject<SVGElement | null>;
+  /** Trigger composition playback (for recording frontend mix). Calls onComplete when done. */
+  onTriggerPlayback?: (onComplete: () => void) => void;
 }
 
-export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
+export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: ExportDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showStemExport, setShowStemExport] = useState(false);
   const [audioFormat, setAudioFormat] = useState<'mp3' | 'wav'>('mp3');
   const [audioQuality, setAudioQuality] = useState<AudioQuality>('high');
+  const [previewSource, setPreviewSource] = useState<'backend' | 'frontend'>('backend');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const {
     isExporting,
+    isRecording,
     progress,
     error,
     audioPreviewUrl,
     exportMidi,
     exportPdf,
     exportAudio,
+    startFrontendMixRecording,
+    stopFrontendMixRecording,
     downloadPreviewedAudio,
     clearPreview,
   } = useExport();
@@ -52,7 +58,21 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
 
   const handleAudioExport = () => {
     clearPreview();
+    setPreviewSource('backend');
     withLock(() => exportAudio(composition, audioFormat, audioQuality));
+  };
+
+  const handleRecordFrontendMix = async () => {
+    if (!onTriggerPlayback) return;
+
+    clearPreview();
+    setPreviewSource('frontend');
+    await startFrontendMixRecording();
+
+    // Trigger playback — when it completes, stop recording
+    onTriggerPlayback(() => {
+      stopFrontendMixRecording(composition);
+    });
   };
 
   return (
@@ -65,14 +85,14 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
         <div className="export-dropdown-menu">
           {/* MIDI Export */}
           <div className="export-dropdown-option">
-            <button onClick={handleMidiExport} disabled={isExporting}>
+            <button onClick={handleMidiExport} disabled={isExporting || isRecording}>
               Export MIDI
             </button>
           </div>
 
           {/* PDF Export */}
           <div className="export-dropdown-option">
-            <button onClick={handlePdfExport} disabled={isExporting}>
+            <button onClick={handlePdfExport} disabled={isExporting || isRecording}>
               Export PDF
             </button>
           </div>
@@ -84,7 +104,7 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
                 setShowStemExport(true);
                 setIsOpen(false);
               }}
-              disabled={isExporting}
+              disabled={isExporting || isRecording}
             >
               Export Stems
             </button>
@@ -111,10 +131,23 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
                 <option value="studio">Studio (320k)</option>
               </select>
             </div>
-            <button onClick={handleAudioExport} disabled={isExporting}>
+            <button onClick={handleAudioExport} disabled={isExporting || isRecording}>
               {isExporting ? 'Rendering...' : 'Export Audio'}
             </button>
           </div>
+
+          {/* Frontend Mix Recording */}
+          {onTriggerPlayback && (
+            <div className="export-dropdown-option">
+              <button
+                onClick={handleRecordFrontendMix}
+                disabled={isExporting || isRecording}
+              >
+                {isRecording ? 'Recording...' : 'Record Frontend Mix'}
+              </button>
+              <span className="export-dropdown-hint">Records live playback as WebM</span>
+            </div>
+          )}
 
           {/* Progress bar */}
           {isExporting && (
@@ -127,13 +160,23 @@ export function ExportDropdown({ composition, svgRef }: ExportDropdownProps) {
             </div>
           )}
 
+          {/* Recording indicator */}
+          {isRecording && (
+            <div className="export-dropdown-recording-indicator">
+              Recording playback...
+            </div>
+          )}
+
           {/* Audio preview */}
           {audioPreviewUrl && (
             <AudioPreview
               src={audioPreviewUrl}
-              format={audioFormat}
+              format={previewSource === 'frontend' ? 'webm' : audioFormat}
               onDownload={() => {
-                const filename = `${composition.title || 'composition'}.${audioFormat}`;
+                const safeTitle = (composition.title || 'composition').replace(/[^a-z0-9]/gi, '_');
+                const filename = previewSource === 'frontend'
+                  ? `${safeTitle}_frontend_mix.webm`
+                  : `${safeTitle}.${audioFormat}`;
                 downloadPreviewedAudio(filename);
               }}
             />

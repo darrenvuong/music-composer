@@ -14,6 +14,7 @@ import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
 import { getVolumeAtTime, isSoftPedalActive } from './expressionHelpers';
 import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, SOFT_PEDAL_GAIN, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
 import { SOUNDFONT_MAP } from './instrumentLoader';
+import { Mp3Encoder } from '@breezystack/lamejs';
 
 export interface StemExportOptions {
   format: 'wav' | 'mp3';
@@ -367,13 +368,40 @@ function bufferToWav(buffer: AudioBuffer): Blob {
 }
 
 /**
- * Convert AudioBuffer to MP3 blob.
- * Note: MP3 encoding in browser requires a library like lamejs.
- * For now, we'll use WAV and note that MP3 should use backend.
+ * Convert AudioBuffer to MP3 blob using lamejs.
  */
-async function bufferToMp3(buffer: AudioBuffer): Promise<Blob> {
-  console.warn('Client-side MP3 encoding not implemented, using WAV');
-  return bufferToWav(buffer);
+function bufferToMp3(buffer: AudioBuffer, kbps: number = 192): Blob {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const encoder = new Mp3Encoder(numChannels, sampleRate, kbps);
+
+  // Convert Float32 samples to Int16
+  const toInt16 = (float32: Float32Array): Int16Array => {
+    const int16 = new Int16Array(float32.length);
+    for (let i = 0; i < float32.length; i++) {
+      const s = Math.max(-1, Math.min(1, float32[i]));
+      int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+    }
+    return int16;
+  };
+
+  const left = toInt16(buffer.getChannelData(0));
+  const right = numChannels > 1 ? toInt16(buffer.getChannelData(1)) : left;
+
+  // Encode in chunks to avoid blocking
+  const chunkSize = 1152;
+  const mp3Parts: Int8Array[] = [];
+  for (let i = 0; i < left.length; i += chunkSize) {
+    const leftChunk = left.subarray(i, i + chunkSize);
+    const rightChunk = right.subarray(i, i + chunkSize);
+    const mp3buf = encoder.encodeBuffer(leftChunk, rightChunk);
+    if (mp3buf.length > 0) mp3Parts.push(mp3buf);
+  }
+
+  const end = encoder.flush();
+  if (end.length > 0) mp3Parts.push(end);
+
+  return new Blob(mp3Parts, { type: 'audio/mp3' });
 }
 
 /**
@@ -390,7 +418,7 @@ export async function exportStem(
   options.onProgress?.(track.id, 50);
 
   const blob = options.format === 'mp3'
-    ? await bufferToMp3(buffer)
+    ? bufferToMp3(buffer)
     : bufferToWav(buffer);
   options.onProgress?.(track.id, 100);
 
@@ -441,3 +469,4 @@ export async function exportStemsAsZip(
 ): Promise<Blob> {
   throw new Error('ZIP export not implemented - use individual stem download');
 }
+

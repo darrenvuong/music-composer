@@ -24,7 +24,7 @@ import type {
   HairpinEvent,
 } from 'types';
 
-const DEFAULT_VELOCITY = 80;
+const DEFAULT_VELOCITY = 89;
 
 /**
  * General MIDI program number mapping for all 128 GM instruments.

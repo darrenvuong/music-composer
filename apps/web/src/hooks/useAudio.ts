@@ -23,6 +23,7 @@ interface PlaybackOptions {
   volumeEvents?: VolumeEvent[];
   metronome?: boolean;
   timeSignature?: { numerator: number; denominator: number };
+  onComplete?: () => void;
 }
 
 interface PlayNoteOptions {
@@ -174,7 +175,7 @@ export function useAudio(): UseAudioReturn {
     const signal = abortControllerRef.current.signal;
 
     try {
-      const { tempo = 120, pedalEvents, volumeEvents, metronome, timeSignature } = options;
+      const { tempo = 120, pedalEvents, volumeEvents, metronome, timeSignature, onComplete: externalOnComplete } = options;
       const ready = await ensureAudioReady();
       if (!ready || notes.length === 0) {
         isOperatingRef.current = false;
@@ -308,6 +309,7 @@ export function useAudio(): UseAudioReturn {
           setSustainingElementIds(new Set());
           clearAttackTimeouts();
           isOperatingRef.current = false;
+          externalOnComplete?.();
         },
       });
     } catch (error) {

@@ -57,6 +57,8 @@ export {
   // Debug counters
   getNotesPlayedCount,
   getNotesSkippedCount,
+  // Audio graph access (for recording)
+  getMasterOutput,
 } from './notePlayer';
 export type { ScheduledNote, PlayCompositionOptions, InstrumentType } from './notePlayer';
 
@@ -97,6 +99,10 @@ export {
   exportStemsAsZip,
 } from './stemExport';
 export type { StemExportOptions, ExportedStem } from './stemExport';
+
+// Frontend mix recording (captures live playback output)
+export { startRecording } from './recordMix';
+export type { RecordingSession } from './recordMix';
 
 // Instrument loudness measurement (console tool)
 export { measureInstrumentLevels } from './instrumentMeter';

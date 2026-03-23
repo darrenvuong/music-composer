@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "audiobuffer-to-wav": "^1.0.0",
+    "@breezystack/lamejs": "^1.2.7",
     "music-engine": "workspace:*",
     "smplr": "^0.16.4",
     "types": "workspace:*"

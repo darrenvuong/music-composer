@@ -6,6 +6,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Composition } from 'types';
 import { compositionToMidiBlob } from 'midi-exporter';
 import { exportSheetMusicToPdf } from 'pdf-exporter';
+import { initAudio, getMasterOutput, startRecording, type RecordingSession } from 'audio-bridge';
 import { downloadBlob, fetchWithProgress } from '../utils/download';
 import { ApiError } from '../utils/apiClient';
 import { logger } from '../utils/logger';
@@ -15,6 +16,7 @@ export type AudioQuality = 'standard' | 'high' | 'studio';
 
 export interface ExportState {
   isExporting: boolean;
+  isRecording: boolean;
   progress: number; // 0-100
   error: string | null;
   audioPreviewUrl: string | null;
@@ -24,6 +26,8 @@ export interface UseExportReturn extends ExportState {
   exportMidi: (composition: Composition) => Promise<void>;
   exportPdf: (svgElement: SVGElement, composition: Composition) => Promise<void>;
   exportAudio: (composition: Composition, format: 'mp3' | 'wav', quality: AudioQuality) => Promise<void>;
+  startFrontendMixRecording: () => void;
+  stopFrontendMixRecording: (composition: Composition) => Promise<void>;
   downloadPreviewedAudio: (filename: string) => void;
   clearPreview: () => void;
 }
@@ -37,6 +41,7 @@ function getExportErrorMessage(error: unknown): string {
 export function useExport(): UseExportReturn {
   const [state, setState] = useState<ExportState>({
     isExporting: false,
+    isRecording: false,
     progress: 0,
     error: null,
     audioPreviewUrl: null,
@@ -51,10 +56,14 @@ export function useExport(): UseExportReturn {
   // AbortController for cancelling pending operations on unmount
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // Active recording session
+  const recordingRef = useRef<RecordingSession | null>(null);
+
   // Cleanup on unmount: abort pending operations and revoke URL
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      recordingRef.current?.abort();
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
         previewUrlRef.current = null;
@@ -75,7 +84,7 @@ export function useExport(): UseExportReturn {
       // Don't log or setState for intentional abort cancellation
       if (error instanceof Error && error.name === 'AbortError') return;
       logger.error(`${name} failed`, error, { component: 'useExport', action: name });
-      setState(s => ({ ...s, isExporting: false, error: getExportErrorMessage(error) }));
+      setState(s => ({ ...s, isExporting: false, isRecording: false, error: getExportErrorMessage(error) }));
     } finally {
       isExportingRef.current = false;
     }
@@ -149,6 +158,59 @@ export function useExport(): UseExportReturn {
     });
   }, [executeExport]);
 
+  /**
+   * Start recording the frontend audio output.
+   * Call this BEFORE triggering playback. After playback completes,
+   * call stopFrontendMixRecording() to finalize.
+   */
+  const startFrontendMixRecording = useCallback(async () => {
+    await initAudio();
+    const master = getMasterOutput();
+    if (!master) {
+      setState(s => ({ ...s, error: 'Audio failed to initialize.' }));
+      return;
+    }
+
+    // Abort any existing recording
+    recordingRef.current?.abort();
+
+    // Revoke old preview
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
+
+    recordingRef.current = startRecording(master);
+    setState(s => ({ ...s, isRecording: true, audioPreviewUrl: null, error: null, progress: 0 }));
+  }, []);
+
+  /**
+   * Stop recording and produce the preview.
+   * Call this when playback completes (from onComplete callback).
+   */
+  const stopFrontendMixRecording = useCallback(async (composition: Composition) => {
+    const session = recordingRef.current;
+    if (!session) return;
+
+    recordingRef.current = null;
+
+    const blob = await session.stop();
+    const previewUrl = URL.createObjectURL(blob);
+    previewUrlRef.current = previewUrl;
+
+    const safeTitle = (composition.title || 'composition').replace(/[^a-z0-9]/gi, '_');
+    setState(s => ({
+      ...s,
+      isRecording: false,
+      progress: 100,
+      audioPreviewUrl: previewUrl,
+    }));
+
+    logger.info(`Frontend mix recorded: ${safeTitle}_frontend_mix.webm (${(blob.size / 1024).toFixed(0)} KB)`, {
+      component: 'useExport',
+    });
+  }, []);
+
   const downloadPreviewedAudio = useCallback((filename: string) => {
     if (state.audioPreviewUrl) {
       const a = document.createElement('a');
@@ -163,7 +225,9 @@ export function useExport(): UseExportReturn {
       URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
     }
-    setState(s => ({ ...s, audioPreviewUrl: null, progress: 0 }));
+    recordingRef.current?.abort();
+    recordingRef.current = null;
+    setState(s => ({ ...s, audioPreviewUrl: null, progress: 0, isRecording: false }));
   }, []);
 
   return {
@@ -171,6 +235,8 @@ export function useExport(): UseExportReturn {
     exportMidi,
     exportPdf,
     exportAudio,
+    startFrontendMixRecording,
+    stopFrontendMixRecording,
     downloadPreviewedAudio,
     clearPreview,
   };

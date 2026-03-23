@@ -37,6 +37,8 @@ export {
 export {
   applyReverbToWav,
   peakNormalizeWav,
+  lufsNormalizeWav,
+  applyHighShelfToWav,
   type ReverbOptions,
 } from './reverb';
 
@@ -56,6 +58,10 @@ export {
   BACKEND_SOFT_PEDAL_GAIN,
   VOLUME_EXPRESSION_CURVE_POWER,
   REVERB_IR_SEED,
+  LUFS_TARGET,
+  HIGH_SHELF_GAIN_DB,
+  HIGH_SHELF_FREQUENCY,
+  FINAL_LOUDNESS_BOOST,
 } from './audioConfig';
 
 // Instrument mapping (backend SFZ paths)
@@ -109,6 +115,9 @@ export {
 export {
   computeTrackAveragePan,
   applyStereoPanToWav,
+  computeTimePanEnvelope,
+  applyStereoPanEnvelope,
+  type PanEnvelopePoint,
 } from './stereoPan';
 
 // Note: velocity curve utilities live in audio-bridge (their canonical home)

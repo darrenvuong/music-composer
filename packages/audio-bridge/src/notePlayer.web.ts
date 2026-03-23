@@ -398,6 +398,13 @@ export function getCurrentInstrument(): InstrumentType {
 }
 
 /**
+ * Get the master output GainNode (for recording tap).
+ */
+export function getMasterOutput(): GainNode | null {
+  return masterOutput;
+}
+
+/**
  * Check if audio is initialized.
  */
 export function isAudioInitialized(): boolean {

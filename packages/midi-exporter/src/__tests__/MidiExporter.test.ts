@@ -50,12 +50,12 @@ describe('MidiExporter', () => {
     expect(notes[0].velocity).toBeCloseTo(100 / 127, 2);
   });
 
-  it('should use default velocity (80) when not specified', () => {
+  it('should use default velocity (89) when not specified', () => {
     const composition = compositionWithElements([
       createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }),
     ]);
     const notes = new Midi(compositionToMidi(composition)).tracks.filter(t => t.notes.length > 0)[0].notes;
-    expect(notes[0].velocity).toBeCloseTo(80 / 127, 2);
+    expect(notes[0].velocity).toBeCloseTo(89 / 127, 2);
   });
 
   it('should export time signature and key signature', () => {
