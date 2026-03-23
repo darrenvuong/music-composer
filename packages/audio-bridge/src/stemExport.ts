@@ -12,7 +12,7 @@ import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
 import { getVolumeAtTime, isSoftPedalActive } from './expressionHelpers';
-import { STEM_SAMPLE_RATE, REVERB_WET_MIX, DEFAULT_VELOCITY, SOFT_PEDAL_GAIN, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
+import { STEM_SAMPLE_RATE, STEM_REVERB_TAIL_SECONDS, STEM_MP3_KBPS, REVERB_DECAY, REVERB_WET_MIX, DEFAULT_VELOCITY, SOFT_PEDAL_GAIN, R2_PIANO_URL, R2_SOUNDFONT_URL, getInstrumentGain } from './audioConfig';
 import { SOUNDFONT_MAP } from './instrumentLoader';
 import { Mp3Encoder } from '@breezystack/lamejs';
 
@@ -45,8 +45,8 @@ function resolveGmSoundfontName(instrumentId: string | undefined): string {
  */
 function createOfflineReverbImpulse(
   context: OfflineAudioContext,
-  duration: number = 2.0,
-  decay: number = 2.0
+  duration: number = REVERB_DECAY,
+  decay: number = REVERB_DECAY
 ): AudioBuffer {
   const sampleRate = context.sampleRate;
   const length = sampleRate * duration;
@@ -286,7 +286,7 @@ async function renderTrackOffline(
     const noteEnd = note.startTime + durationToSeconds(note.duration, tempo);
     return noteEnd > latest ? noteEnd : latest;
   }, 0);
-  const duration = lastNoteEnd + 2; // Extra tail for reverb + sample release
+  const duration = lastNoteEnd + STEM_REVERB_TAIL_SECONDS; // Extra tail for reverb + sample release
 
   const offlineCtx = new OfflineAudioContext(2, Math.ceil(sampleRate * duration), sampleRate);
 
@@ -370,7 +370,7 @@ function bufferToWav(buffer: AudioBuffer): Blob {
 /**
  * Convert AudioBuffer to MP3 blob using lamejs.
  */
-function bufferToMp3(buffer: AudioBuffer, kbps: number = 192): Blob {
+function bufferToMp3(buffer: AudioBuffer, kbps: number = STEM_MP3_KBPS): Blob {
   const numChannels = buffer.numberOfChannels;
   const sampleRate = buffer.sampleRate;
   const encoder = new Mp3Encoder(numChannels, sampleRate, kbps);

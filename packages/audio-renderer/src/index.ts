@@ -62,6 +62,9 @@ export {
   HIGH_SHELF_GAIN_DB,
   HIGH_SHELF_FREQUENCY,
   FINAL_LOUDNESS_BOOST,
+  HAIRPIN_INTERPOLATION_STEPS,
+  HAIRPIN_CRESCENDO_MIN,
+  HAIRPIN_CRESCENDO_MAX,
 } from './audioConfig';
 
 // Instrument mapping (backend SFZ paths)

@@ -7,6 +7,8 @@
  * automatically when playback completes.
  */
 
+import { RECORD_REVERB_TAIL_MS } from './audioConfig';
+
 export interface RecordingSession {
   /** Call when playback is complete. Waits for reverb tail then stops. */
   stop: () => Promise<Blob>;
@@ -56,7 +58,7 @@ export function startRecording(masterOutput: GainNode): RecordingSession {
           masterOutput.disconnect(streamDest);
           resolve(new Blob(chunks, { type: mimeType }));
         }
-      }, 2000);
+      }, RECORD_REVERB_TAIL_MS);
     }),
 
     abort: () => {

@@ -15,6 +15,9 @@ import type { Composition, PedalEvent, VolumeEvent, HairpinEvent } from 'types';
 import {
   BACKEND_SOFT_PEDAL_GAIN,
   VOLUME_EXPRESSION_CURVE_POWER,
+  HAIRPIN_INTERPOLATION_STEPS,
+  HAIRPIN_CRESCENDO_MIN,
+  HAIRPIN_CRESCENDO_MAX,
 } from './audioConfig';
 import { parseWav } from './wavParser';
 
@@ -90,8 +93,9 @@ export function extractVolumeExpressionEnvelope(
   // Process hairpinEvents - generate interpolated CC11 points (15 steps)
   if (hairpinEvents) {
     for (const hairpin of hairpinEvents) {
-      const steps = 15;
+      const steps = HAIRPIN_INTERPOLATION_STEPS;
       const spanBeats = hairpin.endBeat - hairpin.startBeat;
+      const range = HAIRPIN_CRESCENDO_MAX - HAIRPIN_CRESCENDO_MIN;
 
       for (let i = 0; i <= steps; i++) {
         const fraction = i / steps;
@@ -99,11 +103,10 @@ export function extractVolumeExpressionEnvelope(
 
         let value: number;
         if (hairpin.direction === 'crescendo') {
-          // Ramp from ~0.3 to ~1.0
-          value = 0.3 + 0.7 * fraction;
+          value = HAIRPIN_CRESCENDO_MIN + range * fraction;
         } else {
-          // diminuendo: ramp from ~1.0 to ~0.3
-          value = 1.0 - 0.7 * fraction;
+          // diminuendo: ramp from max to min
+          value = HAIRPIN_CRESCENDO_MAX - range * fraction;
         }
 
         beatEvents.push({ beat: beatPos, cc11: value });

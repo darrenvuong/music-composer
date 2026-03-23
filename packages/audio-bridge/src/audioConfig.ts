@@ -64,6 +64,14 @@ export const R2_DRUM_MACHINE_URL = 'https://pub-8bac0334439c493dae12f9e622bc36fe
 // --- Stem Export ---
 /** Default sample rate for offline audio rendering */
 export const STEM_SAMPLE_RATE = 44100;
+/** Extra seconds added after the last note for reverb tail + sample release */
+export const STEM_REVERB_TAIL_SECONDS = 2;
+/** MP3 encoding bitrate in kbps for stem exports */
+export const STEM_MP3_KBPS = 192;
+
+// --- Recording ---
+/** Milliseconds to wait for reverb tail before stopping a live recording */
+export const RECORD_REVERB_TAIL_MS = 2000;
 
 // --- Per-Instrument Gain Normalization ---
 /**

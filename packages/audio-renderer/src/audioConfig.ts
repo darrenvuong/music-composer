@@ -26,6 +26,12 @@ export const PIANO_NOTE_HIGH = 108;
 export const BACKEND_SOFT_PEDAL_GAIN = 0.7;
 /** Exponent applied to combined CC7*CC11 volume (1 = linear, matching frontend's direct multiplier) */
 export const VOLUME_EXPRESSION_CURVE_POWER = 1;
+/** Number of interpolation steps for hairpin (crescendo/diminuendo) ramps */
+export const HAIRPIN_INTERPOLATION_STEPS = 15;
+/** Minimum gain level for crescendo start / diminuendo end (0-1) */
+export const HAIRPIN_CRESCENDO_MIN = 0.3;
+/** Maximum gain level for crescendo end / diminuendo start (0-1) */
+export const HAIRPIN_CRESCENDO_MAX = 1.0;
 
 // --- Velocity / Dynamics ---
 /** Default MIDI velocity (0-127) when not specified — matches frontend's DEFAULT_PLAYBACK_VELOCITY (0.7 * 127 ≈ 89) */
