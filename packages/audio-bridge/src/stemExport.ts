@@ -194,6 +194,7 @@ async function loadOfflineInstrument(
       const piano = new SplendidGrandPiano(ctx, {
         baseUrl: R2_PIANO_URL,
         destination: gainNode,
+        disableScheduler: true, // Required for OfflineAudioContext — bypasses setInterval queue
       });
       await piano.load;
       return {
@@ -212,6 +213,7 @@ async function loadOfflineInstrument(
       instrument: gmName,
       instrumentUrl: `${R2_SOUNDFONT_URL}/${gmName}-ogg.js`,
       destination: gainNode,
+      disableScheduler: true, // Required for OfflineAudioContext
     });
     await sf.load;
     return {

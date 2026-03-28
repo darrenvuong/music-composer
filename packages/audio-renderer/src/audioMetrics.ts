@@ -342,30 +342,39 @@ function computeAllSpectralMetrics(
       weightedSum += freq * mags[k];
       magSum += mags[k];
     }
-    totalCentroid += magSum > 0 ? weightedSum / magSum : 0;
 
-    // Rolloff (85%)
-    const rolloffThreshold = magSum * 0.85;
-    let cumulativeEnergy = 0;
-    let rolloffFreq = 0;
-    for (let k = 0; k < mags.length; k++) {
-      cumulativeEnergy += mags[k];
-      if (cumulativeEnergy >= rolloffThreshold) {
-        rolloffFreq = k * sampleRate / fftSize;
-        break;
+    // Skip silent/near-silent windows for centroid, rolloff, and flatness
+    // to avoid dragging averages toward 0 Hz with noise-floor data
+    const isSilentWindow = magSum < 1e-6;
+
+    if (!isSilentWindow) {
+      totalCentroid += weightedSum / magSum;
+
+      // Rolloff (85%)
+      const rolloffThreshold = magSum * 0.85;
+      let cumulativeEnergy = 0;
+      let rolloffFreq = 0;
+      for (let k = 0; k < mags.length; k++) {
+        cumulativeEnergy += mags[k];
+        if (cumulativeEnergy >= rolloffThreshold) {
+          rolloffFreq = k * sampleRate / fftSize;
+          break;
+        }
       }
-    }
-    totalRolloff += rolloffFreq;
+      totalRolloff += rolloffFreq;
 
-    // Spectral flatness (geometric mean / arithmetic mean of magnitude)
-    if (mags.length > 1) {
-      // Skip DC bin (index 0) for flatness
-      const magsNoDC = mags.subarray(1);
-      const gm = geometricMean(magsNoDC);
-      let am = 0;
-      for (let k = 0; k < magsNoDC.length; k++) am += magsNoDC[k];
-      am /= magsNoDC.length;
-      totalFlatness += am > 0 ? gm / am : 0;
+      // Spectral flatness (geometric mean / arithmetic mean of magnitude)
+      if (mags.length > 1) {
+        // Skip DC bin (index 0) for flatness
+        const magsNoDC = mags.subarray(1);
+        const gm = geometricMean(magsNoDC);
+        let am = 0;
+        for (let k = 0; k < magsNoDC.length; k++) am += magsNoDC[k];
+        am /= magsNoDC.length;
+        totalFlatness += am > 0 ? gm / am : 0;
+      }
+
+      windowCount++;
     }
 
     // Per-band energy and contrast
@@ -407,7 +416,6 @@ function computeAllSpectralMetrics(
     }
 
     prevMags = mags;
-    windowCount++;
   }
 
   // Handle signals shorter than fftSize
