@@ -51,12 +51,12 @@ export const LUFS_TARGET = -9;
 
 // --- Final Loudness ---
 /** Linear gain multiplier applied after LUFS normalization to match frontend loudness.
- *  2.5 dB boost ≈ 1.334x. Peaks may exceed 0 dBTP (matching frontend behavior). */
-export const FINAL_LOUDNESS_BOOST = 1.334;
+ *  1.1 dB boost ≈ 1.134x. Tuned via auto-tune to minimize clipping while preserving loudness. */
+export const FINAL_LOUDNESS_BOOST = 1.134;
 
 // --- High Shelf EQ ---
 /** High shelf boost/cut in dB applied to final mix. 0 = no effect. Positive = brighter. */
-export const HIGH_SHELF_GAIN_DB = 2;
+export const HIGH_SHELF_GAIN_DB = 4.5;
 /** High shelf frequency in Hz (everything above this is boosted/cut) */
 export const HIGH_SHELF_FREQUENCY = 4000;
 

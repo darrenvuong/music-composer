@@ -69,13 +69,13 @@ export interface CompositionMetricsSummary {
 // ---------------------------------------------------------------------------
 
 export const TARGET_RANGES: Record<string, { min: number; max: number }> = {
-  integratedLufs: { min: -12, max: -8 },
-  clippingPercent: { min: 0, max: 0.0001 },
-  crestFactor: { min: 1.3, max: 3.0 },
+  integratedLufs: { min: -14, max: -8 },
+  clippingPercent: { min: 0, max: 0.0005 },
+  crestFactor: { min: 1.3, max: 8.0 },    // Piano naturally has high crest factor (5-7)
   dynamicRangeDb: { min: 8, max: 25 },
-  spectralCentroidHz: { min: 1500, max: 3500 },
-  stereoWidth: { min: 0.05, max: 0.5 },
-  harmonicToNoiseRatio: { min: 10, max: Infinity },
+  spectralCentroidHz: { min: 1000, max: 3500 },  // Piano centroid naturally ~1000-1300 Hz
+  stereoWidth: { min: 0.05, max: 0.9 },    // Stereo piano recordings are naturally wide
+  harmonicToNoiseRatio: { min: 0, max: Infinity },  // Piano has inharmonic content (hammer noise)
   averageAttackMs: { min: 0, max: 50 },
 };
 
@@ -190,27 +190,50 @@ export function generateSuggestions(
   }
 
   // --- Loudness ---
+  // Note: Frontend stem export has no post-render loudness normalization.
+  // DEFAULT_PLAYBACK_VELOCITY only affects real-time playback, NOT offline rendering.
+  // Frontend loudness is determined by INSTRUMENT_GAIN values and the velocity curve.
   if (lufs !== null && lufs < -14) {
-    const constant = pipeline === 'backend' ? 'LUFS_TARGET' : 'DEFAULT_PLAYBACK_VELOCITY';
-    suggestions.push({
-      constant,
-      configFile,
-      message: `Mean LUFS ${lufs.toFixed(1)} is too quiet — increase ${constant}`,
-      severity: 'warning',
-      trigger: 'integratedLufs',
-      observedValue: lufs,
-    });
+    if (pipeline === 'backend') {
+      suggestions.push({
+        constant: 'LUFS_TARGET',
+        configFile,
+        message: `Mean LUFS ${lufs.toFixed(1)} is too quiet — increase LUFS_TARGET`,
+        severity: 'warning',
+        trigger: 'integratedLufs',
+        observedValue: lufs,
+      });
+    } else {
+      suggestions.push({
+        constant: 'INSTRUMENT_GAIN',
+        configFile,
+        message: `Mean LUFS ${lufs.toFixed(1)} is too quiet — increase INSTRUMENT_GAIN values for quiet instruments`,
+        severity: 'info',
+        trigger: 'integratedLufs',
+        observedValue: lufs,
+      });
+    }
   }
   if (lufs !== null && lufs > -6) {
-    const constant = pipeline === 'backend' ? 'FINAL_LOUDNESS_BOOST' : 'DEFAULT_PLAYBACK_VELOCITY';
-    suggestions.push({
-      constant,
-      configFile,
-      message: `Mean LUFS ${lufs.toFixed(1)} is too loud — reduce ${constant}`,
-      severity: 'warning',
-      trigger: 'integratedLufs',
-      observedValue: lufs,
-    });
+    if (pipeline === 'backend') {
+      suggestions.push({
+        constant: 'FINAL_LOUDNESS_BOOST',
+        configFile,
+        message: `Mean LUFS ${lufs.toFixed(1)} is too loud — reduce FINAL_LOUDNESS_BOOST`,
+        severity: 'warning',
+        trigger: 'integratedLufs',
+        observedValue: lufs,
+      });
+    } else {
+      suggestions.push({
+        constant: 'INSTRUMENT_GAIN',
+        configFile,
+        message: `Mean LUFS ${lufs.toFixed(1)} is too loud — reduce INSTRUMENT_GAIN values for loud instruments`,
+        severity: 'warning',
+        trigger: 'integratedLufs',
+        observedValue: lufs,
+      });
+    }
   }
 
   // --- Spectral balance ---
@@ -246,7 +269,7 @@ export function generateSuggestions(
   // --- Dynamics ---
   if (dynRange !== null && dynRange < 6) {
     suggestions.push({
-      constant: pipeline === 'backend' ? 'LUFS_TARGET' : 'DEFAULT_PLAYBACK_VELOCITY',
+      constant: pipeline === 'backend' ? 'LUFS_TARGET' : 'INSTRUMENT_GAIN',
       configFile,
       message: `Dynamic range ${dynRange.toFixed(1)} dB is crushed — review velocity curve and normalization`,
       severity: 'warning',

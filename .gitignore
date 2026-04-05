@@ -52,4 +52,4 @@ benchmarks/results/*.md
 test-results/
 
 # Auto-tune session outputs
-tuning-session-frontend/
+tuning-session*/

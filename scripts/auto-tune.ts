@@ -156,7 +156,7 @@ function runBackendRender(midiFiles: string[], soundfontsDir: string, outputDir:
   try {
     execSync(
       `npx tsx scripts/render-midi-files.ts --soundfonts-dir "${soundfontsDir}" --midi ${midiArgs} --output-dir "${outputDir}" --json`,
-      { cwd: path.resolve(__dirname, '..'), stdio: 'pipe', timeout: 600000 }
+      { cwd: path.resolve(__dirname, '..'), stdio: 'inherit', timeout: 3600000 }
     );
   } catch (err: unknown) {
     // The script may exit with code 1 if some renders fail, but still produce a report
@@ -177,7 +177,7 @@ function runFrontendRender(midiFiles: string[], outputDir: string): TuningReport
   try {
     execSync(
       `npx tsx scripts/render-midi-frontend.ts --midi ${midiArgs} --output-dir "${outputDir}" --json --no-server`,
-      { cwd: path.resolve(__dirname, '..'), stdio: 'pipe', timeout: 600000 }
+      { cwd: path.resolve(__dirname, '..'), stdio: 'inherit', timeout: 3600000 }
     );
   } catch (err: unknown) {
     const stderr = (err as any)?.stderr?.toString() || '';
@@ -205,7 +205,6 @@ const STEP_SIZES: Record<string, number> = {
   STEREO_PAN_RANGE: 0.05,
   REVERB_WET_MIX: 0.02,
   REVERB_DECAY: 0.2,
-  DEFAULT_PLAYBACK_VELOCITY: 0.05,
   DEFAULT_VELOCITY: 5,
 };
 
@@ -239,7 +238,6 @@ function applySuggestion(
   // Sanity bounds
   if (constantName === 'REVERB_WET_MIX') newValue = Math.max(0, Math.min(1, newValue));
   if (constantName === 'STEREO_PAN_RANGE') newValue = Math.max(0, Math.min(1, newValue));
-  if (constantName === 'DEFAULT_PLAYBACK_VELOCITY') newValue = Math.max(0.1, Math.min(1, newValue));
   if (constantName === 'FINAL_LOUDNESS_BOOST') newValue = Math.max(0.5, Math.min(3, newValue));
   if (constantName === 'LUFS_TARGET') newValue = Math.max(-20, Math.min(-3, newValue));
   if (constantName === 'HIGH_SHELF_GAIN_DB') newValue = Math.max(-6, Math.min(6, newValue));

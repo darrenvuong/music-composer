@@ -25,7 +25,6 @@ import type {
   TempoEvent,
   TimeSignatureEvent,
   VolumeEvent,
-  PedalEvent,
 } from 'types';
 import { createTrack, generateId } from 'music-engine/factories';
 import { gmProgramToInstrumentId } from './gmInstrumentMap';
