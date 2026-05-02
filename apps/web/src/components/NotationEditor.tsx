@@ -11,6 +11,7 @@ import { useClipboard } from '../hooks/useClipboard';
 import { useOperationLock } from '../hooks/useOperationLock';
 import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackState';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
+import { useKeyboardNoteEntry } from '../hooks/useKeyboardNoteEntry';
 import { useSelectedElement } from '../hooks/useSelectedElement';
 import { useDemoLoader } from '../hooks/useDemoLoader';
 import {
@@ -70,6 +71,7 @@ export function NotationEditor() {
 
   // Track selection state (from shared store)
   const selectedTrackId = useEditorStore((state) => state.selectedTrackId);
+  const selectedStaveIndex = useEditorStore((state) => state.selectedStaveIndex);
   const setSelectedTrack = useEditorStore((state) => state.setSelectedTrack);
   const setSelectedStave = useEditorStore((state) => state.setSelectedStave);
 
@@ -513,13 +515,72 @@ export function NotationEditor() {
     onDelete: handleDeleteSelected,
   });
 
+  // Keyboard-driven note entry (A-G for notes, 1-5 for duration, etc.)
+  // Completely separate code path from mouse-click input
+  const handleKeyboardNoteEntry = useCallback((pitch: Pitch, duration: Duration, options?: { chordType?: import('music-engine').ChordType }) => {
+    appendElement(pitch, duration, { isRest: false, chordType: options?.chordType ?? 'none' });
+    setSelectedElementId(null);
+  }, [appendElement, setSelectedElementId]);
+
+  const handleKeyboardRestEntry = useCallback((duration: Duration) => {
+    appendElement({ step: 'B', octave: 4, alter: 0 }, duration, { isRest: true, chordType: 'none' });
+    setSelectedElementId(null);
+  }, [appendElement, setSelectedElementId]);
+
+  const handleKeyboardPlayNote = useCallback((pitch: Pitch, duration: Duration) => {
+    const currentTrackId = useEditorStore.getState().selectedTrackId;
+    const track = composition?.tracks.find(t => t.id === currentTrackId);
+    playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId: track?.instrumentId });
+  }, [composition, playNote]);
+
+  const handleKeyboardOctaveShift = useCallback((direction: 1 | -1) => {
+    // Shift selected note by octave (12 semitones = 7 diatonic steps)
+    if (!selectedElementId || !composition) return;
+
+    const track = composition.tracks.find(t => t.id === selectedTrackId);
+    const instrument = track?.instrumentId ? getInstrument(track.instrumentId) : undefined;
+    const range = instrument?.writtenRange ? parsePitchRange(instrument.writtenRange) : null;
+    if (!range) return;
+
+    updateElementById(selectedElementId, (element) => {
+      if (element.type === 'note' && 'pitch' in element) {
+        const note = element as { type: 'note'; pitch: Pitch };
+        const newPitch: Pitch = { ...note.pitch, octave: note.pitch.octave + direction };
+        const midi = pitchToMidi(newPitch);
+        if (midi >= range.low && midi <= range.high) {
+          return { ...element, pitch: newPitch };
+        }
+      }
+      if (element.type === 'chord' && 'notes' in element) {
+        const chord = element as { type: 'chord'; notes: { pitch: Pitch }[] };
+        const newNotes = chord.notes.map(n => {
+          const newPitch: Pitch = { ...n.pitch, octave: n.pitch.octave + direction };
+          const midi = pitchToMidi(newPitch);
+          if (midi >= range.low && midi <= range.high) {
+            return { ...n, pitch: newPitch };
+          }
+          return n;
+        });
+        return { ...element, notes: newNotes };
+      }
+      return element;
+    });
+  }, [selectedElementId, composition, selectedTrackId, updateElementById]);
+
+  useKeyboardNoteEntry({
+    onNoteEntry: handleKeyboardNoteEntry,
+    onRestEntry: handleKeyboardRestEntry,
+    onPlayNote: handleKeyboardPlayNote,
+    onOctaveShift: handleKeyboardOctaveShift,
+  });
+
   // Get effective duration (with dot applied if needed)
   const getEffectiveDuration = useCallback((): Duration => {
     return isDotted ? applyDot(selectedDuration) : selectedDuration;
   }, [selectedDuration, isDotted]);
 
   // Handle staff click - add note/rest/chord
-  const handleStaffClick = useCallback((pitch: Pitch) => {
+  const handleStaffClick = useCallback((pitch: Pitch, measureIndex?: number) => {
     const duration = getEffectiveDuration();
 
     // Play sound (unless rest)
@@ -533,8 +594,8 @@ export function NotationEditor() {
       playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId });
     }
 
-    // Add to composition
-    appendElement(pitch, duration, { isRest: isRestMode, chordType });
+    // Add to composition (measureIndex passed for auto rest-fill)
+    appendElement(pitch, duration, { isRest: isRestMode, chordType, targetMeasureIndex: measureIndex });
 
     // Clear selection when adding new notes
     setSelectedElementId(null);
@@ -1077,6 +1138,7 @@ export function NotationEditor() {
             sustainingElementIds={sustainingElementIds}
             selectedElementId={selectedElementId}
             selectedTrackId={selectedTrackId}
+            selectedStaveIndex={selectedStaveIndex}
             onStaffClick={handleStaffClick}
             onNoteClick={handleNoteClick}
             onTrackSelect={handleTrackSelect}

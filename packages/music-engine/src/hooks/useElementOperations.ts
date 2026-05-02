@@ -32,11 +32,11 @@ export function useElementOperations() {
     (
       pitch: Pitch,
       duration: Duration,
-      options: { isRest?: boolean; chordType?: ChordType } = {}
+      options: { isRest?: boolean; chordType?: ChordType; targetMeasureIndex?: number } = {}
     ) => {
       if (!composition) return;
 
-      const { isRest = false, chordType = 'none' } = options;
+      const { isRest = false, chordType = 'none', targetMeasureIndex } = options;
 
       // Read track/stave/voice indices directly from the store to get the
       // latest values, avoiding stale closures when stave selection and note
@@ -58,8 +58,37 @@ export function useElementOperations() {
       const voice = getVoiceFromTrack(track, partId, voiceId);
       if (!voice) return;
 
-      // Get or create the last measure
-      let measure = voice.measures[voice.measures.length - 1];
+      // When a target measure is specified (click-to-measure), fill all preceding
+      // measures with whole rests so the user doesn't have to add them manually.
+      // The target measure itself is left without trailing rests so the user can
+      // add more notes naturally.
+      let targetMeasure: typeof voice.measures[0] | undefined;
+      if (targetMeasureIndex !== undefined) {
+        const wholeRestDuration: Duration = { numerator: 1, denominator: 1 };
+        const initialLength = voice.measures.length;
+
+        for (let i = 0; i < targetMeasureIndex; i++) {
+          if (i < initialLength) {
+            const existing = voice.measures[i];
+            if (existing.elements.length === 0) {
+              addElement(track.id, partId, voiceId, existing.id, createRest(wholeRestDuration));
+            }
+          } else {
+            const newMeasure = createMeasure(i + 1, [createRest(wholeRestDuration)]);
+            addMeasure(track.id, partId, voiceId, newMeasure);
+          }
+        }
+
+        if (targetMeasureIndex < initialLength) {
+          targetMeasure = voice.measures[targetMeasureIndex];
+        } else {
+          targetMeasure = createMeasure(targetMeasureIndex + 1);
+          addMeasure(track.id, partId, voiceId, targetMeasure);
+        }
+      }
+
+      // Use target measure if specified, otherwise append to last measure
+      let measure = targetMeasure ?? voice.measures[voice.measures.length - 1];
 
       if (!measure || isMeasureFull(measure.elements, composition.timeSignature)) {
         const newMeasure = createMeasure(voice.measures.length + 1);

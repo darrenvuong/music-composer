@@ -26,14 +26,22 @@ export interface CollectedNote {
 }
 
 /**
- * Find which stave the click Y position is within.
- * Returns the stave info including trackId and staveIndex.
+ * Find which stave the click position is within.
+ * When clickX is provided, also matches by measure X boundaries.
+ * Returns the stave info including trackId, staveIndex, and measureIndex.
  */
-export function findStaveAtPosition(clickY: number, staves: StaveInfo[]): StaveInfo | null {
+export function findStaveAtPosition(clickY: number, staves: StaveInfo[], clickX?: number): StaveInfo | null {
   for (const stave of staves) {
     const topBound = stave.topLineY - stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
     const bottomBound = stave.bottomLineY + stave.lineSpacing * LAYOUT.LEDGER_LINE_RANGE;
     if (clickY >= topBound && clickY <= bottomBound) {
+      // If X is provided and stave has X bounds, match by measure too
+      if (clickX !== undefined && stave.startX !== undefined && stave.endX !== undefined) {
+        if (clickX >= stave.startX && clickX <= stave.endX) {
+          return stave;
+        }
+        continue; // Y matched but X didn't — check next stave entry (different measure)
+      }
       return stave;
     }
   }

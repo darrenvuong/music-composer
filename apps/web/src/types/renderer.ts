@@ -59,6 +59,12 @@ export interface StaveInfo {
   staveIndex: number;
   /** Optional pitch range (MIDI) for clamping click input */
   pitchRange?: { low: number; high: number };
+  /** Measure index this stave segment represents */
+  measureIndex?: number;
+  /** X coordinate of the left edge of this measure */
+  startX?: number;
+  /** X coordinate of the right edge of this measure */
+  endX?: number;
 }
 
 // ============================================================================

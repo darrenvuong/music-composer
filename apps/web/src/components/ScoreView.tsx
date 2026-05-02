@@ -33,6 +33,9 @@ interface StaveInfo {
   trackIndex: number;  // Index of the track
   staveIndex: number;  // Which stave within the track (for multi-stave instruments)
   pitchRange?: { low: number; high: number }; // MIDI range for click clamping
+  measureIndex?: number;  // Which measure this stave segment represents
+  startX?: number;        // Left edge X coordinate
+  endX?: number;          // Right edge X coordinate
 }
 
 interface ScoreViewProps {
@@ -44,7 +47,8 @@ interface ScoreViewProps {
   sustainingElementIds?: Set<string>;
   selectedElementId?: string | null;
   selectedTrackId?: string | null;
-  onStaffClick?: (pitch: Pitch) => void;
+  selectedStaveIndex?: number;
+  onStaffClick?: (pitch: Pitch, measureIndex?: number) => void;
   onNoteClick?: (elementId: string) => void;
   onTrackSelect?: (trackId: string, staveIndex: number) => void;
   /** Callback reporting the count of notes/chords actually rendered (excludes rests) */
@@ -60,6 +64,7 @@ export function ScoreView({
   sustainingElementIds,
   selectedElementId,
   selectedTrackId,
+  selectedStaveIndex,
   onStaffClick,
   onNoteClick,
   onTrackSelect,
@@ -143,6 +148,7 @@ export function ScoreView({
             keySignature,
             selectedElementId,
             selectedTrackId,
+            selectedStaveIndex,
             stavesRef.current,
             collectedNotes,
             trackStaveInfo.length > 1,
@@ -265,7 +271,7 @@ export function ScoreView({
         (svgRef as React.MutableRefObject<SVGElement | null>).current = svgElement;
       }
     }
-  }, [composition, width, selectedElementId, selectedTrackId, onRenderComplete, svgRef]);
+  }, [composition, width, selectedElementId, selectedTrackId, selectedStaveIndex, onRenderComplete, svgRef]);
 
   useEffect(() => {
     render();
@@ -308,8 +314,8 @@ export function ScoreView({
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
 
-    // Find which stave (and thus track) was clicked
-    const clickedStave = findStaveAtPosition(clickY, stavesRef.current);
+    // Find which stave and measure was clicked
+    const clickedStave = findStaveAtPosition(clickY, stavesRef.current, clickX);
 
     if (clickedStave) {
       // Notify track/stave selection (always update so stave index tracks correctly)
@@ -330,7 +336,7 @@ export function ScoreView({
       if (onStaffClick) {
         const pitch = getPitchFromClick(clickY, [clickedStave]);
         if (pitch) {
-          onStaffClick(pitch);
+          onStaffClick(pitch, clickedStave.measureIndex);
         }
       }
     }
@@ -385,6 +391,7 @@ function renderTrackRow(
   keySignature: { fifths: number },
   selectedElementId: string | null | undefined,
   selectedTrackId: string | null | undefined,
+  selectedStaveIndex: number | undefined,
   stavesInfo: StaveInfo[],
   collectedNotes: CollectedNote[],
   hasMultipleTracks: boolean,
@@ -459,14 +466,13 @@ function renderTrackRow(
       }
     }
 
-    // Draw selection highlight for selected track (before drawing stave)
-    // Only show when multiple tracks exist — single track highlight is visual noise
+    // Draw selection highlight for active stave (before drawing stave)
     const isSelectedTrack = trackId === selectedTrackId;
-    if (isSelectedTrack && hasMultipleTracks) {
+    const isSelectedStave = isSelectedTrack && staveIndex === (selectedStaveIndex ?? 0);
+    if (isSelectedStave) {
       context.save();
-      context.setFillStyle('rgba(25, 118, 210, 0.08)'); // Light blue
+      context.setFillStyle('rgba(25, 118, 210, 0.07)');
       const highlightPadding = 5;
-      // Calculate highlight rectangle based on stave position
       const highlightY = rowY + highlightPadding;
       const highlightHeight = LAYOUT.STAVE_HEIGHT - highlightPadding * 4;
       context.fillRect(x, highlightY, staveWidth, highlightHeight);
@@ -479,7 +485,7 @@ function renderTrackRow(
     const topLineY = stave.getYForLine(0);
     const bottomLineY = stave.getYForLine(4);
     const lineSpacing = (bottomLineY - topLineY) / 4;
-    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackId, trackIndex, staveIndex, pitchRange });
+    stavesInfo.push({ topLineY, bottomLineY, lineSpacing, clef, trackId, trackIndex, staveIndex, pitchRange, measureIndex, startX: x, endX: x + staveWidth });
 
     // Draw track name at start of first system
     if (showTrackName && isFirstInRow) {
@@ -513,7 +519,8 @@ function renderTrackRow(
       context.restore();
     }
 
-    // Render notes and collect them for pedal rendering
+    // Untouched measures (no data) render as bare staves — no notes, no rests.
+    // Real rests only appear when actually present in the measure data.
     if (measure && measure.elements.length > 0) {
       const { staveNotes, flatElements } = renderMeasureNotes(
         context,
@@ -527,7 +534,6 @@ function renderTrackRow(
         selectedElementId
       );
 
-      // Calculate beat position for each note in this measure
       const measureStartBeat = measureIndex * beatsPerMeasure;
       let currentBeat = measureStartBeat;
 
@@ -540,7 +546,6 @@ function renderTrackRow(
             globalBeat: currentBeat,
             rowIndex,
           });
-          // Advance beat by note duration
           currentBeat += (el.duration.numerator / el.duration.denominator) * beatsPerMeasure;
         }
       });

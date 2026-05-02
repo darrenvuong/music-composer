@@ -56,10 +56,11 @@ export function useKeyboardShortcuts({
         onPaste();
       }
       // Arrow keys for pitch editing (when element is selected)
-      else if (e.key === 'ArrowUp' && selectedElementId) {
+      // Shift+Arrow is reserved for octave shift in useKeyboardNoteEntry
+      else if (e.key === 'ArrowUp' && !e.shiftKey && selectedElementId) {
         e.preventDefault();
         onPitchShift(1);
-      } else if (e.key === 'ArrowDown' && selectedElementId) {
+      } else if (e.key === 'ArrowDown' && !e.shiftKey && selectedElementId) {
         e.preventDefault();
         onPitchShift(-1);
       }
