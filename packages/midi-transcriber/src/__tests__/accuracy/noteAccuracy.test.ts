@@ -144,7 +144,6 @@ describe('Note Accuracy', () => {
       });
 
       // Log score for tracking
-      console.log(`C major scale accuracy: F=${accuracy.fMeasure.toFixed(3)}, P=${accuracy.precision.toFixed(3)}, R=${accuracy.recall.toFixed(3)}`);
 
       expect(accuracy.fMeasure).toBeGreaterThanOrEqual(0.9);
     });
@@ -211,8 +210,6 @@ describe('Note Accuracy', () => {
       });
 
       // Log score for tracking
-      console.log(`Multi-track accuracy: F=${accuracy.fMeasure.toFixed(3)}, P=${accuracy.precision.toFixed(3)}, R=${accuracy.recall.toFixed(3)}`);
-      console.log(`  Matched: ${accuracy.matched}/${allReference.length}, FP=${accuracy.falsePositives}, FN=${accuracy.falseNegatives}`);
 
       expect(accuracy.recall).toBeGreaterThanOrEqual(0.9);
     });
@@ -243,8 +240,6 @@ describe('Note Accuracy', () => {
       });
 
       // Log score for tracking
-      console.log(`Dense passage accuracy: F=${accuracy.fMeasure.toFixed(3)}, P=${accuracy.precision.toFixed(3)}, R=${accuracy.recall.toFixed(3)}`);
-      console.log(`  Notes: ${result.parsed.notes.length}/64 extracted`);
 
       // All 64 notes should be captured
       expect(accuracy.recall).toBe(1.0);

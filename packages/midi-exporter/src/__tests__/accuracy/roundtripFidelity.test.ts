@@ -166,7 +166,6 @@ describe('Round-trip Fidelity', () => {
       ]);
 
       const report = measureRoundtripFidelity(composition);
-      console.log('Simple melody fidelity:', JSON.stringify(report, null, 2));
 
       expect(report.pitchAccuracy).toBe(1.0);
       expect(report.noteCountMatch).toBe(true);
@@ -211,7 +210,6 @@ describe('Round-trip Fidelity', () => {
       ]);
 
       const report = measureRoundtripFidelity(composition);
-      console.log('Chord fidelity:', JSON.stringify(report, null, 2));
 
       expect(report.noteCountMatch).toBe(true);
       expect(report.pitchAccuracy).toBe(1.0);
@@ -283,7 +281,6 @@ describe('Round-trip Fidelity', () => {
       });
 
       const report = measureRoundtripFidelity(composition);
-      console.log('Multi-measure fidelity:', JSON.stringify(report, null, 2));
 
       expect(report.overallScore).toBeGreaterThanOrEqual(0.8);
     });
@@ -303,7 +300,6 @@ describe('Round-trip Fidelity', () => {
       );
 
       const report = measureRoundtripFidelity(composition);
-      console.log('Tempo+key fidelity:', JSON.stringify(report, null, 2));
 
       expect(report.tempoPreserved).toBe(true);
       expect(report.keySignaturePreserved).toBe(true);
@@ -356,7 +352,6 @@ describe('Round-trip Fidelity', () => {
 
       for (const composition of compositions) {
         const report = measureRoundtripFidelity(composition);
-        console.log('Fidelity report:', JSON.stringify(report, null, 2));
 
         expect(report.pitchAccuracy).toBeGreaterThanOrEqual(0);
         expect(report.pitchAccuracy).toBeLessThanOrEqual(1);

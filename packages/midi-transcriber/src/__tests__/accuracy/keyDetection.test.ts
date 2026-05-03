@@ -166,7 +166,6 @@ describe('Key Detection Accuracy', () => {
       expect(result.inferredKey.confidence).toBeGreaterThan(0.5);
 
       // Log score for tracking
-      console.log(`C major detection: fifths=${result.inferredKey.keySignature?.fifths}, mode=${result.inferredKey.keySignature?.mode}, confidence=${result.inferredKey.confidence.toFixed(3)}`);
     });
   });
 
@@ -185,7 +184,6 @@ describe('Key Detection Accuracy', () => {
       expect(result.inferredKey.confidence).toBeGreaterThan(0.3);
 
       // Log score for tracking
-      console.log(`Modulating key detection: fifths=${fifths}, mode=${result.inferredKey.keySignature?.mode}, confidence=${result.inferredKey.confidence.toFixed(3)}`);
     });
   });
 
@@ -218,10 +216,8 @@ describe('Key Detection Accuracy', () => {
       const accuracy = correctCount / MAJOR_KEYS.length;
 
       // Log detailed results for tracking
-      console.log(`\nKey detection accuracy: ${correctCount}/${MAJOR_KEYS.length} (${(accuracy * 100).toFixed(1)}%)`);
       for (const r of results) {
         const status = r.correct ? 'OK' : 'MISS';
-        console.log(`  [${status}] ${r.name}: expected fifths=${r.expected}, detected=${r.detected}`);
       }
 
       // Assert at least 75% correct (9 out of 13, accounting for enharmonic pairs)
@@ -240,7 +236,6 @@ describe('Key Detection Accuracy', () => {
       expect(result.inferredKey.keySignature?.mode).toBe('minor');
       expect(result.inferredKey.confidence).toBeGreaterThan(0.3);
 
-      console.log(`A minor detection: fifths=${result.inferredKey.keySignature?.fifths}, mode=${result.inferredKey.keySignature?.mode}, confidence=${result.inferredKey.confidence.toFixed(3)}`);
     });
   });
 
@@ -274,10 +269,8 @@ describe('Key Detection Accuracy', () => {
 
       const accuracy = correctCount / MINOR_KEYS.length;
 
-      console.log(`\nMinor key detection accuracy: ${correctCount}/${MINOR_KEYS.length} (${(accuracy * 100).toFixed(1)}%)`);
       for (const r of results) {
         const status = r.correct ? 'OK' : 'MISS';
-        console.log(`  [${status}] ${r.name}: expected fifths=${r.expected} minor, detected fifths=${r.detected} ${r.detectedMode}`);
       }
 
       // Lower threshold than major keys (50%) because minor/relative-major

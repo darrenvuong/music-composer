@@ -51,9 +51,6 @@ describe('Stress Tests — Benchmark Generators', () => {
         const expectedMin = EXPECTED_MIN_NOTES[entry.name];
         if (expectedMin !== undefined) {
           const threshold = Math.floor(expectedMin * 0.8);
-          console.log(
-            `${entry.name}: ${result.parsed.notes.length} notes (expected >= ${threshold}, min ${expectedMin})`
-          );
           expect(result.parsed.notes.length).toBeGreaterThanOrEqual(threshold);
         }
       });

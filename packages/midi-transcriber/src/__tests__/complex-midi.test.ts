@@ -11,6 +11,7 @@
  * Uses programmatically generated fixtures for controlled, reliable tests.
  */
 
+import { Midi } from '@tonejs/midi';
 import { transcribeMidi, summarizeTranscription } from '../transcriber';
 import { toComposition } from '../toComposition';
 import {
@@ -235,8 +236,6 @@ describe('Complex MIDI Transcription', () => {
 
   describe('Error resilience', () => {
     it('handles empty MIDI gracefully', () => {
-      // Create minimal valid MIDI
-      const { Midi } = require('@tonejs/midi');
       const midi = new Midi();
       const buffer = midi.toArray().buffer;
 
@@ -247,7 +246,6 @@ describe('Complex MIDI Transcription', () => {
     });
 
     it('handles single note MIDI', () => {
-      const { Midi } = require('@tonejs/midi');
       const midi = new Midi();
       const track = midi.addTrack();
       track.addNote({ midi: 60, time: 0, duration: 0.5 });
@@ -261,7 +259,6 @@ describe('Complex MIDI Transcription', () => {
     });
 
     it('handles very long MIDI (20+ measures)', () => {
-      const { Midi } = require('@tonejs/midi');
       const midi = new Midi();
       midi.header.setTempo(120);
       const track = midi.addTrack();

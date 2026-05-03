@@ -87,8 +87,6 @@ describe('Rhythm Accuracy', () => {
 
       const accuracy = quarterNotes.length / noteCount;
 
-      console.log(`Quarter note accuracy: ${quarterNotes.length}/${noteCount} (${(accuracy * 100).toFixed(1)}%)`);
-      console.log(`  Durations found: ${noteElements.map(el => `${el.duration.numerator}/${el.duration.denominator}`).join(', ')}`);
 
       expect(accuracy).toBeGreaterThanOrEqual(0.9);
     });
@@ -116,8 +114,6 @@ describe('Rhythm Accuracy', () => {
 
       const accuracy = eighthNotes.length / noteCount;
 
-      console.log(`Eighth note accuracy: ${eighthNotes.length}/${noteCount} (${(accuracy * 100).toFixed(1)}%)`);
-      console.log(`  Durations found: ${noteElements.map(el => `${el.duration.numerator}/${el.duration.denominator}`).join(', ')}`);
 
       expect(accuracy).toBeGreaterThanOrEqual(0.9);
     });
@@ -168,8 +164,6 @@ describe('Rhythm Accuracy', () => {
       const denominators = noteElements.map(el => el.duration.denominator);
       const uniqueDenominators = new Set(denominators);
 
-      console.log(`Mixed rhythm denominators: ${[...uniqueDenominators].sort().join(', ')}`);
-      console.log(`  Details: ${noteElements.map(el => `${el.duration.numerator}/${el.duration.denominator}`).join(', ')}`);
 
       // Should have at least 2 different duration types
       // (half=1/2, quarter=1/4, eighth=1/8, or dotted variants)
@@ -190,7 +184,6 @@ describe('Rhythm Accuracy', () => {
 
       // At least 2 of 3 duration types should be correctly identified
       const correctTypes = [hasHalfNote, hasQuarterNote, hasEighthNote].filter(Boolean).length;
-      console.log(`  Duration types found: half=${hasHalfNote}, quarter=${hasQuarterNote}, eighth=${hasEighthNote} (${correctTypes}/3)`);
 
       expect(correctTypes).toBeGreaterThanOrEqual(2);
     });
@@ -214,9 +207,6 @@ describe('Rhythm Accuracy', () => {
       const avgDuration = durations.reduce((a, b) => a + b, 0) / durations.length;
       const maxDeviation = Math.max(...durations.map(d => Math.abs(d - avgDuration)));
 
-      console.log(`Triplet eighth notes: ${durations.length}/${noteCount} extracted`);
-      console.log(`  Avg duration: ${avgDuration.toFixed(4)}s (expected ~${tripletDurationSec.toFixed(4)}s)`);
-      console.log(`  Max deviation from mean: ${maxDeviation.toFixed(4)}s`);
 
       // Durations should be consistent (within 10% of average)
       expect(maxDeviation / avgDuration).toBeLessThan(0.1);
@@ -246,8 +236,6 @@ describe('Rhythm Accuracy', () => {
 
       const accuracy = dottedQuarters.length / noteCount;
 
-      console.log(`Dotted quarter accuracy: ${dottedQuarters.length}/${noteCount} (${(accuracy * 100).toFixed(1)}%)`);
-      console.log(`  Durations found: ${noteElements.map(el => `${el.duration.numerator}/${el.duration.denominator}`).join(', ')}`);
 
       expect(accuracy).toBeGreaterThanOrEqual(0.5);
     });
@@ -270,9 +258,6 @@ describe('Rhythm Accuracy', () => {
         el => el.duration.denominator >= 8
       ).length;
 
-      console.log(`Dense 16th notes: ${noteElements.length} notes extracted (expected 64)`);
-      console.log(`  Denominator >= 8: ${smallDenominatorCount}/${noteElements.length}`);
-      console.log(`  Unique denominators: ${[...new Set(denominators)].sort().join(', ')}`);
 
       // Note count should match input (64 notes)
       expect(noteElements.length).toBe(64);
