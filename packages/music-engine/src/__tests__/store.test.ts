@@ -382,31 +382,29 @@ describe('Composition Store', () => {
   });
 
   describe('updatedAt tracking', () => {
-    it('updates updatedAt on title change', () => {
+    it('advances updatedAt on title change', async () => {
       const comp = createComposition('Test');
-
       getState().setComposition(comp);
 
-      // The update action creates a new timestamp
+      const before = getState().composition!.updatedAt;
+      // Sleep 1ms so Date.now() ticks past the previous timestamp.
+      await new Promise((r) => setTimeout(r, 1));
       getState().updateTitle('New Title');
+      const after = getState().composition!.updatedAt;
 
-      // Just verify that updatedAt is a valid ISO string (action occurred)
-      const newUpdatedAt = getState().composition?.updatedAt;
-      expect(newUpdatedAt).toBeDefined();
-      expect(typeof newUpdatedAt).toBe('string');
-      // Verify it's a valid ISO date
-      expect(new Date(newUpdatedAt!).toISOString()).toBe(newUpdatedAt);
+      expect(new Date(after).getTime()).toBeGreaterThan(new Date(before).getTime());
     });
 
-    it('updates updatedAt on element operations', () => {
+    it('advances updatedAt on element operations', async () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
       const stave = { ...createStave('treble'), voices: [voice] };
       const track = createTrack('piano', 'Piano', { staves: [stave] });
       const comp = createComposition('Test', { tracks: [track] });
-
       getState().setComposition(comp);
 
+      const before = getState().composition!.updatedAt;
+      await new Promise((r) => setTimeout(r, 1));
       getState().addElement(
         track.id,
         stave.id,
@@ -414,13 +412,9 @@ describe('Composition Store', () => {
         measure.id,
         createNote(pitch('C', 4))
       );
+      const after = getState().composition!.updatedAt;
 
-      // Just verify that updatedAt is a valid ISO string (action occurred)
-      const afterUpdatedAt = getState().composition?.updatedAt;
-      expect(afterUpdatedAt).toBeDefined();
-      expect(typeof afterUpdatedAt).toBe('string');
-      // Verify it's a valid ISO date
-      expect(new Date(afterUpdatedAt!).toISOString()).toBe(afterUpdatedAt);
+      expect(new Date(after).getTime()).toBeGreaterThan(new Date(before).getTime());
     });
   });
 });

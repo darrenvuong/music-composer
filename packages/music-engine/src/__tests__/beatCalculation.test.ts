@@ -288,11 +288,8 @@ describe('getElementBeatPosition', () => {
       expect(getElementBeatPosition(comp, 'nonexistent')).toBeNull();
     });
 
-    it('returns null when composition is null', () => {
+    it('returns null when composition is null/undefined', () => {
       expect(getElementBeatPosition(null as unknown as Composition, 'any-id')).toBeNull();
-    });
-
-    it('returns null when composition is undefined', () => {
       expect(getElementBeatPosition(undefined as unknown as Composition, 'any-id')).toBeNull();
     });
 

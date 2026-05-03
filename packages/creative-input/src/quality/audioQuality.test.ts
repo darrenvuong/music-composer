@@ -124,14 +124,9 @@ describe('isQualitySufficient', () => {
 });
 
 describe('SNR_THRESHOLDS', () => {
-  it('has correct threshold values', () => {
-    expect(SNR_THRESHOLDS.excellent).toBe(18);
-    expect(SNR_THRESHOLDS.good).toBe(15);
-    expect(SNR_THRESHOLDS.acceptable).toBe(10);
-    expect(SNR_THRESHOLDS.poor).toBe(5);
-  });
-
-  it('thresholds are in decreasing order', () => {
+  it('thresholds are strictly decreasing', () => {
+    // The literal values are exercised through the rating tests above; the
+    // structural invariant is that excellent > good > acceptable > poor.
     expect(SNR_THRESHOLDS.excellent).toBeGreaterThan(SNR_THRESHOLDS.good);
     expect(SNR_THRESHOLDS.good).toBeGreaterThan(SNR_THRESHOLDS.acceptable);
     expect(SNR_THRESHOLDS.acceptable).toBeGreaterThan(SNR_THRESHOLDS.poor);

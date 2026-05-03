@@ -120,19 +120,23 @@ describe('gmProgramToInstrumentId', () => {
   });
 
   describe('full 128-program coverage', () => {
-    it('maps every GM program (0-127) to a non-piano ID except GM 0', () => {
-      for (let i = 1; i <= 127; i++) {
+    it('returns a kebab-case ID for every GM program (0-127)', () => {
+      // Stronger than length>0 — catches a stub that returns "x" for everything.
+      const KEBAB = /^[a-z][a-z0-9-]*$/;
+      for (let i = 0; i <= 127; i++) {
         const id = gmProgramToInstrumentId(i, 0);
-        // Every program should have a specific mapping, not fall back to piano
-        expect(id).toBeDefined();
-        expect(id.length).toBeGreaterThan(0);
+        expect(id).toMatch(KEBAB);
       }
     });
 
-    it('never returns undefined for valid program numbers', () => {
-      for (let i = 0; i <= 127; i++) {
-        expect(gmProgramToInstrumentId(i, 0)).toBeDefined();
-      }
+    it('does not collapse most programs to a single fallback', () => {
+      // Per gmInstrumentMap.ts: every program has a specific mapping. If a
+      // future change loses the table and falls back to "piano" for everything,
+      // the unique-id count would drop. Expect close to 1:1.
+      const ids = new Set(
+        Array.from({ length: 128 }, (_, i) => gmProgramToInstrumentId(i, 0))
+      );
+      expect(ids.size).toBeGreaterThanOrEqual(120);
     });
   });
 

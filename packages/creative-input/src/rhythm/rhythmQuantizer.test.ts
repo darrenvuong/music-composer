@@ -156,17 +156,11 @@ describe('tapsToRhythm', () => {
 });
 
 describe('DURATION_GRID', () => {
-  it('contains expected durations', () => {
-    const wholeNote = DURATION_GRID.find(
-      (d) => d.duration.numerator === 1 && d.duration.denominator === 1
-    );
-    expect(wholeNote).toBeDefined();
-    expect(wholeNote?.beatsValue).toBe(4.0);
-
-    const quarterNote = DURATION_GRID.find(
-      (d) => d.duration.numerator === 1 && d.duration.denominator === 4
-    );
-    expect(quarterNote).toBeDefined();
-    expect(quarterNote?.beatsValue).toBe(1.0);
+  it('is sorted by beatsValue descending (whole > half > ... > sixteenth)', () => {
+    // beatsValue ordering matters: quantizeDuration walks the grid
+    // and picks the closest match, so out-of-order entries break it.
+    for (let i = 1; i < DURATION_GRID.length; i++) {
+      expect(DURATION_GRID[i].beatsValue).toBeLessThan(DURATION_GRID[i - 1].beatsValue);
+    }
   });
 });

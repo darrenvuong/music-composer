@@ -100,8 +100,8 @@ describe('transcribeMidi', () => {
       expect(result.inferredKey.method).toBe('pitch-histogram');
     });
 
-    it('adds warning for low confidence key detection', () => {
-      // Chromatic notes - low confidence
+    it('adds low-confidence warning for atonal input', () => {
+      // Chromatic scale = no clear tonal center, must trip low-confidence path
       const notes = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map((midi, i) => ({
         midi,
         time: i * 0.2,
@@ -110,10 +110,8 @@ describe('transcribeMidi', () => {
       const buffer = createTestMidi({ notes });
       const result = transcribeMidi(buffer);
 
-      // Should have a warning about low confidence
-      const keyWarning = result.warnings.find(w => w.includes('confidence'));
-      // May or may not have warning depending on actual confidence
-      expect(result.warnings).toBeDefined();
+      const keyWarning = result.warnings.find((w) => w.includes('confidence'));
+      expect(keyWarning).toBeDefined();
     });
   });
 
@@ -192,7 +190,7 @@ describe('summarizeTranscription', () => {
   });
 
   it('includes warnings in summary', () => {
-    // Create a result with warnings manually for testing
+    // Atonal chromatic input guarantees the low-confidence warning fires.
     const buffer = createTestMidi({
       notes: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71].map((midi, i) => ({
         midi,
@@ -202,9 +200,8 @@ describe('summarizeTranscription', () => {
     });
     const result = transcribeMidi(buffer);
 
-    if (result.warnings.length > 0) {
-      const summary = summarizeTranscription(result);
-      expect(summary).toContain('Warnings:');
-    }
+    expect(result.warnings.length).toBeGreaterThan(0);
+    const summary = summarizeTranscription(result);
+    expect(summary).toContain('Warnings:');
   });
 });

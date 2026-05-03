@@ -66,23 +66,21 @@ const ALL_FRONTEND_INSTRUMENT_IDS: string[] = [
 
 describe('instrumentMapping', () => {
   // -----------------------------------------------------------------------
-  // 1. All 128 GM instruments + drum-kit have a mapping
+  // 1. All 128 GM instruments + drum-kit have a valid mapping (single sweep)
   // -----------------------------------------------------------------------
-  describe('all frontend instrument IDs have a mapping', () => {
+  describe('all frontend instrument IDs have a valid mapping', () => {
     it('covers all 128 GM instruments plus drum-kit (129 total)', () => {
       expect(ALL_FRONTEND_INSTRUMENT_IDS.length).toBe(129);
     });
 
+    // One pass covers: nonempty path/library, positive gain, .sfz extension.
+    // Previously this was 3 separate it.each blocks iterating the same data.
     it.each(ALL_FRONTEND_INSTRUMENT_IDS)(
-      '%s has a valid backend mapping',
+      '%s has a complete mapping',
       (instrumentId) => {
         const mapping = getBackendInstrumentMapping(instrumentId);
-        expect(mapping).toBeDefined();
-        expect(mapping.sfzRelativePath).toBeTruthy();
-        expect(mapping.sfzRelativePath.length).toBeGreaterThan(0);
-        expect(mapping.library).toBeTruthy();
+        expect(mapping.sfzRelativePath).toMatch(/\.sfz$/);
         expect(mapping.library.length).toBeGreaterThan(0);
-        expect(typeof mapping.gain).toBe('number');
         expect(mapping.gain).toBeGreaterThan(0);
       }
     );
@@ -174,36 +172,7 @@ describe('instrumentMapping', () => {
   });
 
   // -----------------------------------------------------------------------
-  // 7. All mappings have positive gain values
-  // -----------------------------------------------------------------------
-  describe('all mappings have positive gain values', () => {
-    const mapEntries = Object.entries(BACKEND_INSTRUMENT_MAP);
-
-    it.each(mapEntries)(
-      '%s has positive gain',
-      (id: string, mapping: BackendInstrumentMapping) => {
-        expect(typeof mapping.gain).toBe('number');
-        expect(mapping.gain).toBeGreaterThan(0);
-      }
-    );
-  });
-
-  // -----------------------------------------------------------------------
-  // 8. All SFZ paths end with .sfz
-  // -----------------------------------------------------------------------
-  describe('all SFZ paths end with .sfz', () => {
-    const mapEntries = Object.entries(BACKEND_INSTRUMENT_MAP);
-
-    it.each(mapEntries)(
-      '%s has .sfz file extension',
-      (id: string, mapping: BackendInstrumentMapping) => {
-        expect(mapping.sfzRelativePath).toMatch(/\.sfz$/);
-      }
-    );
-  });
-
-  // -----------------------------------------------------------------------
-  // 9. getRequiredLibraries returns correct set
+  // 7. getRequiredLibraries returns correct set
   // -----------------------------------------------------------------------
   describe('getRequiredLibraries', () => {
     it('returns correct library set for mixed instruments', () => {
@@ -224,7 +193,7 @@ describe('instrumentMapping', () => {
   });
 
   // -----------------------------------------------------------------------
-  // 10. resolveInstrumentSfzPath builds correct path
+  // 8. resolveInstrumentSfzPath builds correct path
   // -----------------------------------------------------------------------
   describe('resolveInstrumentSfzPath', () => {
     it('builds correct absolute path for piano', () => {
