@@ -1,5 +1,46 @@
-import { msToDuration, durationToMs } from '../utilities/durationUtils';
+import { msToDuration, durationToMs, quantizeDuration } from '../utilities/durationUtils';
 import type { Duration } from 'types';
+
+describe('quantizeDuration', () => {
+  it('snaps an exact 1.0 to a quarter note', () => {
+    expect(quantizeDuration(1.0)).toEqual({ numerator: 1, denominator: 4 });
+  });
+
+  it('snaps 1.4 to dotted quarter (1.5 is closer than 1.0)', () => {
+    expect(quantizeDuration(1.4)).toEqual({ numerator: 3, denominator: 8 });
+  });
+
+  it('snaps 1.6 to dotted quarter (closer than half=2.0)', () => {
+    expect(quantizeDuration(1.6)).toEqual({ numerator: 3, denominator: 8 });
+  });
+
+  it('snaps 0.05 to the smallest grid value (1/32)', () => {
+    expect(quantizeDuration(0.05)).toEqual({ numerator: 1, denominator: 32 });
+  });
+
+  it('respects minDuration by ignoring smaller grid entries', () => {
+    // 0.25 alone would snap to a sixteenth; with minDuration=eighth it should
+    // snap up to the next-smallest allowed value (eighth note).
+    expect(
+      quantizeDuration(0.25, { numerator: 1, denominator: 8 })
+    ).toEqual({ numerator: 1, denominator: 8 });
+  });
+
+  it('returns quarter note for non-finite or non-positive input', () => {
+    const fallback = { numerator: 1, denominator: 4 };
+    expect(quantizeDuration(0)).toEqual(fallback);
+    expect(quantizeDuration(-1)).toEqual(fallback);
+    expect(quantizeDuration(NaN)).toEqual(fallback);
+    expect(quantizeDuration(Infinity)).toEqual(fallback);
+  });
+
+  it('returns a fresh Duration object each call (no aliasing)', () => {
+    const a = quantizeDuration(1.0);
+    const b = quantizeDuration(1.0);
+    expect(a).toEqual(b);
+    expect(a).not.toBe(b);
+  });
+});
 
 describe('durationToMs', () => {
   it('converts quarter note at 120 BPM to 500ms', () => {

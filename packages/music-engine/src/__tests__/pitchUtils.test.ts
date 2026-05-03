@@ -3,6 +3,9 @@ import {
   midiToPitch,
   shiftPitchBySemitones,
   shiftPitchByStep,
+  shiftPitchDiatonic,
+  diatonicDistance,
+  isMidiInRange,
   isPitchInRange,
   parseNoteName,
   parsePitchRange,
@@ -182,6 +185,74 @@ describe('pitchUtils', () => {
 
     it('returns false for pitch above range', () => {
       expect(isPitchInRange({ step: 'D', octave: 4, alter: 0 }, timpaniRange)).toBe(false);
+    });
+  });
+
+  describe('isMidiInRange', () => {
+    const timpaniRange = { low: 38, high: 60 };
+
+    it('returns true at and inside the range', () => {
+      expect(isMidiInRange(38, timpaniRange)).toBe(true);
+      expect(isMidiInRange(50, timpaniRange)).toBe(true);
+      expect(isMidiInRange(60, timpaniRange)).toBe(true);
+    });
+
+    it('returns false outside the range', () => {
+      expect(isMidiInRange(37, timpaniRange)).toBe(false);
+      expect(isMidiInRange(61, timpaniRange)).toBe(false);
+    });
+  });
+
+  describe('shiftPitchDiatonic', () => {
+    it('shifts within an octave (C up 2 → E)', () => {
+      const result = shiftPitchDiatonic({ step: 'C', octave: 4, alter: 0 }, 2);
+      expect(result).toEqual({ step: 'E', octave: 4, alter: 0 });
+    });
+
+    it('wraps up across an octave boundary (B up 1 → C+1)', () => {
+      const result = shiftPitchDiatonic({ step: 'B', octave: 4, alter: 0 }, 1);
+      expect(result).toEqual({ step: 'C', octave: 5, alter: 0 });
+    });
+
+    it('wraps down across an octave boundary (C down 1 → B-1)', () => {
+      const result = shiftPitchDiatonic({ step: 'C', octave: 4, alter: 0 }, -1);
+      expect(result).toEqual({ step: 'B', octave: 3, alter: 0 });
+    });
+
+    it('shifts by an octave (7 steps) and clears the alter', () => {
+      const result = shiftPitchDiatonic({ step: 'D', octave: 3, alter: 1 }, 7);
+      expect(result).toEqual({ step: 'D', octave: 4, alter: 0 });
+    });
+
+    it('handles large negative shifts (3 octaves down)', () => {
+      const result = shiftPitchDiatonic({ step: 'C', octave: 5, alter: 0 }, -21);
+      expect(result).toEqual({ step: 'C', octave: 2, alter: 0 });
+    });
+  });
+
+  describe('diatonicDistance', () => {
+    it('returns 0 for the same step + octave (alter ignored)', () => {
+      const a = { step: 'C', octave: 4, alter: 0 } as const;
+      const b = { step: 'C', octave: 4, alter: 1 } as const;
+      expect(diatonicDistance(a, b)).toBe(0);
+    });
+
+    it('counts steps within an octave (C → G is +4)', () => {
+      const c4 = { step: 'C', octave: 4, alter: 0 } as const;
+      const g4 = { step: 'G', octave: 4, alter: 0 } as const;
+      expect(diatonicDistance(c4, g4)).toBe(4);
+    });
+
+    it('returns 7 for one octave up', () => {
+      const c4 = { step: 'C', octave: 4, alter: 0 } as const;
+      const c5 = { step: 'C', octave: 5, alter: 0 } as const;
+      expect(diatonicDistance(c4, c5)).toBe(7);
+    });
+
+    it('returns negative when target is below source', () => {
+      const c5 = { step: 'C', octave: 5, alter: 0 } as const;
+      const a4 = { step: 'A', octave: 4, alter: 0 } as const;
+      expect(diatonicDistance(c5, a4)).toBe(-2);
     });
   });
 
