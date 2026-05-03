@@ -15,6 +15,7 @@ dist-ssr
 # Playwright
 playwright-report/
 test-results/
+parts-staves-test-output/
 
 # Editor directories and files
 .vscode/*
