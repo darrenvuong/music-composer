@@ -71,7 +71,7 @@ ${indent}}`;
 
 // Generate code for a single demo song
 function generateDemoCode(name: string, composition: Composition): string {
-  const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+  const measures = composition.tracks[0]?.staves[0]?.voices[0]?.measures ?? [];
 
   const elements: string[] = [];
   for (const measure of measures) {

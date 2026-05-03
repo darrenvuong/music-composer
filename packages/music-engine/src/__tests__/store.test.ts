@@ -10,7 +10,7 @@ import {
   createRest,
   createMeasure,
   createTrack,
-  createPart,
+  createStave,
   createVoice,
   pitch,
 } from '../factories';
@@ -100,19 +100,19 @@ describe('Composition Store', () => {
   describe('Element Operations', () => {
     let comp: Composition;
     let trackId: string;
-    let partId: string;
+    let staveId: string;
     let voiceId: string;
     let measureId: string;
 
     beforeEach(() => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
-      const part = createPart([voice]);
-      const track = createTrack('piano', 'Piano', { parts: [part] });
+      const stave = { ...createStave('treble'), voices: [voice] };
+      const track = createTrack('piano', 'Piano', { staves: [stave] });
 
       comp = createComposition('Test', { tracks: [track] });
       trackId = track.id;
-      partId = part.id;
+      staveId = stave.id;
       voiceId = voice.id;
       measureId = measure.id;
 
@@ -122,10 +122,10 @@ describe('Composition Store', () => {
     it('adds element to measure', () => {
       const note = createNote(pitch('C', 4));
 
-      getState().addElement(trackId, partId, voiceId, measureId, note);
+      getState().addElement(trackId, staveId, voiceId, measureId, note);
 
       const state = getState();
-      const measure = state.composition?.tracks[0].parts[0].voices[0].measures[0];
+      const measure = state.composition?.tracks[0].staves[0].voices[0].measures[0];
       expect(measure?.elements).toHaveLength(1);
       expect(measure?.elements[0].id).toBe(note.id);
     });
@@ -133,16 +133,16 @@ describe('Composition Store', () => {
     it('removes element from measure', () => {
       const note = createNote(pitch('C', 4));
 
-      getState().addElement(trackId, partId, voiceId, measureId, note);
+      getState().addElement(trackId, staveId, voiceId, measureId, note);
 
       expect(
-        getState().composition?.tracks[0].parts[0].voices[0].measures[0].elements
+        getState().composition?.tracks[0].staves[0].voices[0].measures[0].elements
       ).toHaveLength(1);
 
-      getState().removeElement(trackId, partId, voiceId, measureId, note.id);
+      getState().removeElement(trackId, staveId, voiceId, measureId, note.id);
 
       expect(
-        getState().composition?.tracks[0].parts[0].voices[0].measures[0].elements
+        getState().composition?.tracks[0].staves[0].voices[0].measures[0].elements
       ).toHaveLength(0);
     });
 
@@ -151,11 +151,11 @@ describe('Composition Store', () => {
       const note2 = createNote(pitch('D', 4));
       const rest = createRest(QUARTER_NOTE);
 
-      getState().addElement(trackId, partId, voiceId, measureId, note1);
-      getState().addElement(trackId, partId, voiceId, measureId, note2);
-      getState().addElement(trackId, partId, voiceId, measureId, rest);
+      getState().addElement(trackId, staveId, voiceId, measureId, note1);
+      getState().addElement(trackId, staveId, voiceId, measureId, note2);
+      getState().addElement(trackId, staveId, voiceId, measureId, rest);
 
-      const elements = getState().composition?.tracks[0].parts[0].voices[0].measures[0].elements;
+      const elements = getState().composition?.tracks[0].staves[0].voices[0].measures[0].elements;
       expect(elements).toHaveLength(3);
     });
   });
@@ -198,8 +198,8 @@ describe('Composition Store', () => {
     it('preserves other tracks when adding element', () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
-      const part = createPart([voice]);
-      const track1 = createTrack('piano', 'Piano', { parts: [part] });
+      const stave = { ...createStave('treble'), voices: [voice] };
+      const track1 = createTrack('piano', 'Piano', { staves: [stave] });
       const track2 = createTrack('violin', 'Violin');
 
       const comp = createComposition('Test', { tracks: [track1, track2] });
@@ -210,7 +210,7 @@ describe('Composition Store', () => {
 
       getState().addElement(
         track1.id,
-        part.id,
+        stave.id,
         voice.id,
         measure.id,
         createNote(pitch('C', 4))
@@ -339,17 +339,17 @@ describe('Composition Store', () => {
     it('adds measure to voice', () => {
       const measure1 = createMeasure(1, [createNote(pitch('C', 4))]);
       const voice = createVoice([measure1]);
-      const part = createPart([voice]);
-      const track = createTrack('piano', 'Piano', { parts: [part] });
+      const stave = { ...createStave('treble'), voices: [voice] };
+      const track = createTrack('piano', 'Piano', { staves: [stave] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);
 
       const measure2 = createMeasure(2, [createNote(pitch('D', 4))]);
 
-      getState().addMeasure(track.id, part.id, voice.id, measure2);
+      getState().addMeasure(track.id, stave.id, voice.id, measure2);
 
-      const measures = getState().composition?.tracks[0].parts[0].voices[0].measures;
+      const measures = getState().composition?.tracks[0].staves[0].voices[0].measures;
       expect(measures).toHaveLength(2);
       expect(measures?.[1].number).toBe(2);
     });
@@ -358,14 +358,14 @@ describe('Composition Store', () => {
       const measure1 = createMeasure(1);
       const measure2 = createMeasure(2);
       const voice = createVoice([measure1, measure2]);
-      const part = createPart([voice]);
-      const track = createTrack('piano', 'Piano', { parts: [part] });
+      const stave = { ...createStave('treble'), voices: [voice] };
+      const track = createTrack('piano', 'Piano', { staves: [stave] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);
-      getState().removeMeasure(track.id, part.id, voice.id, measure1.id);
+      getState().removeMeasure(track.id, stave.id, voice.id, measure1.id);
 
-      const measures = getState().composition?.tracks[0].parts[0].voices[0].measures;
+      const measures = getState().composition?.tracks[0].staves[0].voices[0].measures;
       expect(measures).toHaveLength(1);
       expect(measures?.[0].id).toBe(measure2.id);
     });
@@ -401,15 +401,15 @@ describe('Composition Store', () => {
     it('updates updatedAt on element operations', () => {
       const measure = createMeasure(1, []);
       const voice = createVoice([measure]);
-      const part = createPart([voice]);
-      const track = createTrack('piano', 'Piano', { parts: [part] });
+      const stave = { ...createStave('treble'), voices: [voice] };
+      const track = createTrack('piano', 'Piano', { staves: [stave] });
       const comp = createComposition('Test', { tracks: [track] });
 
       getState().setComposition(comp);
 
       getState().addElement(
         track.id,
-        part.id,
+        stave.id,
         voice.id,
         measure.id,
         createNote(pitch('C', 4))

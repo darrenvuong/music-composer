@@ -25,29 +25,3 @@ export const useIsHydrated = () => useCompositionStore((state) => state.isHydrat
 
 export const useTrackCount = () =>
   useCompositionStore((state) => state.composition?.tracks.length ?? 0);
-
-/**
- * Selector for a specific measure.
- * Prevents re-render when other measures change.
- */
-export const useMeasure = (trackId: string, partId: string, voiceId: string, measureId: string) =>
-  useCompositionStore(
-    (state) =>
-      state.composition?.tracks
-        .find((t) => t.id === trackId)
-        ?.parts.find((p) => p.id === partId)
-        ?.voices.find((v) => v.id === voiceId)
-        ?.measures.find((m) => m.id === measureId) ?? null
-  );
-
-/**
- * Selector for all measures in a voice.
- */
-export const useVoiceMeasures = (trackId: string, partId: string, voiceId: string) =>
-  useCompositionStore(
-    (state) =>
-      state.composition?.tracks
-        .find((t) => t.id === trackId)
-        ?.parts.find((p) => p.id === partId)
-        ?.voices.find((v) => v.id === voiceId)?.measures ?? []
-  );

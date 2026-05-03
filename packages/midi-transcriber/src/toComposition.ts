@@ -857,14 +857,9 @@ function createEmptyComposition(
   // Create track using factory (creates proper staves structure for piano)
   const track = createTrack('piano', 'Piano');
 
-  // Initialize staves with empty measures
-  if (track.staves && track.staves.length > 0) {
-    track.staves.forEach((stave) => {
-      stave.voices[0].measures = [createMeasure(1)];
-    });
-  } else {
-    track.parts[0].voices[0].measures = [createMeasure(1)];
-  }
+  track.staves.forEach((stave) => {
+    stave.voices[0].measures = [createMeasure(1)];
+  });
 
   return {
     schemaVersion: 1,

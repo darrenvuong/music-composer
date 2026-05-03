@@ -139,21 +139,9 @@ export function ScoreView({
   const staveRefs = useRef<Map<number, Stave>>(new Map());
 
   // Get staves from first track (supports grand staff for piano)
-  // Falls back to parts for legacy compositions
   const trackStaves = useMemo(() => {
     if (!composition) return [];
-    const track = composition.tracks[0];
-    if (track?.staves && track.staves.length > 0) {
-      return track.staves;
-    }
-    // Legacy fallback: convert parts to stave-like structure
-    if (track?.parts && track.parts.length > 0) {
-      return track.parts.map(part => ({
-        clef: 'treble' as const,
-        voices: part.voices,
-      }));
-    }
-    return [];
+    return composition.tracks[0]?.staves ?? [];
   }, [composition]);
 
   // Get measures from first stave (used for layout calculation)

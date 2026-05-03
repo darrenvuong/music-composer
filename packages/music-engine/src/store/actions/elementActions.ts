@@ -12,7 +12,7 @@ export function createElementActions(
   return {
     addElement: (
       trackId: string,
-      partId: string,
+      staveId: string,
       voiceId: string,
       measureId: string,
       element: MeasureElement
@@ -23,7 +23,7 @@ export function createElementActions(
           composition: addElementToMeasure(
             state.composition,
             trackId,
-            partId,
+            staveId,
             voiceId,
             measureId,
             element
@@ -33,7 +33,7 @@ export function createElementActions(
 
     updateElement: (
       trackId: string,
-      partId: string,
+      staveId: string,
       voiceId: string,
       measureId: string,
       elementId: string,
@@ -45,7 +45,7 @@ export function createElementActions(
           composition: updateElementInMeasure(
             state.composition,
             trackId,
-            partId,
+            staveId,
             voiceId,
             measureId,
             elementId,
@@ -56,7 +56,7 @@ export function createElementActions(
 
     removeElement: (
       trackId: string,
-      partId: string,
+      staveId: string,
       voiceId: string,
       measureId: string,
       elementId: string
@@ -67,7 +67,7 @@ export function createElementActions(
           composition: removeElementFromMeasure(
             state.composition,
             trackId,
-            partId,
+            staveId,
             voiceId,
             measureId,
             elementId

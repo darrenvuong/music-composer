@@ -34,14 +34,14 @@ export interface CompositionState {
   // Element actions (notes, rests, chords)
   addElement: (
     trackId: string,
-    partId: string,
+    staveId: string,
     voiceId: string,
     measureId: string,
     element: MeasureElement
   ) => void;
   updateElement: (
     trackId: string,
-    partId: string,
+    staveId: string,
     voiceId: string,
     measureId: string,
     elementId: string,
@@ -49,15 +49,15 @@ export interface CompositionState {
   ) => void;
   removeElement: (
     trackId: string,
-    partId: string,
+    staveId: string,
     voiceId: string,
     measureId: string,
     elementId: string
   ) => void;
 
   // Measure actions
-  addMeasure: (trackId: string, partId: string, voiceId: string, measure: Measure) => void;
-  removeMeasure: (trackId: string, partId: string, voiceId: string, measureId: string) => void;
+  addMeasure: (trackId: string, staveId: string, voiceId: string, measure: Measure) => void;
+  removeMeasure: (trackId: string, staveId: string, voiceId: string, measureId: string) => void;
 
   // Track actions
   addTrack: (track: Track) => void;

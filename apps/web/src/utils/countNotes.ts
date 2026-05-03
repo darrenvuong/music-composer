@@ -31,14 +31,8 @@ export function countCompositionNotes(composition: Composition | null): number {
   };
 
   for (const track of composition.tracks) {
-    if (track.staves && track.staves.length > 0) {
-      for (const stave of track.staves) {
-        countMeasures(stave.voices?.[0]?.measures ?? []);
-      }
-    } else if (track.parts && track.parts.length > 0) {
-      for (const part of track.parts) {
-        countMeasures(part.voices?.[0]?.measures ?? []);
-      }
+    for (const stave of track.staves) {
+      countMeasures(stave.voices?.[0]?.measures ?? []);
     }
   }
 

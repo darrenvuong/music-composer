@@ -5,7 +5,7 @@
  */
 import { bench, describe } from 'vitest';
 import { compositionToMidi } from '../../MidiExporter';
-import type { Composition, Track, Part, Voice, Measure, Note, Duration } from 'types';
+import type { Composition, Track, Stave, Voice, Measure, Note, Duration } from 'types';
 
 let idCounter = 0;
 function benchId(): string { return `b-${++idCounter}`; }
@@ -28,7 +28,7 @@ function makeComp(trackCount: number, measures: number): Composition {
   });
   const track = (mc: number): Track => ({
     id: benchId(), name: 'Piano', instrumentId: 'piano',
-    parts: [{ id: benchId(), voices: [voice(mc)] } as Part],
+    staves: [{ id: benchId(), clef: 'treble', voices: [voice(mc)] } as Stave],
     volume: 1, pan: 0, muted: false, solo: false,
   });
   return {

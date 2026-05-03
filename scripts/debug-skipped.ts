@@ -19,7 +19,7 @@ let chordNoteCount = 0;
 let tieEndNotes = 0;
 let tieStartNotes = 0;
 
-const measures = composition.tracks[0].parts[0].voices[0].measures;
+const measures = composition.tracks[0].staves[0].voices[0].measures;
 for (const measure of measures) {
   for (const el of measure.elements) {
     if (el.type === 'note') {

@@ -99,17 +99,10 @@ export function NotationEditor() {
         keySignature: { fifths: 0, mode: 'major' },
       });
       // Add initial empty measure to all staves (grand staff for piano)
-      const initialMeasure = createMeasure(1);
       const track = newComposition.tracks[0];
-      if (track.staves && track.staves.length > 0) {
-        // Initialize all staves with empty measures (for grand staff support)
-        track.staves.forEach(stave => {
-          stave.voices[0].measures = [createMeasure(1)];
-        });
-      } else {
-        // Legacy fallback
-        track.parts[0].voices[0].measures = [initialMeasure];
-      }
+      track.staves.forEach(stave => {
+        stave.voices[0].measures = [createMeasure(1)];
+      });
       setComposition(newComposition);
 
       // Mark as initialized
@@ -120,13 +113,10 @@ export function NotationEditor() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Run only once on mount
 
-  // Get measure count for cursor (from staves, with parts fallback)
+  // Get measure count for cursor (from first stave)
   const measureCount = useMemo(() => {
     const track = composition?.tracks[0];
-    if (track?.staves && track.staves.length > 0) {
-      return track.staves[0]?.voices[0]?.measures.length ?? 1;
-    }
-    return track?.parts[0]?.voices[0]?.measures.length ?? 1;
+    return track?.staves[0]?.voices[0]?.measures.length ?? 1;
   }, [composition]);
 
   // Handle new measure creation when cursor advances past last measure
@@ -137,23 +127,13 @@ export function NotationEditor() {
     if (!track) return;
 
     // Add measure to all staves (for grand staff support)
-    if (track.staves && track.staves.length > 0) {
-      track.staves.forEach(stave => {
-        const voice = stave.voices[0];
-        if (voice) {
-          const newMeasure = createMeasure(voice.measures.length + 1);
-          addMeasure(track.id, stave.id, voice.id, newMeasure);
-        }
-      });
-    } else {
-      // Legacy fallback
-      const part = track.parts[0];
-      const voice = part?.voices[0];
-      if (part && voice) {
+    track.staves.forEach(stave => {
+      const voice = stave.voices[0];
+      if (voice) {
         const newMeasure = createMeasure(voice.measures.length + 1);
-        addMeasure(track.id, part.id, voice.id, newMeasure);
+        addMeasure(track.id, stave.id, voice.id, newMeasure);
       }
-    }
+    });
   }, [composition, addMeasure]);
 
   // Cursor state - OWNED by NotationEditor, passed to ScoreView
@@ -223,38 +203,28 @@ export function NotationEditor() {
       return;
     }
 
-    // Use staves (new structure) with parts fallback (legacy)
-    const staveOrPart = track.staves?.[0] ?? track.parts[0];
-    const voice = staveOrPart?.voices[0];
-    const staveOrPartId = staveOrPart?.id;
+    const stave = track.staves[0];
+    const voice = stave?.voices[0];
 
-    if (!staveOrPart || !voice || !staveOrPartId) {
-      console.warn('Cannot place note: missing stave/part/voice');
+    if (!stave || !voice) {
+      console.warn('Cannot place note: missing stave/voice');
       return;
     }
 
     // Get measure at cursor position
     let measure = voice.measures[event.measureIndex];
 
-    // If measure doesn't exist, create it first (for all staves in grand staff)
+    // If measure doesn't exist, create it first (in all staves to keep them in sync)
     if (!measure) {
-      // Create measures in all staves to keep them in sync
-      if (track.staves && track.staves.length > 0) {
-        track.staves.forEach(stave => {
-          const staveVoice = stave.voices[0];
-          if (staveVoice) {
-            while (staveVoice.measures.length <= event.measureIndex) {
-              const newMeasure = createMeasure(staveVoice.measures.length + 1);
-              addMeasure(track.id, stave.id, staveVoice.id, newMeasure);
-            }
+      track.staves.forEach(s => {
+        const staveVoice = s.voices[0];
+        if (staveVoice) {
+          while (staveVoice.measures.length <= event.measureIndex) {
+            const newMeasure = createMeasure(staveVoice.measures.length + 1);
+            addMeasure(track.id, s.id, staveVoice.id, newMeasure);
           }
-        });
-      } else {
-        while (voice.measures.length <= event.measureIndex) {
-          const newMeasure = createMeasure(voice.measures.length + 1);
-          addMeasure(track.id, staveOrPartId, voice.id, newMeasure);
         }
-      }
+      });
       measure = voice.measures[event.measureIndex];
     }
 
@@ -276,7 +246,7 @@ export function NotationEditor() {
     }
 
     // Add to composition (to first/treble stave for manual note placement)
-    addElement(track.id, staveOrPartId, voice.id, measure.id, element);
+    addElement(track.id, stave.id, voice.id, measure.id, element);
   }, [composition, addElement, addMeasure]);
 
   // Handle time signature change

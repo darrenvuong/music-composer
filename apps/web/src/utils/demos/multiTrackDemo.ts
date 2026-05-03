@@ -197,7 +197,6 @@ const pianoTrack: Track = {
     stave('treble', [voice(pianoTrebleMeasures)]),
     stave('bass', [voice(pianoBassMeasures)]),
   ],
-  parts: [], // Empty for backward compat
   volume: 1,
   pan: 0,
   muted: false,
@@ -263,7 +262,6 @@ const celloTrack: Track = {
   staves: [
     stave('bass', [voice(celloMeasures)]),
   ],
-  parts: [], // Empty for backward compat
   volume: 0.85,
   pan: 0.2, // Slightly right
   muted: false,
@@ -335,7 +333,6 @@ const violinTrack: Track = {
   staves: [
     stave('treble', [voice(violinMeasures)]),
   ],
-  parts: [],
   volume: 0.8,
   pan: -0.3, // Left
   muted: false,
@@ -411,7 +408,6 @@ const fluteTrack: Track = {
   staves: [
     stave('treble', [voice(fluteMeasures)]),
   ],
-  parts: [],
   volume: 0.7, // Softer to blend
   pan: 0.4, // Right
   muted: false,
@@ -474,7 +470,6 @@ const timpaniTrack: Track = {
   staves: [
     stave('bass', [voice(timpaniMeasures)]),
   ],
-  parts: [],
   volume: 0.75,
   pan: 0,
   muted: false,
@@ -531,8 +526,7 @@ export function getMultiTrackDemo(): Composition {
           { id: genId('stave'), clef: 'treble', voices: [{ id: genId('voice'), measures: refreshMeasures(pianoTrebleMeasures) }] },
           { id: genId('stave'), clef: 'bass', voices: [{ id: genId('voice'), measures: refreshMeasures(pianoBassMeasures) }] },
         ],
-        parts: [],
-        volume: 1,
+              volume: 1,
         pan: 0,
         muted: false,
         solo: false,
@@ -544,8 +538,7 @@ export function getMultiTrackDemo(): Composition {
         staves: [
           { id: genId('stave'), clef: 'treble', voices: [{ id: genId('voice'), measures: refreshMeasures(violinMeasures) }] },
         ],
-        parts: [],
-        volume: 0.8,
+              volume: 0.8,
         pan: -0.3,
         muted: false,
         solo: false,
@@ -557,8 +550,7 @@ export function getMultiTrackDemo(): Composition {
         staves: [
           { id: genId('stave'), clef: 'bass', voices: [{ id: genId('voice'), measures: refreshMeasures(celloMeasures) }] },
         ],
-        parts: [],
-        volume: 0.85,
+              volume: 0.85,
         pan: 0.2,
         muted: false,
         solo: false,
@@ -570,8 +562,7 @@ export function getMultiTrackDemo(): Composition {
         staves: [
           { id: genId('stave'), clef: 'treble', voices: [{ id: genId('voice'), measures: refreshMeasures(fluteMeasures) }] },
         ],
-        parts: [],
-        volume: 0.7,
+              volume: 0.7,
         pan: 0.4,
         muted: false,
         solo: false,
@@ -583,8 +574,7 @@ export function getMultiTrackDemo(): Composition {
         staves: [
           { id: genId('stave'), clef: 'bass', voices: [{ id: genId('voice'), measures: refreshMeasures(timpaniMeasures) }] },
         ],
-        parts: [],
-        volume: 0.75,
+              volume: 0.75,
         pan: 0,
         muted: false,
         solo: false,

@@ -3,7 +3,7 @@ import type { Composition, TimeSignature, Measure, Note, Rest, Tuplet } from 'ty
 
 /**
  * Helper to create a minimal composition for testing beat position calculation.
- * Creates a single track/part/voice structure with the provided measures.
+ * Creates a single track/stave/voice structure with the provided measures.
  */
 function createTestComposition(
   measures: Measure[],
@@ -19,9 +19,10 @@ function createTestComposition(
       {
         id: 'track-1',
         name: 'Test Track',
-        parts: [
+        staves: [
           {
-            id: 'part-1',
+            id: 'stave-1',
+            clef: 'treble',
             voices: [
               {
                 id: 'voice-1',

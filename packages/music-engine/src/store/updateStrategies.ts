@@ -3,15 +3,11 @@ import type { Composition, Measure, MeasureElement } from 'types';
 /**
  * Helper to update a specific measure in the composition.
  * Encapsulates the deeply nested immutable update pattern.
- * Supports both staves (new multi-track format) and parts (legacy format).
- *
- * Lookup strategy: Try to find partId in staves first, then fall back to parts.
- * This allows both new code (passing stave IDs) and legacy code (passing part IDs) to work.
  */
 export function updateMeasureInComposition(
   composition: Composition,
   trackId: string,
-  partId: string,
+  staveId: string,
   voiceId: string,
   measureId: string,
   updater: (measure: Measure) => Measure
@@ -20,40 +16,13 @@ export function updateMeasureInComposition(
     ...composition,
     tracks: composition.tracks.map((track) => {
       if (track.id !== trackId) return track;
-
-      // Try staves first - check if partId matches a stave ID
-      const staveMatch = track.staves?.find((s) => s.id === partId);
-      if (staveMatch) {
-        return {
-          ...track,
-          staves: track.staves!.map((stave) =>
-            stave.id === partId
-              ? {
-                  ...stave,
-                  voices: stave.voices.map((voice) =>
-                    voice.id === voiceId
-                      ? {
-                          ...voice,
-                          measures: voice.measures.map((measure) =>
-                            measure.id === measureId ? updater(measure) : measure
-                          ),
-                        }
-                      : voice
-                  ),
-                }
-              : stave
-          ),
-        };
-      }
-
-      // Fall back to parts structure (legacy or explicit part ID)
       return {
         ...track,
-        parts: track.parts.map((part) =>
-          part.id === partId
+        staves: track.staves.map((stave) =>
+          stave.id === staveId
             ? {
-                ...part,
-                voices: part.voices.map((voice) =>
+                ...stave,
+                voices: stave.voices.map((voice) =>
                   voice.id === voiceId
                     ? {
                         ...voice,
@@ -64,7 +33,7 @@ export function updateMeasureInComposition(
                     : voice
                 ),
               }
-            : part
+            : stave
         ),
       };
     }),
@@ -78,7 +47,7 @@ export function updateMeasureInComposition(
 export function addElementToMeasure(
   composition: Composition,
   trackId: string,
-  partId: string,
+  staveId: string,
   voiceId: string,
   measureId: string,
   element: MeasureElement
@@ -86,7 +55,7 @@ export function addElementToMeasure(
   return updateMeasureInComposition(
     composition,
     trackId,
-    partId,
+    staveId,
     voiceId,
     measureId,
     (measure) => ({
@@ -102,7 +71,7 @@ export function addElementToMeasure(
 export function removeElementFromMeasure(
   composition: Composition,
   trackId: string,
-  partId: string,
+  staveId: string,
   voiceId: string,
   measureId: string,
   elementId: string
@@ -110,7 +79,7 @@ export function removeElementFromMeasure(
   return updateMeasureInComposition(
     composition,
     trackId,
-    partId,
+    staveId,
     voiceId,
     measureId,
     (measure) => ({
@@ -126,7 +95,7 @@ export function removeElementFromMeasure(
 export function updateElementInMeasure(
   composition: Composition,
   trackId: string,
-  partId: string,
+  staveId: string,
   voiceId: string,
   measureId: string,
   elementId: string,
@@ -135,7 +104,7 @@ export function updateElementInMeasure(
   return updateMeasureInComposition(
     composition,
     trackId,
-    partId,
+    staveId,
     voiceId,
     measureId,
     (measure) => ({

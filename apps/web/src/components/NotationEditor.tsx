@@ -151,12 +151,7 @@ export function NotationEditor() {
   // Get measures for selected track (for piano roll)
   const selectedTrackMeasures = useMemo(() => {
     if (!selectedTrack) return [];
-    // Use staves (new structure) or parts (legacy)
-    const stave = selectedTrack.staves?.[0];
-    if (stave) {
-      return stave.voices[0]?.measures ?? [];
-    }
-    return selectedTrack.parts[0]?.voices[0]?.measures ?? [];
+    return selectedTrack.staves[0]?.voices[0]?.measures ?? [];
   }, [selectedTrack]);
 
   // Create a filtered composition showing only the selected track for ScoreView
@@ -176,39 +171,20 @@ export function NotationEditor() {
     (newMeasures: Measure[]) => {
       if (!selectedTrack || !composition) return;
 
-      // Update the composition through the store
-      // This is a simplified implementation - just replace measures for first stave/part
       const setComposition = useCompositionStore.getState().setComposition;
       const updatedTracks = composition.tracks.map((track) => {
         if (track.id !== selectedTrack.id) return track;
-
-        if (track.staves && track.staves.length > 0) {
-          return {
-            ...track,
-            staves: track.staves.map((stave, idx) =>
-              idx === 0
-                ? {
-                    ...stave,
-                    voices: stave.voices.map((voice, vIdx) =>
-                      vIdx === 0 ? { ...voice, measures: newMeasures } : voice
-                    ),
-                  }
-                : stave
-            ),
-          };
-        }
-
         return {
           ...track,
-          parts: track.parts.map((part, idx) =>
+          staves: track.staves.map((stave, idx) =>
             idx === 0
               ? {
-                  ...part,
-                  voices: part.voices.map((voice, vIdx) =>
+                  ...stave,
+                  voices: stave.voices.map((voice, vIdx) =>
                     vIdx === 0 ? { ...voice, measures: newMeasures } : voice
                   ),
                 }
-              : part
+              : stave
           ),
         };
       });
@@ -270,16 +246,10 @@ export function NotationEditor() {
         timeSignature: { numerator: 4, denominator: 4 },
         keySignature: { fifths: 0, mode: 'major' },
       });
-      // Initialize with staves structure (new multi-track format)
-      // Piano has 2 staves (treble + bass), initialize ALL staves with empty measure
-      if (newComposition.tracks[0].staves && newComposition.tracks[0].staves.length > 0) {
-        newComposition.tracks[0].staves.forEach((stave) => {
-          stave.voices[0].measures = [createMeasure(1)];
-        });
-      } else {
-        // Fallback to legacy parts structure
-        newComposition.tracks[0].parts[0].voices[0].measures = [createMeasure(1)];
-      }
+      // Piano has 2 staves (treble + bass); initialize ALL staves with empty measure
+      newComposition.tracks[0].staves.forEach((stave) => {
+        stave.voices[0].measures = [createMeasure(1)];
+      });
       setComposition(newComposition);
       setIsInitialized(true);
     };

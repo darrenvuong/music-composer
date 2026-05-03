@@ -48,10 +48,7 @@ export function computeTrackAveragePan(
   timeSignature: { numerator: number; denominator: number },
   tempo: number,
 ): number {
-  const voiceSources =
-    track.staves && track.staves.length > 0
-      ? track.staves.flatMap((stave) => stave.voices)
-      : track.parts?.flatMap((part) => part.voices) ?? [];
+  const voiceSources = track.staves.flatMap((stave) => stave.voices);
 
   let totalWeightedMidi = 0;
   let totalWeight = 0;
@@ -74,7 +71,7 @@ export function computeTrackAveragePan(
   return (normalized * 2 - 1) * STEREO_PAN_RANGE;
 
   function processElement(
-    element: Composition['tracks'][0]['parts'][0]['voices'][0]['measures'][0]['elements'][0],
+    element: Composition['tracks'][0]['staves'][0]['voices'][0]['measures'][0]['elements'][0],
   ): void {
     if (element.type === 'note') {
       const midi = pitchToMidi(element.pitch);
@@ -153,10 +150,7 @@ export function computeTimePanEnvelope(
   timeSignature: { numerator: number; denominator: number },
   tempo: number,
 ): PanEnvelopePoint[] {
-  const voiceSources =
-    track.staves && track.staves.length > 0
-      ? track.staves.flatMap((stave) => stave.voices)
-      : track.parts?.flatMap((part) => part.voices) ?? [];
+  const voiceSources = track.staves.flatMap((stave) => stave.voices);
 
   // Collect all note onsets with their MIDI pitches and beat positions
   interface NoteOnset {
@@ -200,7 +194,7 @@ export function computeTimePanEnvelope(
   return envelope;
 
   function collectOnsets(
-    element: Composition['tracks'][0]['parts'][0]['voices'][0]['measures'][0]['elements'][0],
+    element: Composition['tracks'][0]['staves'][0]['voices'][0]['measures'][0]['elements'][0],
     beatPosition: number,
   ): void {
     if (element.type === 'note') {
@@ -230,7 +224,7 @@ export function computeTimePanEnvelope(
   }
 
   function getElementBeats(
-    element: Composition['tracks'][0]['parts'][0]['voices'][0]['measures'][0]['elements'][0],
+    element: Composition['tracks'][0]['staves'][0]['voices'][0]['measures'][0]['elements'][0],
   ): number {
     if (element.type === 'tuplet') {
       return element.elements.reduce((sum, el) => sum + getElementBeats(el), 0);

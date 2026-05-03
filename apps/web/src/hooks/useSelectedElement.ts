@@ -14,17 +14,19 @@ export function useSelectedElement(
     if (!selectedElementId || !composition) return null;
 
     for (const track of composition.tracks) {
-      const stave = track.staves?.[0];
-      const measures = stave?.voices[0]?.measures ?? track.parts[0]?.voices[0]?.measures ?? [];
-      for (const measure of measures) {
-        for (const element of measure.elements) {
-          if (element.id === selectedElementId) {
-            return element;
-          }
-          if (element.type === 'tuplet') {
-            for (const te of element.elements) {
-              if (te.id === selectedElementId) {
-                return te;
+      for (const stave of track.staves) {
+        for (const voice of stave.voices) {
+          for (const measure of voice.measures) {
+            for (const element of measure.elements) {
+              if (element.id === selectedElementId) {
+                return element;
+              }
+              if (element.type === 'tuplet') {
+                for (const te of element.elements) {
+                  if (te.id === selectedElementId) {
+                    return te;
+                  }
+                }
               }
             }
           }

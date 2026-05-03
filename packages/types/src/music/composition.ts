@@ -6,7 +6,7 @@ import type { Section, Arrangement } from './section';
 /**
  * Root composition type representing a complete musical piece.
  *
- * Hierarchy: Composition -> Track -> Part -> Voice -> Measure -> MeasureElement
+ * Hierarchy: Composition -> Track -> Stave -> Voice -> Measure -> MeasureElement
  *
  * The schemaVersion field is CRITICAL for future data migrations.
  * Always increment when making breaking changes to the data model.

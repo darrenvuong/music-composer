@@ -70,22 +70,14 @@ export function getTrackStaveInfo(tracks: Track[]): TrackStaveInfo[] {
  * accounts for notes on any stave (e.g., bass clef may have more measures than treble).
  */
 export function getTrackMeasures(track: Track): { elements: MeasureElement[] }[] {
-  // Try new staves structure first
-  if (track.staves && track.staves.length > 0) {
-    let longest: { elements: MeasureElement[] }[] = [];
-    for (const stave of track.staves) {
-      const measures = stave.voices?.[0]?.measures ?? [];
-      if (measures.length > longest.length) {
-        longest = measures;
-      }
+  let longest: { elements: MeasureElement[] }[] = [];
+  for (const stave of track.staves) {
+    const measures = stave.voices?.[0]?.measures ?? [];
+    if (measures.length > longest.length) {
+      longest = measures;
     }
-    return longest;
   }
-  // Fall back to legacy parts structure
-  if (track.parts && track.parts.length > 0) {
-    return track.parts[0]?.voices?.[0]?.measures ?? [];
-  }
-  return [];
+  return longest;
 }
 
 /**

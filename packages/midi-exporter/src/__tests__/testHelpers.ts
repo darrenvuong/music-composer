@@ -64,9 +64,10 @@ export function compositionWithElements(
       {
         id: 'track-1',
         name: 'Piano',
-        parts: [
+        staves: [
           {
-            id: 'part-1',
+            id: 'stave-1',
+            clef: 'treble',
             voices: [
               {
                 id: 'voice-1',
@@ -100,9 +101,10 @@ export function createTrack(
     id,
     name,
     instrumentId,
-    parts: [
+    staves: [
       {
-        id: `${id}-part-1`,
+        id: `${id}-stave-1`,
+        clef: 'treble',
         voices: [
           {
             id: `${id}-voice-1`,

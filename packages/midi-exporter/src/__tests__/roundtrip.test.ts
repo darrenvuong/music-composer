@@ -48,9 +48,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Piano',
-        parts: [{
-          id: 'part-1',
-          name: 'RH',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{
@@ -105,9 +105,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Test',
-        parts: [{
-          id: 'part-1',
-          name: 'Part',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{
@@ -148,9 +148,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Piano',
-        parts: [{
-          id: 'part-1',
-          name: 'Part',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{
@@ -203,9 +203,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Piano',
-        parts: [{
-          id: 'part-1',
-          name: 'Part',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{
@@ -239,9 +239,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Piano',
-        parts: [{
-          id: 'part-1',
-          name: 'Part',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{
@@ -303,9 +303,9 @@ describe('MIDI Round-trip', () => {
       tracks: [{
         id: 'track-1',
         name: 'Piano',
-        parts: [{
-          id: 'part-1',
-          name: 'Part',
+        staves: [{
+          id: 'stave-1',
+          clef: 'treble',
           voices: [{
             id: 'voice-1',
             measures: [{

@@ -28,11 +28,9 @@ export function getElementBeatPosition(
   composition: Composition,
   elementId: string
 ): number | null {
-  // Handle null/undefined composition
   if (!composition) return null;
 
-  // Get measures from first track/part/voice (standard data path)
-  const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
+  const measures = composition.tracks[0]?.staves[0]?.voices[0]?.measures ?? [];
   if (measures.length === 0) return null;
 
   // Get beats per measure from time signature

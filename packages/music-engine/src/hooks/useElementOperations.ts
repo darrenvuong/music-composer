@@ -1,6 +1,5 @@
 /**
  * Hook providing element CRUD operations for the composition.
- * Handles append, update, and delete with stave/part fallback support.
  */
 import { useCallback } from 'react';
 import { useCompositionStore, useEditorStore } from '../store';
@@ -53,9 +52,9 @@ export function useElementOperations() {
       );
       if (!target) return;
 
-      const { track, partId, voiceId } = target;
+      const { track, staveId, voiceId } = target;
 
-      const voice = getVoiceFromTrack(track, partId, voiceId);
+      const voice = getVoiceFromTrack(track, staveId, voiceId);
       if (!voice) return;
 
       // When a target measure is specified (click-to-measure), fill all preceding
@@ -71,11 +70,11 @@ export function useElementOperations() {
           if (i < initialLength) {
             const existing = voice.measures[i];
             if (existing.elements.length === 0) {
-              addElement(track.id, partId, voiceId, existing.id, createRest(wholeRestDuration));
+              addElement(track.id, staveId, voiceId, existing.id, createRest(wholeRestDuration));
             }
           } else {
             const newMeasure = createMeasure(i + 1, [createRest(wholeRestDuration)]);
-            addMeasure(track.id, partId, voiceId, newMeasure);
+            addMeasure(track.id, staveId, voiceId, newMeasure);
           }
         }
 
@@ -83,7 +82,7 @@ export function useElementOperations() {
           targetMeasure = voice.measures[targetMeasureIndex];
         } else {
           targetMeasure = createMeasure(targetMeasureIndex + 1);
-          addMeasure(track.id, partId, voiceId, targetMeasure);
+          addMeasure(track.id, staveId, voiceId, targetMeasure);
         }
       }
 
@@ -92,7 +91,7 @@ export function useElementOperations() {
 
       if (!measure || isMeasureFull(measure.elements, composition.timeSignature)) {
         const newMeasure = createMeasure(voice.measures.length + 1);
-        addMeasure(track.id, partId, voiceId, newMeasure);
+        addMeasure(track.id, staveId, voiceId, newMeasure);
         measure = newMeasure;
       }
 
@@ -110,7 +109,7 @@ export function useElementOperations() {
         element = createNote(pitch, duration);
       }
 
-      addElement(track.id, partId, voiceId, measure.id, element);
+      addElement(track.id, staveId, voiceId, measure.id, element);
     },
     [composition, addElement, addMeasure]
   );
@@ -133,16 +132,16 @@ export function useElementOperations() {
       );
       if (!target) return;
 
-      const { track, partId, voiceId } = target;
+      const { track, staveId, voiceId } = target;
 
-      const voice = getVoiceFromTrack(track, partId, voiceId);
+      const voice = getVoiceFromTrack(track, staveId, voiceId);
       if (!voice) return;
 
       // Find the measure containing this element
       for (const measure of voice.measures) {
         const elementIndex = measure.elements.findIndex((el) => el.id === elementId);
         if (elementIndex !== -1) {
-          updateElement(track.id, partId, voiceId, measure.id, elementId, updater);
+          updateElement(track.id, staveId, voiceId, measure.id, elementId, updater);
           return;
         }
         // Also check inside tuplets
@@ -154,7 +153,7 @@ export function useElementOperations() {
               // Update the tuplet by updating the inner element
               updateElement(
                 track.id,
-                partId,
+                staveId,
                 voiceId,
                 measure.id,
                 el.id,
@@ -195,15 +194,15 @@ export function useElementOperations() {
       );
       if (!target) return;
 
-      const { track, partId, voiceId } = target;
+      const { track, staveId, voiceId } = target;
 
-      const voice = getVoiceFromTrack(track, partId, voiceId);
+      const voice = getVoiceFromTrack(track, staveId, voiceId);
       if (!voice) return;
 
       for (const measure of voice.measures) {
         const found = measure.elements.some((el) => el.id === elementId);
         if (found) {
-          removeElement(track.id, partId, voiceId, measure.id, elementId);
+          removeElement(track.id, staveId, voiceId, measure.id, elementId);
           return;
         }
         // Also check inside tuplets
@@ -214,7 +213,7 @@ export function useElementOperations() {
               // Remove the note from the tuplet by updating it
               updateElement(
                 track.id,
-                partId,
+                staveId,
                 voiceId,
                 measure.id,
                 el.id,

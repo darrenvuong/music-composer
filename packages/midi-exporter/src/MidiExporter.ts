@@ -304,10 +304,7 @@ function extractNotesForTrack(
   // Calculate beats per measure from time signature
   const beatsPerMeasure = (timeSignature.numerator / timeSignature.denominator) * 4;
 
-  // Support both new staves structure and legacy parts structure
-  const voiceSources = track.staves && track.staves.length > 0
-    ? track.staves.flatMap(stave => stave.voices)
-    : track.parts?.flatMap(part => part.voices) ?? [];
+  const voiceSources = track.staves.flatMap(stave => stave.voices);
 
   for (const voice of voiceSources) {
     let measureStartBeat = 0;

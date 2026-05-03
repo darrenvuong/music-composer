@@ -31,7 +31,6 @@ export type {
 // Hierarchy types
 export type { Measure, MeasureElement } from './measure';
 export type { Voice } from './voice';
-export type { Part } from './part';
 export type { Track, ViewMode } from './track';
 export type { Composition } from './composition';
 

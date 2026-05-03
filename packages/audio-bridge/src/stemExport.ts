@@ -76,17 +76,9 @@ function getTrackScheduledNotes(_composition: Composition, track: Track, tempo: 
   }
   const voices: VoiceData[] = [];
 
-  if (track.staves && track.staves.length > 0) {
-    for (const stave of track.staves) {
-      for (const voice of stave.voices) {
-        voices.push(voice);
-      }
-    }
-  } else if (track.parts) {
-    for (const part of track.parts) {
-      for (const voice of part.voices) {
-        voices.push(voice);
-      }
+  for (const stave of track.staves) {
+    for (const voice of stave.voices) {
+      voices.push(voice);
     }
   }
 

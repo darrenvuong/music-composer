@@ -181,7 +181,7 @@ export function buildBeatToTimeConverter(
 
 /**
  * Get the editing target for operations based on selected track and composition state.
- * Returns track, part, and voice IDs for the current editing context.
+ * Returns track, stave, and voice IDs for the current editing context.
  */
 export function getEditingTarget(
   composition: Composition | null,
@@ -190,13 +190,11 @@ export function getEditingTarget(
   selectedVoiceIndex: number
 ): {
   track: Track;
-  partId: string;
+  staveId: string;
   voiceId: string;
 } | null {
   if (!composition) return null;
 
-  // Resolve track - use selected or default to first
-  // Also fall back to first track if selected track no longer exists
   let track = selectedTrackId
     ? composition.tracks.find((t) => t.id === selectedTrackId)
     : null;
@@ -205,43 +203,26 @@ export function getEditingTarget(
   }
   if (!track) return null;
 
-  // Try staves first (new structure), fallback to parts (legacy)
-  if (track.staves && track.staves.length > 0) {
-    const stave = track.staves[selectedStaveIndex] ?? track.staves[0];
-    const voice = stave.voices[selectedVoiceIndex] ?? stave.voices[0];
-    return {
-      track,
-      partId: stave.id, // Use stave ID in place of part ID for new structure
-      voiceId: voice.id,
-    };
-  }
-
-  // Legacy parts structure
-  const part = track.parts[0];
-  if (!part) return null;
-  const voice = part.voices[selectedVoiceIndex] ?? part.voices[0];
+  const stave = track.staves[selectedStaveIndex] ?? track.staves[0];
+  if (!stave) return null;
+  const voice = stave.voices[selectedVoiceIndex] ?? stave.voices[0];
   if (!voice) return null;
 
   return {
     track,
-    partId: part.id,
+    staveId: stave.id,
     voiceId: voice.id,
   };
 }
 
 /**
- * Find a voice within a track, trying staves first then falling back to parts.
- * Consolidates the stave/part fallback pattern used in element operations.
+ * Find a voice within a track by stave and voice ID.
  */
 export function getVoiceFromTrack(
   track: Track,
-  partId: string,
+  staveId: string,
   voiceId: string
 ) {
-  const stave = track.staves?.find((s) => s.id === partId);
-  if (stave) {
-    return stave.voices.find((v) => v.id === voiceId);
-  }
-  const part = track.parts.find((p) => p.id === partId);
-  return part?.voices.find((v) => v.id === voiceId);
+  const stave = track.staves.find((s) => s.id === staveId);
+  return stave?.voices.find((v) => v.id === voiceId);
 }

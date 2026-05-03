@@ -85,7 +85,6 @@ export type {
   Tuplet,
   Measure,
   Voice,
-  Part,
   Track,
   Composition,
   Pitch,

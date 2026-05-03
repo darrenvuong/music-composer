@@ -9,7 +9,7 @@ export function createMeasureActions(
   _get: () => CompositionState
 ) {
   return {
-    addMeasure: (trackId: string, partId: string, voiceId: string, measure: Measure) =>
+    addMeasure: (trackId: string, staveId: string, voiceId: string, measure: Measure) =>
       set((state) => {
         if (!state.composition) return state;
         return {
@@ -17,38 +17,13 @@ export function createMeasureActions(
             ...state.composition,
             tracks: state.composition.tracks.map((track) => {
               if (track.id !== trackId) return track;
-
-              // Try staves first - check if partId matches a stave ID
-              const staveMatch = track.staves?.find((s) => s.id === partId);
-              if (staveMatch) {
-                return {
-                  ...track,
-                  staves: track.staves!.map((stave) =>
-                    stave.id === partId
-                      ? {
-                          ...stave,
-                          voices: stave.voices.map((voice) =>
-                            voice.id === voiceId
-                              ? {
-                                  ...voice,
-                                  measures: [...voice.measures, measure],
-                                }
-                              : voice
-                          ),
-                        }
-                      : stave
-                  ),
-                };
-              }
-
-              // Fall back to parts structure (legacy or explicit part ID)
               return {
                 ...track,
-                parts: track.parts.map((part) =>
-                  part.id === partId
+                staves: track.staves.map((stave) =>
+                  stave.id === staveId
                     ? {
-                        ...part,
-                        voices: part.voices.map((voice) =>
+                        ...stave,
+                        voices: stave.voices.map((voice) =>
                           voice.id === voiceId
                             ? {
                                 ...voice,
@@ -57,7 +32,7 @@ export function createMeasureActions(
                             : voice
                         ),
                       }
-                    : part
+                    : stave
                 ),
               };
             }),
@@ -66,7 +41,7 @@ export function createMeasureActions(
         };
       }),
 
-    removeMeasure: (trackId: string, partId: string, voiceId: string, measureId: string) =>
+    removeMeasure: (trackId: string, staveId: string, voiceId: string, measureId: string) =>
       set((state) => {
         if (!state.composition) return state;
         return {
@@ -74,38 +49,13 @@ export function createMeasureActions(
             ...state.composition,
             tracks: state.composition.tracks.map((track) => {
               if (track.id !== trackId) return track;
-
-              // Try staves first - check if partId matches a stave ID
-              const staveMatch = track.staves?.find((s) => s.id === partId);
-              if (staveMatch) {
-                return {
-                  ...track,
-                  staves: track.staves!.map((stave) =>
-                    stave.id === partId
-                      ? {
-                          ...stave,
-                          voices: stave.voices.map((voice) =>
-                            voice.id === voiceId
-                              ? {
-                                  ...voice,
-                                  measures: voice.measures.filter((m) => m.id !== measureId),
-                                }
-                              : voice
-                          ),
-                        }
-                      : stave
-                  ),
-                };
-              }
-
-              // Fall back to parts structure (legacy or explicit part ID)
               return {
                 ...track,
-                parts: track.parts.map((part) =>
-                  part.id === partId
+                staves: track.staves.map((stave) =>
+                  stave.id === staveId
                     ? {
-                        ...part,
-                        voices: part.voices.map((voice) =>
+                        ...stave,
+                        voices: stave.voices.map((voice) =>
                           voice.id === voiceId
                             ? {
                                 ...voice,
@@ -114,7 +64,7 @@ export function createMeasureActions(
                             : voice
                         ),
                       }
-                    : part
+                    : stave
                 ),
               };
             }),

@@ -256,25 +256,12 @@ export function useScheduledNotes() {
       }
     };
 
-    // Process each track
+    // Process each track. Each voice is processed independently with its own time tracking.
     for (const track of composition.tracks) {
-      // Get all voices from track - supports both staves (new) and parts (legacy)
-      // Each voice is processed independently with its own time tracking
       const voices: { measures: Measure[] }[] = [];
-
-      if (track.staves && track.staves.length > 0) {
-        // New staves structure - each stave can have multiple voices
-        for (const stave of track.staves) {
-          for (const voice of stave.voices) {
-            voices.push(voice);
-          }
-        }
-      } else if (track.parts) {
-        // Legacy parts structure
-        for (const part of track.parts) {
-          for (const voice of part.voices) {
-            voices.push(voice);
-          }
+      for (const stave of track.staves) {
+        for (const voice of stave.voices) {
+          voices.push(voice);
         }
       }
 

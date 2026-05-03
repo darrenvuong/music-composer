@@ -43,9 +43,9 @@ describe('Export Service', () => {
     tracks: [{
       id: 'track-1',
       name: 'Piano',
-      parts: [{
-        id: 'part-1',
-        name: 'Part 1',
+      staves: [{
+        id: 'stave-1',
+        clef: 'treble',
         voices: [{
           id: 'voice-1',
           measures: [{

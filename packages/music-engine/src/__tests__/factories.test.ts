@@ -5,7 +5,7 @@ import {
   createTuplet,
   createMeasure,
   createVoice,
-  createPart,
+  createStave,
   createTrack,
   createComposition,
   pitch,
@@ -218,41 +218,16 @@ describe('Factory Functions', () => {
     });
   });
 
-  describe('createPart', () => {
-    it('creates part with default voice', () => {
-      const part = createPart();
-
-      expect(part.id).toMatch(/^part-/);
-      expect(part.voices).toHaveLength(1);
-      expect(part.name).toBeUndefined();
-    });
-
-    it('creates part with name', () => {
-      const part = createPart([], 'Right Hand');
-
-      expect(part.name).toBe('Right Hand');
-    });
-
-    it('creates part with custom voices', () => {
-      const part = createPart([createVoice([], 'Top'), createVoice([], 'Bottom')]);
-
-      expect(part.voices).toHaveLength(2);
-      expect(part.voices[0].name).toBe('Top');
-      expect(part.voices[1].name).toBe('Bottom');
-    });
-  });
-
   describe('createTrack', () => {
-    it('creates track with instrument ID and default part', () => {
+    it('creates track with instrument ID and default staves', () => {
       const track = createTrack('piano');
 
       expect(track.id).toMatch(/^track-/);
       expect(track.name).toBe('Piano'); // Name defaults to instrument display name
       expect(track.instrumentId).toBe('piano');
-      expect(track.parts).toHaveLength(1);
       expect(track.staves).toHaveLength(2); // Piano has treble + bass staves
-      expect(track.staves?.[0].clef).toBe('treble');
-      expect(track.staves?.[1].clef).toBe('bass');
+      expect(track.staves[0].clef).toBe('treble');
+      expect(track.staves[1].clef).toBe('bass');
       expect(track.volume).toBe(1);
       expect(track.pan).toBe(0);
       expect(track.muted).toBe(false);
@@ -272,12 +247,12 @@ describe('Factory Functions', () => {
       expect(track.transposition).toBe(-2);
     });
 
-    it('creates track with custom parts', () => {
+    it('creates track with custom staves', () => {
       const track = createTrack('piano', 'Piano', {
-        parts: [createPart([], 'Right Hand'), createPart([], 'Left Hand')],
+        staves: [createStave('treble'), createStave('bass')],
       });
 
-      expect(track.parts).toHaveLength(2);
+      expect(track.staves).toHaveLength(2);
     });
 
     it('creates track with playback controls', () => {

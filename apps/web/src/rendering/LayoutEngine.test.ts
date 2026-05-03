@@ -19,8 +19,9 @@ function createTrack(overrides: Partial<Track> = {}): Track {
     name: 'Test Track',
     instrumentId: 'piano',
     volume: 1,
-    parts: [{
-      id: 'part-1',
+    staves: [{
+      id: 'stave-1',
+      clef: 'treble',
       voices: [{
         id: 'voice-1',
         measures: [],
@@ -145,9 +146,9 @@ describe('getTrackMeasures', () => {
     expect(result[1].elements).toHaveLength(3);
   });
 
-  it('falls back to parts structure', () => {
+  it('returns measures from default stave', () => {
     const track = createTrack();
-    track.parts[0].voices[0].measures = [createMeasure(4)];
+    track.staves[0].voices[0].measures = [createMeasure(4)];
     const result = getTrackMeasures(track);
 
     expect(result).toHaveLength(1);
@@ -239,10 +240,10 @@ describe('getMaxMeasuresAcrossTracks', () => {
 
   it('returns measures from track with most measures', () => {
     const track1 = createTrack({ id: 't1' });
-    track1.parts[0].voices[0].measures = [createMeasure(1)];
+    track1.staves[0].voices[0].measures = [createMeasure(1)];
 
     const track2 = createTrack({ id: 't2' });
-    track2.parts[0].voices[0].measures = [createMeasure(1), createMeasure(2), createMeasure(3)];
+    track2.staves[0].voices[0].measures = [createMeasure(1), createMeasure(2), createMeasure(3)];
 
     const result = getMaxMeasuresAcrossTracks([track1, track2]);
 

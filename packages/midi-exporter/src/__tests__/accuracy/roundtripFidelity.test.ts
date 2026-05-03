@@ -56,9 +56,7 @@ function measureRoundtripFidelity(composition: Composition): FidelityReport {
   // 3. Extract expected notes from composition
   const expectedNotes: Array<{ midi: number; durationBeats: number }> = [];
   for (const track of composition.tracks) {
-    const voiceSources = track.staves && track.staves.length > 0
-      ? track.staves.flatMap(stave => stave.voices)
-      : track.parts?.flatMap(part => part.voices) ?? [];
+    const voiceSources = track.staves.flatMap(stave => stave.voices);
 
     for (const voice of voiceSources) {
       for (const measure of voice.measures) {
@@ -228,9 +226,10 @@ describe('Round-trip Fidelity', () => {
           {
             id: 'track-1',
             name: 'Piano',
-            parts: [
+            staves: [
               {
-                id: 'part-1',
+                id: 'stave-1',
+                clef: 'treble',
                 voices: [
                   {
                     id: 'voice-1',

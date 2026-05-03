@@ -1,4 +1,3 @@
-import type { Part } from './part';
 import type { Stave } from './instrument';
 import type { PedalEvent, VolumeEvent } from './expression';
 
@@ -13,9 +12,6 @@ export type ViewMode = 'notation' | 'piano-roll' | 'drum-grid';
 
 /**
  * A track representing one instrument in the composition.
- *
- * Tracks can use either the new staves-based structure (preferred)
- * or the legacy parts-based structure (for backward compatibility).
  */
 export interface Track {
   id: string;
@@ -32,13 +28,8 @@ export interface Track {
    */
   viewMode?: ViewMode;
 
-  // New stave-based structure (preferred)
   /** Staves for this track (e.g., treble + bass for piano) */
-  staves?: Stave[];
-
-  // Legacy structure (deprecated but supported for backward compatibility)
-  /** @deprecated Use staves instead. Parts in this track. */
-  parts: Part[];
+  staves: Stave[];
 
   // Per-track expression events (from MIDI import; global fallback on Composition)
   /** Pedal events specific to this track */
