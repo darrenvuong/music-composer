@@ -157,7 +157,10 @@ function measureRoundtripFidelity(composition: Composition): FidelityReport {
 
 describe('Round-trip Fidelity', () => {
   describe('Single voice fidelity', () => {
-    it('simple melody preserves pitch perfectly', () => {
+    // Three previous tests built the same C-D-E-F quarter-note melody to
+    // assert pitch, duration, and overall score independently. Collapsed
+    // here so we export and re-parse once.
+    it('simple melody preserves pitch, duration, and overall score', () => {
       const composition = compositionWithElements([
         createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }),
         createNote({ step: 'D', octave: 4 }, { numerator: 1, denominator: 4 }),
@@ -167,31 +170,9 @@ describe('Round-trip Fidelity', () => {
 
       const report = measureRoundtripFidelity(composition);
 
-      expect(report.pitchAccuracy).toBe(1.0);
       expect(report.noteCountMatch).toBe(true);
-    });
-
-    it('simple melody preserves duration', () => {
-      const composition = compositionWithElements([
-        createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'D', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'E', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'F', octave: 4 }, { numerator: 1, denominator: 4 }),
-      ]);
-
-      const report = measureRoundtripFidelity(composition);
+      expect(report.pitchAccuracy).toBe(1.0);
       expect(report.durationAccuracy).toBeGreaterThanOrEqual(0.9);
-    });
-
-    it('overall score >= 0.9 for simple melody', () => {
-      const composition = compositionWithElements([
-        createNote({ step: 'C', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'D', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'E', octave: 4 }, { numerator: 1, denominator: 4 }),
-        createNote({ step: 'F', octave: 4 }, { numerator: 1, denominator: 4 }),
-      ]);
-
-      const report = measureRoundtripFidelity(composition);
       expect(report.overallScore).toBeGreaterThanOrEqual(0.9);
     });
   });
