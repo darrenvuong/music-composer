@@ -385,7 +385,7 @@ function bufferToMp3(buffer: AudioBuffer, kbps: number = STEM_MP3_KBPS): Blob {
 
   // Encode in chunks to avoid blocking
   const chunkSize = 1152;
-  const mp3Parts: Int8Array[] = [];
+  const mp3Parts: Uint8Array[] = [];
   for (let i = 0; i < left.length; i += chunkSize) {
     const leftChunk = left.subarray(i, i + chunkSize);
     const rightChunk = right.subarray(i, i + chunkSize);

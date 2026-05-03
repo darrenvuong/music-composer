@@ -131,6 +131,10 @@ export interface PlayCompositionOptions {
   timeSignature?: { numerator: number; denominator: number };
   /** Map of trackId → instrumentId for multi-track playback */
   trackInstruments?: Record<string, string>;
+  /** Per-track pedal events (overrides global pedalEvents per-track) */
+  trackPedalEvents?: Record<string, PedalEvent[]>;
+  /** Per-track volume/expression events (overrides global volumeEvents per-track) */
+  trackVolumeEvents?: Record<string, VolumeEvent[]>;
 }
 
 /**
