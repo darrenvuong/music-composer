@@ -193,6 +193,55 @@ describe('findStaveAtPosition', () => {
       expect(bassResult?.staveIndex).toBe(1);
     });
   });
+
+  describe('measure X bounds (per-measure stave segments)', () => {
+    // The forward-rest-fill input mode emits one StaveInfo per measure with
+    // distinct startX/endX. findStaveAtPosition must match by both Y and X
+    // when X bounds are present so the click resolves to the right measure.
+    const measure1 = createStaveInfo({
+      topLineY: 100,
+      trackId: 'piano',
+      measureIndex: 0,
+      startX: 0,
+      endX: 100,
+    });
+    const measure2 = createStaveInfo({
+      topLineY: 100,
+      trackId: 'piano',
+      measureIndex: 1,
+      startX: 100,
+      endX: 200,
+    });
+    const measure3 = createStaveInfo({
+      topLineY: 100,
+      trackId: 'piano',
+      measureIndex: 2,
+      startX: 200,
+      endX: 300,
+    });
+    const staves = [measure1, measure2, measure3];
+
+    it('matches the measure whose X range contains clickX', () => {
+      expect(findStaveAtPosition(120, staves, 50)?.measureIndex).toBe(0);
+      expect(findStaveAtPosition(120, staves, 150)?.measureIndex).toBe(1);
+      expect(findStaveAtPosition(120, staves, 250)?.measureIndex).toBe(2);
+    });
+
+    it('returns null when Y matches but no measure contains clickX', () => {
+      // Beyond the rightmost measure → no match
+      expect(findStaveAtPosition(120, staves, 350)).toBeNull();
+    });
+
+    it('falls back to Y-only matching when clickX is omitted', () => {
+      // No X provided — first Y-matching stave wins
+      expect(findStaveAtPosition(120, staves)?.measureIndex).toBe(0);
+    });
+
+    it('falls back to Y-only matching when stave has no X bounds', () => {
+      const noBounds = createStaveInfo({ topLineY: 100, trackId: 'piano' });
+      expect(findStaveAtPosition(120, [noBounds], 50)).toBe(noBounds);
+    });
+  });
 });
 
 describe('findNoteAtPosition', () => {
