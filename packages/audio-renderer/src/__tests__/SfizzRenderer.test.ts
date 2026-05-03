@@ -1,4 +1,8 @@
-import { isSfizzAvailable, getSalamanderSfzPath } from '../SfizzRenderer';
+import {
+  isSfizzAvailable,
+  getSalamanderSfzPath,
+  renderMidiWithSfizz,
+} from '../SfizzRenderer';
 
 // Mock child_process
 jest.mock('child_process', () => ({
@@ -43,6 +47,15 @@ describe('SfizzRenderer', () => {
       const result = getSalamanderSfzPath();
       expect(result).toContain('SalamanderGrandPiano');
       expect(result).toEndWith('.sfz');
+    });
+  });
+
+  describe('renderMidiWithSfizz', () => {
+    it('throws a clear error when sfizz_render is not installed', async () => {
+      // execAsync is mocked above to always reject, so isSfizzAvailable() returns false
+      await expect(
+        renderMidiWithSfizz(Buffer.from('fake midi'), { sfzPath: '/fake.sfz' })
+      ).rejects.toThrow(/sfizz_render is not installed/);
     });
   });
 });

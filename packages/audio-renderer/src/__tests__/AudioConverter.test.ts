@@ -1,4 +1,11 @@
-import { checkFfmpegInstalled, getBitrateForQuality } from '../AudioConverter';
+import {
+  checkFfmpegInstalled,
+  getBitrateForQuality,
+  getFfmpegVersion,
+  convertWavToMp3,
+  FFmpegNotFoundError,
+} from '../AudioConverter';
+import ffmpeg from 'fluent-ffmpeg';
 
 // Mock fluent-ffmpeg
 jest.mock('fluent-ffmpeg', () => {
@@ -17,11 +24,27 @@ jest.mock('fluent-ffmpeg', () => {
   return mockFfmpeg;
 });
 
+const mockFfmpeg = ffmpeg as unknown as jest.Mock & {
+  getAvailableFormats: jest.Mock;
+};
+
 describe('AudioConverter', () => {
   describe('checkFfmpegInstalled', () => {
     it('returns true when ffmpeg is available', async () => {
+      mockFfmpeg.getAvailableFormats.mockImplementationOnce(
+        (cb: (err: Error | null, formats: unknown) => void) => cb(null, { mp3: {} })
+      );
       const result = await checkFfmpegInstalled();
       expect(result).toBe(true);
+    });
+
+    it('returns false when getAvailableFormats reports an error', async () => {
+      mockFfmpeg.getAvailableFormats.mockImplementationOnce(
+        (cb: (err: Error | null, formats: unknown) => void) =>
+          cb(new Error('ffmpeg missing'), null)
+      );
+      const result = await checkFfmpegInstalled();
+      expect(result).toBe(false);
     });
   });
 
@@ -36,6 +59,52 @@ describe('AudioConverter', () => {
 
     it('returns 320k for studio quality', () => {
       expect(getBitrateForQuality('studio')).toBe('320k');
+    });
+  });
+
+  describe('getFfmpegVersion', () => {
+    it('returns null when ffmpeg is not available', async () => {
+      mockFfmpeg.getAvailableFormats.mockImplementationOnce(
+        (cb: (err: Error | null, formats: unknown) => void) =>
+          cb(new Error('not installed'), null)
+      );
+      const result = await getFfmpegVersion();
+      expect(result).toBeNull();
+    });
+
+    it('returns a version string when ffmpeg is available', async () => {
+      mockFfmpeg.getAvailableFormats.mockImplementationOnce(
+        (cb: (err: Error | null, formats: unknown) => void) => cb(null, { mp3: {} })
+      );
+      const result = await getFfmpegVersion();
+      expect(typeof result).toBe('string');
+      expect(result).toMatch(/FFmpeg/);
+    });
+  });
+
+  describe('FFmpegNotFoundError', () => {
+    it('exposes a clear name and install instructions', () => {
+      const err = new FFmpegNotFoundError();
+      expect(err).toBeInstanceOf(Error);
+      expect(err.name).toBe('FFmpegNotFoundError');
+      expect(err.message).toMatch(/FFmpeg is not installed/);
+      // Surface install hints across all three platforms
+      expect(err.message).toMatch(/brew install ffmpeg/);
+      expect(err.message).toMatch(/apt-get install ffmpeg/);
+      expect(err.message).toMatch(/choco install ffmpeg/);
+    });
+  });
+
+  describe('convertWavToMp3', () => {
+    it('throws FFmpegNotFoundError when ffmpeg is unavailable', async () => {
+      mockFfmpeg.getAvailableFormats.mockImplementationOnce(
+        (cb: (err: Error | null, formats: unknown) => void) =>
+          cb(new Error('not installed'), null)
+      );
+
+      await expect(convertWavToMp3(Buffer.from('fake'))).rejects.toBeInstanceOf(
+        FFmpegNotFoundError
+      );
     });
   });
 });

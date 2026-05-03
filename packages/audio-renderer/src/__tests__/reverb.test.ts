@@ -4,6 +4,9 @@ import * as path from 'path';
 import {
   generateImpulseResponseWav,
   applyReverbToWav,
+  peakNormalizeWav,
+  lufsNormalizeWav,
+  applyHighShelfToWav,
 } from '../reverb';
 import { REVERB_DECAY, REVERB_WET_MIX } from '../audioConfig';
 
@@ -17,6 +20,10 @@ import { exec } from 'child_process';
 const mockExec = exec as unknown as jest.Mock;
 
 describe('reverb', () => {
+  beforeEach(() => {
+    mockExec.mockReset();
+  });
+
   describe('generateImpulseResponseWav', () => {
     let irPath: string;
 
@@ -186,6 +193,164 @@ describe('reverb', () => {
     it('exports correct default values', () => {
       expect(REVERB_DECAY).toBe(2.0);
       expect(REVERB_WET_MIX).toBe(0.15);
+    });
+  });
+
+  // Helpers for tests below
+  const buildMinimalWav = (): Buffer => {
+    const wav = Buffer.alloc(44);
+    wav.write('RIFF', 0);
+    wav.writeUInt32LE(36, 4);
+    wav.write('WAVE', 8);
+    wav.write('fmt ', 12);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(2, 22);
+    wav.writeUInt32LE(44100, 24);
+    wav.writeUInt32LE(176400, 28);
+    wav.writeUInt16LE(4, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(0, 40);
+    return wav;
+  };
+
+  const writeOutputFile = (cmd: string, contents: Buffer) => {
+    const match = cmd.match(/"([^"]+output\.wav)"/);
+    if (match) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fsSync = require('fs');
+      fsSync.writeFileSync(match[1], contents);
+    }
+  };
+
+  describe('peakNormalizeWav', () => {
+    it('returns the original buffer when peak is already within 0.1dB of target', async () => {
+      const wav = buildMinimalWav();
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        // Detect pass: report a peak essentially at target (-0.05 dB from 0)
+        callback(null, { stdout: 'max_volume: -0.05 dB', stderr: '' });
+      });
+
+      const result = await peakNormalizeWav(wav, 0);
+      // Buffer is returned unchanged because adjustment < 0.1 dB
+      expect(result).toBe(wav);
+      // Only the detect pass runs — no second normalize call
+      expect(mockExec).toHaveBeenCalledTimes(1);
+      expect(mockExec.mock.calls[0][0]).toContain('volumedetect');
+    });
+
+    it('runs a 2nd ffmpeg pass with computed gain when adjustment is needed', async () => {
+      const wav = buildMinimalWav();
+      let pass = 0;
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        pass += 1;
+        if (pass === 1) {
+          // Detect pass: report a peak well below target so a gain is applied
+          callback(null, { stdout: 'max_volume: -6.00 dB', stderr: '' });
+        } else {
+          // Normalize pass: should request a +6.00 dB volume bump
+          expect(cmd).toContain('volume=6.00dB');
+          writeOutputFile(cmd, wav);
+          callback(null, { stdout: '', stderr: '' });
+        }
+      });
+
+      const result = await peakNormalizeWav(wav, 0);
+      expect(result).toBeInstanceOf(Buffer);
+      expect(mockExec).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns the original buffer when peak detection cannot parse output', async () => {
+      const wav = buildMinimalWav();
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        callback(null, { stdout: 'no max_volume in this output', stderr: '' });
+      });
+
+      const result = await peakNormalizeWav(wav, 0);
+      expect(result).toBe(wav);
+      expect(mockExec).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('lufsNormalizeWav', () => {
+    it('runs a 2-pass loudnorm with the parsed measured stats', async () => {
+      const wav = buildMinimalWav();
+      let pass = 0;
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        pass += 1;
+        if (pass === 1) {
+          expect(cmd).toContain('loudnorm');
+          expect(cmd).toContain('print_format=json');
+          // Synthesize the JSON loudnorm summary in stdout
+          const stats = {
+            input_i: '-18.5',
+            input_lra: '7.2',
+            input_tp: '-1.2',
+            input_thresh: '-28.7',
+            output_i: '-14.0',
+          };
+          callback(null, { stdout: JSON.stringify(stats), stderr: '' });
+        } else {
+          // Apply pass: should include the measured_* keys parsed from pass 1
+          expect(cmd).toContain('measured_I=-18.5');
+          expect(cmd).toContain('measured_LRA=7.2');
+          expect(cmd).toContain('measured_TP=-1.2');
+          expect(cmd).toContain('measured_thresh=-28.7');
+          writeOutputFile(cmd, wav);
+          callback(null, { stdout: '', stderr: '' });
+        }
+      });
+
+      const result = await lufsNormalizeWav(wav);
+      expect(result).toBeInstanceOf(Buffer);
+      expect(mockExec).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns the original buffer when stats JSON cannot be parsed', async () => {
+      const wav = buildMinimalWav();
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        callback(null, { stdout: 'loudnorm produced no JSON', stderr: '' });
+      });
+
+      const result = await lufsNormalizeWav(wav);
+      expect(result).toBe(wav);
+      expect(mockExec).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('applyHighShelfToWav', () => {
+    it('returns the original buffer (no ffmpeg call) when gain is 0 dB', async () => {
+      const wav = buildMinimalWav();
+
+      const result = await applyHighShelfToWav(wav, 0, 4000);
+      expect(result).toBe(wav);
+      expect(mockExec).not.toHaveBeenCalled();
+    });
+
+    it('invokes ffmpeg with a highshelf filter when gain is non-zero', async () => {
+      const wav = buildMinimalWav();
+
+      mockExec.mockImplementation((cmd: string, _opts: unknown, cb?: Function) => {
+        const callback = cb || (_opts as Function);
+        expect(cmd).toContain('highshelf=f=4000:g=4.5');
+        writeOutputFile(cmd, wav);
+        callback(null, { stdout: '', stderr: '' });
+      });
+
+      const result = await applyHighShelfToWav(wav, 4.5, 4000);
+      expect(result).toBeInstanceOf(Buffer);
+      expect(mockExec).toHaveBeenCalledTimes(1);
     });
   });
 });
