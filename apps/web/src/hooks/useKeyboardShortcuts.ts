@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { undo, redo } from 'music-engine';
+import { isEditableTarget } from '../utils/dom';
 
 interface KeyboardShortcutActions {
   selectedElementId: string | null;
@@ -26,12 +27,7 @@ export function useKeyboardShortcuts({
     abortRef.current = new AbortController();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept when typing in input/textarea
-      const active = document.activeElement;
-      const isEditable = active?.tagName === 'INPUT' ||
-                         active?.tagName === 'TEXTAREA' ||
-                         (active as HTMLElement)?.isContentEditable;
-      if (isEditable) return;
+      if (isEditableTarget(document.activeElement)) return;
 
       // Undo/redo
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {

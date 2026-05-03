@@ -1,11 +1,8 @@
 /**
  * Layout engine for score rendering.
- *
- * Extracted from ScoreView.tsx for testability and reuse.
- * Implements the LayoutEngine interface from types/renderer.ts.
  */
-import type { Composition, MeasureElement, Track, ClefType } from 'types';
-import type { LayoutEngine, LayoutConfig, ScoreLayout, RowLayout } from '../types/renderer';
+import type { MeasureElement, Track, ClefType } from 'types';
+import type { LayoutConfig, RowLayout } from '../types/renderer';
 import { getInstrument, parsePitchRange } from 'music-engine';
 import type { MidiPitchRange } from 'music-engine';
 import { LAYOUT, calculateMeasureWidth as calculateWidth } from './vexflowHelpers';
@@ -197,52 +194,3 @@ export function calculateSystemHeight(
   }, 0);
 }
 
-/**
- * Default layout engine implementation.
- */
-export class DefaultLayoutEngine implements LayoutEngine {
-  calculateLayout(
-    composition: Composition,
-    availableWidth: number,
-    config?: Partial<LayoutConfig>
-  ): ScoreLayout {
-    const fullConfig = { ...DEFAULT_LAYOUT_CONFIG, ...config };
-
-    // Get stave information for all tracks
-    const trackStaveInfo = getTrackStaveInfo(composition.tracks);
-
-    // Get maximum measure count across all tracks
-    const measures = getMaxMeasuresAcrossTracks(composition.tracks);
-
-    // Group measures into rows
-    const rows = groupMeasuresIntoRows(measures, availableWidth, fullConfig);
-
-    // Calculate system height
-    const systemHeight = calculateSystemHeight(trackStaveInfo, fullConfig);
-
-    // Total height = rows * system height + padding
-    const totalHeight = rows.length * systemHeight + 80;
-
-    return {
-      rows,
-      totalHeight,
-      width: availableWidth,
-      systemHeight,
-    };
-  }
-
-  calculateMeasureWidth(
-    elements: MeasureElement[],
-    isFirstInRow: boolean,
-    availableWidth: number
-  ): number {
-    return calculateWidth(elements, isFirstInRow, availableWidth);
-  }
-}
-
-/**
- * Create a layout engine instance.
- */
-export function createLayoutEngine(): LayoutEngine {
-  return new DefaultLayoutEngine();
-}

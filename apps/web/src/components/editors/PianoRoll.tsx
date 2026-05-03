@@ -10,6 +10,7 @@ import {
   pianoRollToCompositionNotes,
   midiToNoteName,
   midiToPitch,
+  DEFAULT_TEMPO,
   type PianoRollNote,
 } from 'music-engine';
 import { playNote as audioPlayNote, initAudio, isAudioInitialized } from 'audio-bridge';
@@ -90,7 +91,7 @@ export function PianoRoll({
   useEffect(() => {
     if (!isPlaying || !getPlaybackPosition) return;
 
-    const beatsPerSecond = (tempo ?? 120) / 60;
+    const beatsPerSecond = (tempo ?? DEFAULT_TEMPO) / 60;
     let rafId: number;
 
     const updatePlayhead = () => {

@@ -1,27 +1,19 @@
 /**
  * Click detection for score interaction.
- *
- * Extracted from ScoreView.tsx for testability and reuse.
- * Implements the ClickDetector interface from types/renderer.ts.
  */
 import type { Pitch, NoteElement } from 'types';
-import type { ClickDetector, ClickTarget, StaveInfo } from '../types/renderer';
+import type { StaveInfo } from '../types/renderer';
 import { linePositionToPitch, pitchToMidi } from 'music-engine';
 import { LAYOUT } from './vexflowHelpers';
+import type { StaveNote } from 'vexflow';
 
 /**
  * Collected note info for hit testing.
- * This is a more specific type used internally that includes the VexFlow StaveNote.
  */
 export interface CollectedNote {
-  /** The VexFlow StaveNote object */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  staveNote: any;
-  /** Original element for type detection */
+  staveNote: StaveNote;
   element: NoteElement;
-  /** Cumulative beat position across all measures */
   globalBeat: number;
-  /** Which row this note is on */
   rowIndex: number;
 }
 
@@ -56,25 +48,28 @@ export function findNoteAtPosition(
   clickY: number,
   notes: CollectedNote[]
 ): CollectedNote | null {
-  // Find the note whose bounding box contains the click position
   for (const note of notes) {
+    let bbox;
     try {
-      const bbox = note.staveNote.getBoundingBox();
-      if (bbox) {
-        // Add some padding for easier clicking
-        const padding = 5;
-        if (
-          clickX >= bbox.getX() - padding &&
-          clickX <= bbox.getX() + bbox.getW() + padding &&
-          clickY >= bbox.getY() - padding &&
-          clickY <= bbox.getY() + bbox.getH() + padding
-        ) {
-          return note;
-        }
-      }
-    } catch {
-      // getBoundingBox may throw if note not rendered yet
+      bbox = note.staveNote.getBoundingBox();
+    } catch (err) {
+      console.warn(
+        `[ClickDetector] getBoundingBox threw for note ${note.element.id}; skipping. ` +
+          `This usually means the note hasn't finished rendering.`,
+        err,
+      );
       continue;
+    }
+    if (!bbox) continue;
+
+    const padding = 5;
+    if (
+      clickX >= bbox.getX() - padding &&
+      clickX <= bbox.getX() + bbox.getW() + padding &&
+      clickY >= bbox.getY() - padding &&
+      clickY <= bbox.getY() + bbox.getH() + padding
+    ) {
+      return note;
     }
   }
   return null;
@@ -110,53 +105,3 @@ export function getPitchFromClick(clickY: number, staves: StaveInfo[]): Pitch | 
   return pitch;
 }
 
-/**
- * Default click detector implementation.
- */
-export class DefaultClickDetector implements ClickDetector {
-  /**
-   * Find what was clicked at the given position.
-   * Note: This uses the generic RenderedNote type from the interface,
-   * but internally we need the VexFlow-specific CollectedNote for bounding box access.
-   */
-  findTarget(
-    _x: number,
-    y: number,
-    _renderedNotes: unknown[], // Interface uses RenderedNote[], we cast internally
-    staves: StaveInfo[]
-  ): ClickTarget {
-    // Find which stave was clicked
-    const clickedStave = findStaveAtPosition(y, staves);
-
-    if (!clickedStave) {
-      return { type: 'none' };
-    }
-
-    // Note: For full implementation, we'd need to check renderedNotes
-    // but that requires VexFlow-specific bounding box access.
-    // The ScoreView still handles note clicking directly for now.
-
-    // Return staff click with pitch
-    const pitch = this.positionToPitch(y, staves);
-    return {
-      type: 'staff',
-      pitch: pitch ?? undefined,
-      trackId: clickedStave.trackId,
-      staveIndex: clickedStave.staveIndex,
-    };
-  }
-
-  /**
-   * Convert a position to a pitch.
-   */
-  positionToPitch(y: number, staves: StaveInfo[]): Pitch | null {
-    return getPitchFromClick(y, staves);
-  }
-}
-
-/**
- * Create a click detector instance.
- */
-export function createClickDetector(): ClickDetector {
-  return new DefaultClickDetector();
-}

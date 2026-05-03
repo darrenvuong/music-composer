@@ -6,6 +6,7 @@
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+import { DEFAULT_TEMPO } from 'types';
 import { pitchToMidi, pitchToString, durationToSeconds } from 'music-engine';
 import roomIrUrl from '../assets/room-ir.wav?url';
 
@@ -456,7 +457,7 @@ export function playNote(
   duration: Duration,
   options: { tempo?: number; velocity?: number } = {}
 ): void {
-  const { tempo = 120, velocity = DEFAULT_PLAYBACK_VELOCITY } = options;
+  const { tempo = DEFAULT_TEMPO, velocity = DEFAULT_PLAYBACK_VELOCITY } = options;
 
   if (!currentInstrument || !audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');
@@ -811,7 +812,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: PlayCompositionOptions & { _isResume?: boolean } = {}
 ): Promise<void> {
-  const { tempo = 120, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, trackPedalEvents, trackVolumeEvents, _isResume } = options;
+  const { tempo = DEFAULT_TEMPO, pedalEvents, volumeEvents, onComplete, onNoteStart, onNoteEnd, metronome = false, timeSignature = { numerator: 4, denominator: 4 }, trackInstruments, trackPedalEvents, trackVolumeEvents, _isResume } = options;
 
   if (!audioContext) {
     console.warn('[audio-bridge] Audio not initialized. Call initAudio() first.');

@@ -9,8 +9,6 @@ import {
   groupMeasuresIntoRows,
   calculateSystemHeight,
   DEFAULT_LAYOUT_CONFIG,
-  DefaultLayoutEngine,
-  createLayoutEngine,
 } from './LayoutEngine';
 import type { Track, MeasureElement } from 'types';
 
@@ -319,45 +317,3 @@ describe('calculateSystemHeight', () => {
   });
 });
 
-describe('DefaultLayoutEngine', () => {
-  it('can be created via factory function', () => {
-    const engine = createLayoutEngine();
-    expect(engine).toBeInstanceOf(DefaultLayoutEngine);
-  });
-
-  it('calculates layout for simple composition', () => {
-    const engine = new DefaultLayoutEngine();
-    const composition = {
-      id: 'comp-1',
-      title: 'Test',
-      tracks: [createTrack()],
-      timeSignature: { numerator: 4, denominator: 4 },
-      keySignature: { fifths: 0, mode: 'major' as const },
-      tempo: 120,
-      schemaVersion: 1,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    // Add a measure to the track
-    composition.tracks[0].parts[0].voices[0].measures = [createMeasure(4, 0)];
-
-    const layout = engine.calculateLayout(composition, 800);
-
-    expect(layout.width).toBe(800);
-    expect(layout.rows.length).toBeGreaterThan(0);
-    expect(layout.totalHeight).toBeGreaterThan(0);
-    expect(layout.systemHeight).toBeGreaterThan(0);
-  });
-
-  it('calculates measure width', () => {
-    const engine = new DefaultLayoutEngine();
-    const elements: MeasureElement[] = [
-      { id: 'n1', type: 'note', pitch: { step: 'C', octave: 4 }, duration: { numerator: 1, denominator: 4 } } as MeasureElement,
-    ];
-
-    const width = engine.calculateMeasureWidth(elements, true, 800);
-
-    expect(width).toBeGreaterThan(0);
-  });
-});

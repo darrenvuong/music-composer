@@ -10,7 +10,7 @@ import {
   ensureDefaultInstrument,
   instrumentLoader,
 } from 'audio-bridge';
-import { useCompositionStore, getActiveTracks, applyTrackVolume, logger } from 'music-engine';
+import { useCompositionStore, getActiveTracks, applyTrackVolume, logger, DEFAULT_TEMPO } from 'music-engine';
 import type { ScheduledNote } from 'audio-bridge';
 import type { Pitch, Duration, PedalEvent, VolumeEvent } from 'types';
 
@@ -39,7 +39,7 @@ interface UseAudioReturn {
   /** Set of element IDs in sustain phase (faded highlight) */
   sustainingElementIds: Set<string>;
   ensureAudioReady: () => Promise<boolean>;
-  playNote: (pitch: Pitch, duration: Duration, options?: PlayNoteOptions | number) => void;
+  playNote: (pitch: Pitch, duration: Duration, options?: PlayNoteOptions) => void;
   playComposition: (notes: ScheduledNote[], options?: PlaybackOptions) => Promise<void>;
   pausePlayback: () => void;
   resumePlayback: () => Promise<void>;
@@ -121,12 +121,8 @@ export function useAudio(): UseAudioReturn {
     }
   }, []);
 
-  const playNote = useCallback((pitch: Pitch, duration: Duration, options?: PlayNoteOptions | number) => {
-    // Support legacy signature: playNote(pitch, duration, tempo)
-    const opts: PlayNoteOptions = typeof options === 'number'
-      ? { tempo: options }
-      : options ?? {};
-    const { tempo = 120, instrumentId } = opts;
+  const playNote = useCallback((pitch: Pitch, duration: Duration, options?: PlayNoteOptions) => {
+    const { tempo = DEFAULT_TEMPO, instrumentId } = options ?? {};
 
     ensureAudioReady().then(async ready => {
       if (!ready) return;
@@ -175,7 +171,7 @@ export function useAudio(): UseAudioReturn {
     const signal = abortControllerRef.current.signal;
 
     try {
-      const { tempo = 120, pedalEvents, volumeEvents, metronome, timeSignature, onComplete: externalOnComplete } = options;
+      const { tempo = DEFAULT_TEMPO, pedalEvents, volumeEvents, metronome, timeSignature, onComplete: externalOnComplete } = options;
       const ready = await ensureAudioReady();
       if (!ready || notes.length === 0) {
         isOperatingRef.current = false;

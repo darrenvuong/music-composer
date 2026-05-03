@@ -10,8 +10,6 @@ import {
   findStaveAtPosition,
   findNoteAtPosition,
   getPitchFromClick,
-  DefaultClickDetector,
-  createClickDetector,
 } from './ClickDetector';
 import type { CollectedNote } from './ClickDetector';
 import type { StaveInfo } from '../types/renderer';
@@ -62,7 +60,7 @@ function createCollectedNoteWithBounds(
         getW: () => width,
         getH: () => height,
       }),
-    },
+    } as unknown as CollectedNote['staveNote'],
     element: noteElement,
     globalBeat: 0,
     rowIndex: 0,
@@ -294,7 +292,7 @@ describe('findNoteAtPosition', () => {
           getBoundingBox: () => {
             throw new Error('Not rendered');
           },
-        },
+        } as unknown as CollectedNote['staveNote'],
         element: {
           id: 'bad-note',
           type: 'note',
@@ -315,7 +313,7 @@ describe('findNoteAtPosition', () => {
       const nullBboxNote: CollectedNote = {
         staveNote: {
           getBoundingBox: () => null,
-        },
+        } as unknown as CollectedNote['staveNote'],
         element: {
           id: 'null-bbox-note',
           type: 'note',
@@ -553,62 +551,3 @@ describe('getPitchFromClick', () => {
   });
 });
 
-describe('DefaultClickDetector', () => {
-  it('can be created via factory function', () => {
-    const detector = createClickDetector();
-    expect(detector).toBeInstanceOf(DefaultClickDetector);
-  });
-
-  describe('findTarget', () => {
-    it('returns none when click is outside all staves', () => {
-      const detector = new DefaultClickDetector();
-      const stave = createStaveInfo({ topLineY: 100 });
-      const result = detector.findTarget(50, 500, [], [stave]);
-      expect(result.type).toBe('none');
-    });
-
-    it('returns staff click with pitch when clicking on stave', () => {
-      const detector = new DefaultClickDetector();
-      const stave = createStaveInfo({
-        topLineY: 100,
-        clef: 'treble',
-        trackId: 'track-1',
-        staveIndex: 0,
-      });
-      const result = detector.findTarget(50, 120, [], [stave]);
-      expect(result.type).toBe('staff');
-      expect(result.trackId).toBe('track-1');
-      expect(result.staveIndex).toBe(0);
-      expect(result.pitch).toEqual({ step: 'B', octave: 4, alter: 0 });
-    });
-
-    it('includes trackId and staveIndex for multi-track compositions', () => {
-      const detector = new DefaultClickDetector();
-      const stave = createStaveInfo({
-        topLineY: 100,
-        trackId: 'violin-track',
-        trackIndex: 1,
-        staveIndex: 0,
-      });
-      const result = detector.findTarget(50, 120, [], [stave]);
-      expect(result.trackId).toBe('violin-track');
-      expect(result.staveIndex).toBe(0);
-    });
-  });
-
-  describe('positionToPitch', () => {
-    it('delegates to getPitchFromClick', () => {
-      const detector = new DefaultClickDetector();
-      const stave = createStaveInfo({ topLineY: 100, clef: 'treble' });
-      const result = detector.positionToPitch(120, [stave]);
-      expect(result).toEqual({ step: 'B', octave: 4, alter: 0 });
-    });
-
-    it('returns null when position is outside staves', () => {
-      const detector = new DefaultClickDetector();
-      const stave = createStaveInfo({ topLineY: 100 });
-      const result = detector.positionToPitch(500, [stave]);
-      expect(result).toBeNull();
-    });
-  });
-});

@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
-import { Renderer, Stave, StaveConnector } from 'vexflow';
+import { Stave } from 'vexflow';
+import type { Renderer } from 'vexflow';
 import type { Composition, Pitch, MeasureElement, TempoEvent, Track, ClefType } from 'types';
 import { keySignatureToVexFlow } from 'music-engine';
 import { LAYOUT, ATTACK_COLOR, SUSTAIN_COLOR } from '../rendering/vexflowHelpers';
@@ -17,26 +18,16 @@ import {
   type CollectedNote,
 } from '../rendering/ClickDetector';
 import {
+  initializeRenderer,
   renderMeasureNotes,
   renderEmptyStave,
   renderPedalMarkings,
   renderTies,
   renderHairpinMarkings,
+  drawStaveConnectors,
+  countRenderedNotes,
 } from '../rendering/VexFlowRenderer';
-
-interface StaveInfo {
-  topLineY: number;
-  bottomLineY: number;
-  lineSpacing: number;
-  clef: ClefType;      // Track's clef for pitch conversion
-  trackId: string;     // Which track this stave belongs to
-  trackIndex: number;  // Index of the track
-  staveIndex: number;  // Which stave within the track (for multi-stave instruments)
-  pitchRange?: { low: number; high: number }; // MIDI range for click clamping
-  measureIndex?: number;  // Which measure this stave segment represents
-  startX?: number;        // Left edge X coordinate
-  endX?: number;          // Right edge X coordinate
-}
+import type { StaveInfo } from '../types/renderer';
 
 interface ScoreViewProps {
   composition: Composition | null;
@@ -78,7 +69,6 @@ export function ScoreView({
   const render = useCallback(() => {
     if (!containerRef.current || !composition) return;
 
-    containerRef.current.innerHTML = '';
     stavesRef.current = [];
 
     const { timeSignature, keySignature } = composition;
@@ -99,14 +89,7 @@ export function ScoreView({
     // Height = rows * system height + padding
     const height = rows.length * systemHeight + 80;
 
-    const renderer = new Renderer(containerRef.current, Renderer.Backends.SVG);
-    renderer.resize(width, height);
-    const context = renderer.getContext();
-
-    // Background
-    context.setFillStyle('#fff');
-    context.fillRect(0, 0, width, height);
-    context.setFillStyle('#000');
+    const { context } = initializeRenderer(containerRef.current, width, height);
 
     // Collect notes for pedal rendering
     const collectedNotes: CollectedNote[] = [];
@@ -179,35 +162,7 @@ export function ScoreView({
           }
         });
 
-        // Draw brace connecting staves of the same track (for multi-stave instruments)
-        if (trackStaves.length > 1) {
-          const topStave = trackStaves[0];
-          const bottomStave = trackStaves[trackStaves.length - 1];
-
-          // Draw brace on the left
-          const brace = new StaveConnector(topStave, bottomStave);
-          brace.setType(StaveConnector.type.BRACE);
-          brace.setContext(context).draw();
-
-          // Draw single line on left (after brace)
-          const singleLeft = new StaveConnector(topStave, bottomStave);
-          singleLeft.setType(StaveConnector.type.SINGLE_LEFT);
-          singleLeft.setContext(context).draw();
-        }
-
-        // Draw barline connectors for each measure (connecting treble and bass)
-        // Use StaveConnector which works reliably (like the brace)
-        stavesByMeasure.forEach((measureStaves) => {
-          if (measureStaves.length > 1) {
-            const topStave = measureStaves[0];
-            const bottomStave = measureStaves[measureStaves.length - 1];
-
-            // Draw vertical barline connecting the staves
-            const connector = new StaveConnector(topStave, bottomStave);
-            connector.setType(StaveConnector.type.SINGLE_RIGHT);
-            connector.setContext(context).draw();
-          }
-        });
+        drawStaveConnectors(context, trackStaves, stavesByMeasure);
 
         // Add gap between tracks
         if (trackIndex < trackStaveInfo.length - 1) {
@@ -241,27 +196,8 @@ export function ScoreView({
       renderEmptyStave(context, width, timeSignature, keySignature, stavesRef.current, firstClef, firstTrackId);
     }
 
-    // Report rendered note count (excluding rests and tieEnd notes, counting chord notes individually)
-    // tieEnd notes are visually rendered but don't produce new sound attacks
     if (onRenderComplete) {
-      let notesRendered = 0;
-      for (const cn of collectedNotes) {
-        if (cn.element.type === 'rest') continue;
-        if (cn.element.type === 'chord') {
-          // Count each note in the chord
-          const chord = cn.element as { type: 'chord'; notes: { pitch: unknown }[] };
-          notesRendered += chord.notes.length;
-        } else if (cn.element.type === 'note') {
-          // Skip tieEnd notes - they don't produce new attacks during playback
-          const note = cn.element as { type: 'note'; tieEnd?: boolean };
-          if (!note.tieEnd) {
-            notesRendered += 1;
-          }
-        } else {
-          notesRendered += 1;
-        }
-      }
-      onRenderComplete(notesRendered);
+      onRenderComplete(countRenderedNotes(collectedNotes));
     }
 
     // Populate svgRef for export functionality

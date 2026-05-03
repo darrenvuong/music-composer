@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { Composition, MeasureElement, NoteElement, ArticulationType, Dynamic } from 'types';
+import type { Composition, MeasureElement, ArticulationType, Dynamic } from 'types';
 
 /**
  * Provides methods to find and query properties of the currently selected element.
@@ -21,7 +21,6 @@ export function useSelectedElement(
           if (element.id === selectedElementId) {
             return element;
           }
-          // Check inside tuplets
           if (element.type === 'tuplet') {
             for (const te of element.elements) {
               if (te.id === selectedElementId) {
@@ -35,53 +34,21 @@ export function useSelectedElement(
     return null;
   }, [selectedElementId, composition]);
 
-  // Get current articulations of selected element
   const getArticulations = useCallback((): ArticulationType[] => {
-    if (!selectedElementId || !composition) return [];
-
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.id === selectedElementId && 'articulations' in element) {
-          return element.articulations ?? [];
-        }
-        // Check inside tuplets
-        if (element.type === 'tuplet') {
-          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-          for (const te of tuplet.elements) {
-            if (te.id === selectedElementId && 'articulations' in te) {
-              return te.articulations ?? [];
-            }
-          }
-        }
-      }
+    const element = findSelectedElement();
+    if (element && 'articulations' in element) {
+      return element.articulations ?? [];
     }
     return [];
-  }, [selectedElementId, composition]);
+  }, [findSelectedElement]);
 
-  // Get current dynamic of selected element
   const getDynamic = useCallback((): Dynamic | null => {
-    if (!selectedElementId || !composition) return null;
-
-    const measures = composition.tracks[0]?.parts[0]?.voices[0]?.measures ?? [];
-    for (const measure of measures) {
-      for (const element of measure.elements) {
-        if (element.id === selectedElementId && 'dynamic' in element) {
-          return element.dynamic ?? null;
-        }
-        // Check inside tuplets
-        if (element.type === 'tuplet') {
-          const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-          for (const te of tuplet.elements) {
-            if (te.id === selectedElementId && 'dynamic' in te) {
-              return te.dynamic ?? null;
-            }
-          }
-        }
-      }
+    const element = findSelectedElement();
+    if (element && 'dynamic' in element) {
+      return element.dynamic ?? null;
     }
     return null;
-  }, [selectedElementId, composition]);
+  }, [findSelectedElement]);
 
   return { findSelectedElement, getArticulations, getDynamic };
 }

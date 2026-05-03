@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { playNote as audioPlayNote, initAudio, isAudioInitialized } from 'audio-bridge';
 import { midiToPitch } from 'music-engine';
 import type { Pitch, Duration } from 'types';
+import { isEditableTarget } from '../../utils/dom';
 import './PianoKeyboard.css';
 
 interface PianoKeyboardProps {
@@ -215,13 +216,7 @@ export function PianoKeyboard({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
-
-      // Don't intercept when typing in input/textarea
-      const active = document.activeElement;
-      const isEditable = active?.tagName === 'INPUT' ||
-                         active?.tagName === 'TEXTAREA' ||
-                         (active as HTMLElement)?.isContentEditable;
-      if (isEditable) return;
+      if (isEditableTarget(document.activeElement)) return;
 
       // Arrow key navigation
       if (e.key === 'ArrowLeft') {

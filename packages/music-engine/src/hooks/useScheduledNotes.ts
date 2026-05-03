@@ -6,11 +6,12 @@
 import { useCallback } from 'react';
 import { useCompositionStore } from '../store';
 import { addDurations, durationToSeconds } from '../duration';
-import { DYNAMIC_TO_VELOCITY } from '../constants';
+import { DYNAMIC_TO_VELOCITY, DEFAULT_TEMPO } from '../constants';
 import {
   applyArticulations,
   applyHairpinVelocity,
   buildBeatToTimeConverter,
+  isTieEndNote,
 } from '../compositionUtils';
 import type {
   Note,
@@ -39,7 +40,7 @@ export function useScheduledNotes() {
   const getScheduledNotes = useCallback((): ScheduledNote[] => {
     if (!composition) return [];
 
-    const tempo = composition.tempo ?? 120;
+    const tempo = composition.tempo ?? DEFAULT_TEMPO;
     const scheduledNotes: ScheduledNote[] = [];
 
     // Build beat-to-time converter that handles tempo changes
@@ -92,7 +93,7 @@ export function useScheduledNotes() {
         };
 
         // Skip tieEnd notes - they don't produce a new attack
-        if (element.type === 'note' && element.tieEnd) {
+        if (isTieEndNote(element)) {
           // Still advance time for non-startBeat mode
           if (!hasStartBeatData) {
             currentTime += getEffectiveDuration(element.duration);
@@ -155,7 +156,7 @@ export function useScheduledNotes() {
             let j = i + 1;
             while (j < allElements.length) {
               const nextEl = allElements[j].element;
-              if (nextEl.type === 'note' && nextEl.tieEnd) {
+              if (isTieEndNote(nextEl)) {
                 // Add tied note's duration using Fraction.js for precision
                 totalDuration = addDurations(totalDuration, nextEl.duration);
                 if (nextEl.tieStart) {

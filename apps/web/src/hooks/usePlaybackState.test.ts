@@ -227,13 +227,14 @@ describe('usePlaybackState', () => {
 });
 
 describe('usePlaybackCountPolling', () => {
-  it('does not call onCountUpdate during playback', () => {
+  it('calls onCountUpdate immediately when playback starts', () => {
     const onCountUpdate = vi.fn();
 
     renderHook(() => usePlaybackCountPolling(true, false, onCountUpdate));
 
-    // Should not call during playback (no polling)
-    expect(onCountUpdate).not.toHaveBeenCalled();
+    // Polling effect fires once immediately so the live count isn't stale
+    // for the first 500ms; subsequent calls come from the interval.
+    expect(onCountUpdate).toHaveBeenCalledTimes(1);
   });
 
   it('does not call onCountUpdate when initially not playing', () => {
@@ -289,12 +290,12 @@ describe('usePlaybackCountPolling', () => {
     rerender({ isPlaying: false, isPaused: true });
     onCountUpdate.mockClear();
 
-    // Resume
+    // Resume — polling restarts and fires immediate live-count update
     rerender({ isPlaying: true, isPaused: false });
 
-    // Stop
+    // Stop — final update fires once
     rerender({ isPlaying: false, isPaused: false });
 
-    expect(onCountUpdate).toHaveBeenCalledTimes(1);
+    expect(onCountUpdate).toHaveBeenCalledTimes(2);
   });
 });

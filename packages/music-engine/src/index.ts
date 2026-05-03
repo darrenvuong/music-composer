@@ -67,6 +67,7 @@ export {
   applyHairpinVelocity,
   buildBeatToTimeConverter,
   getEditingTarget,
+  isTieEndNote,
 } from './compositionUtils';
 
 // Hooks
@@ -74,8 +75,6 @@ export { useAutosave } from './hooks/useAutosave';
 export type { AutosaveCallbacks } from './hooks/useAutosave';
 export { useCompositionActions } from './hooks/useCompositionActions';
 export { useScheduledNotes } from './hooks/useScheduledNotes';
-export { useNotationEditor } from './hooks/useNotationEditor';
-export type { NotationEditorState } from './hooks/useNotationEditor';
 
 // Re-export types for convenience
 export type {

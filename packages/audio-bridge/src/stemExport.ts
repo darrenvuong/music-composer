@@ -8,6 +8,7 @@
 
 import audioBufferToWav from 'audiobuffer-to-wav';
 import type { Composition, Track, ScheduledNote, Duration, Measure, Note, Chord, Tuplet } from 'types';
+import { DEFAULT_TEMPO } from 'types';
 import { pitchToMidi, durationToSeconds } from 'music-engine';
 import { Soundfont, SplendidGrandPiano } from 'smplr';
 import { applyVelocityCurve, getVelocityCurve } from './velocityCurve';
@@ -273,7 +274,7 @@ async function renderTrackOffline(
   options: StemExportOptions
 ): Promise<AudioBuffer> {
   const sampleRate = options.sampleRate || STEM_SAMPLE_RATE;
-  const tempo = composition.tempo || 120;
+  const tempo = composition.tempo || DEFAULT_TEMPO;
 
   const trackNotes = getTrackScheduledNotes(composition, track, tempo);
 

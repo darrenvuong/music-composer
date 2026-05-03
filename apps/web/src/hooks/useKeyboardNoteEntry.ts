@@ -8,6 +8,7 @@ import {
 } from 'music-engine';
 import type { Pitch, Duration } from 'types';
 import type { ChordType } from 'music-engine';
+import { isEditableTarget } from '../utils/dom';
 
 /** Note step letters mapped from key presses */
 const KEY_TO_STEP: Record<string, Pitch['step']> = {
@@ -103,13 +104,7 @@ export function useKeyboardNoteEntry({
     abortRef.current = new AbortController();
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept when typing in input/textarea
-      const active = document.activeElement;
-      const isEditable =
-        active?.tagName === 'INPUT' ||
-        active?.tagName === 'TEXTAREA' ||
-        (active as HTMLElement)?.isContentEditable;
-      if (isEditable) return;
+      if (isEditableTarget(document.activeElement)) return;
 
       // Don't intercept Ctrl/Cmd shortcuts (those belong to useKeyboardShortcuts)
       if (e.ctrlKey || e.metaKey) return;

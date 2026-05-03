@@ -57,7 +57,7 @@ function createChord(noteCount: number, overrides: Partial<Chord> = {}): Chord {
  */
 function createCollectedNote(element: NoteElement, overrides: Partial<CollectedNote> = {}): CollectedNote {
   return {
-    staveNote: null,
+    staveNote: null as unknown as CollectedNote['staveNote'],
     element,
     globalBeat: 0,
     rowIndex: 0,

@@ -1,4 +1,5 @@
 import { useCompositionStore } from './compositionStore';
+import { DEFAULT_TEMPO } from '../constants';
 
 /**
  * Atomic selectors - only re-render when specific value changes.
@@ -8,7 +9,7 @@ import { useCompositionStore } from './compositionStore';
 export const useCompositionTitle = () =>
   useCompositionStore((state) => state.composition?.title ?? 'Untitled');
 
-export const useTempo = () => useCompositionStore((state) => state.composition?.tempo ?? 120);
+export const useTempo = () => useCompositionStore((state) => state.composition?.tempo ?? DEFAULT_TEMPO);
 
 export const useTimeSignature = () =>
   useCompositionStore(

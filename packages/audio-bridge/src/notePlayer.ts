@@ -6,6 +6,7 @@
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
+import { DEFAULT_TEMPO } from 'types';
 import { pitchToString, durationToSeconds } from 'music-engine';
 
 // Re-export ScheduledNote for backward compatibility
@@ -45,7 +46,7 @@ export function playNote(
   duration: Duration,
   options: { tempo?: number; velocity?: number } = {}
 ): void {
-  const { tempo = 120 } = options;
+  const { tempo = DEFAULT_TEMPO } = options;
   const note = pitchToString(pitch);
   const durationSecs = durationToSeconds(duration, tempo);
 

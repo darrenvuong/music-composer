@@ -10,7 +10,23 @@ import type {
   HairpinEvent,
   TempoEvent,
   Track,
+  Note,
 } from 'types';
+
+/**
+ * Type guard: true if `element` is a `Note` whose `tieEnd` flag is set.
+ * A tie-end note is the second half of a tie — it doesn't trigger a new
+ * attack; instead its duration is folded into the preceding tie-start note.
+ *
+ * Accepts any tagged element shape (NoteElement, MeasureElement, the partial
+ * rest shape used by useScheduledNotes' lookahead) so callers don't need
+ * extra coercions at the call site.
+ */
+export function isTieEndNote<T extends { type: string }>(
+  element: T,
+): element is T & Note & { tieEnd: true } {
+  return element.type === 'note' && (element as unknown as Note).tieEnd === true;
+}
 
 /**
  * Apply articulation effects to duration and velocity.

@@ -11,11 +11,7 @@ import { useCallback } from 'react';
 import { useCompositionStore } from '../store';
 import { useScheduledNotes } from './useScheduledNotes';
 import { useElementOperations } from './useElementOperations';
-import type {
-  PedalEvent,
-  VolumeEvent,
-  HairpinEvent,
-} from 'types';
+import type { PedalEvent, VolumeEvent } from 'types';
 
 /**
  * Hook providing composition manipulation actions.
@@ -39,20 +35,12 @@ export function useCompositionActions() {
     return composition?.volumeEvents ?? [];
   }, [composition]);
 
-  /**
-   * Get hairpin events from the composition.
-   */
-  const getHairpinEvents = useCallback((): HairpinEvent[] => {
-    return composition?.hairpinEvents ?? [];
-  }, [composition]);
-
   return {
     composition,
     appendElement,
     getScheduledNotes,
     getPedalEvents,
     getVolumeEvents,
-    getHairpinEvents,
     updateElementById,
     deleteElementById,
   };

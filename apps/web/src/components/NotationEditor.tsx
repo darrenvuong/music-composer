@@ -13,6 +13,7 @@ import { usePlaybackState, usePlaybackCountPolling } from '../hooks/usePlaybackS
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useKeyboardNoteEntry } from '../hooks/useKeyboardNoteEntry';
 import { useSelectedElement } from '../hooks/useSelectedElement';
+import { useElementEditing } from '../hooks/useElementEditing';
 import { useDemoLoader } from '../hooks/useDemoLoader';
 import {
   useCompositionStore,
@@ -28,24 +29,21 @@ import {
   KEY_SIGNATURE_OPTIONS,
   FIFTHS_TO_KEY_LABEL,
   applyDot,
-  shiftPitchByStep,
-  getInstrument,
-  parsePitchRange,
-  pitchToMidi,
-  pitchToString,
   getElementBeatPosition,
   createEmptyPattern,
-  drumPatternToScheduledNotes,
-  getDrumKit,
   clearPersistedStorage,
+  DEFAULT_TEMPO,
 } from 'music-engine';
+import type { ChordType } from 'music-engine';
 import { useUIStore } from '../store/uiStore';
 import type { DrumPattern } from 'types';
 import { useAudio } from '../hooks/useAudio';
 import { getPlaybackPosition } from 'audio-bridge';
 import { DEMO_SONG_REGISTRY, COMPOSITION_DEMO_REGISTRY, isDemoWithDrumPatterns } from '../utils/demos';
+import { mergeDrumPatterns } from '../utils/drumPatternMerge';
+import { countCompositionNotes } from '../utils/countNotes';
 import { transcribeMidi, toComposition } from 'midi-transcriber';
-import type { Duration, Pitch, Measure, MeasureElement, NoteElement, ArticulationType, Dynamic, HairpinDirection, HairpinEvent } from 'types';
+import type { Duration, Pitch, Measure, NoteElement, Dynamic, HairpinDirection, HairpinEvent } from 'types';
 import './NotationEditor.css';
 
 export function NotationEditor() {
@@ -247,63 +245,10 @@ export function NotationEditor() {
     [selectedTrackId]
   );
 
-  // Calculate total individual notes from composition (excluding rests)
-  // Chords count as multiple notes (one per pitch)
-  const totalNotesInModel = useCallback((): number => {
-    if (!composition) return 0;
-    let count = 0;
-
-    const countElement = (el: NoteElement) => {
-      if (el.type === 'rest') return;
-      if (el.type === 'chord') {
-        // Count each note in the chord
-        const chord = el as { type: 'chord'; notes: { pitch: Pitch }[] };
-        count += chord.notes.length;
-      } else if (el.type === 'note') {
-        // Skip tieEnd notes - they don't produce new attacks during playback
-        // (they extend the previous note's duration instead)
-        const note = el as { type: 'note'; tieEnd?: boolean };
-        if (!note.tieEnd) {
-          count += 1;
-        }
-      }
-    };
-
-    const countMeasures = (measures: { elements: MeasureElement[] }[]) => {
-      for (const measure of measures) {
-        for (const element of measure.elements) {
-          if (element.type === 'tuplet') {
-            // Count notes inside tuplet
-            const tuplet = element as { type: 'tuplet'; elements: NoteElement[] };
-            for (const te of tuplet.elements) {
-              countElement(te);
-            }
-          } else {
-            countElement(element as NoteElement);
-          }
-        }
-      }
-    };
-
-    // Count across ALL tracks and ALL staves
-    for (const track of composition.tracks) {
-      // Check staves first (new structure)
-      if (track.staves && track.staves.length > 0) {
-        for (const stave of track.staves) {
-          const measures = stave.voices?.[0]?.measures ?? [];
-          countMeasures(measures);
-        }
-      } else if (track.parts && track.parts.length > 0) {
-        // Fall back to legacy parts structure
-        for (const part of track.parts) {
-          const measures = part.voices?.[0]?.measures ?? [];
-          countMeasures(measures);
-        }
-      }
-    }
-
-    return count;
-  }, [composition]);
+  const totalNotesInModel = useCallback(
+    () => countCompositionNotes(composition),
+    [composition]
+  );
 
   // Reset played count when composition changes (new song loaded)
   useEffect(() => {
@@ -368,46 +313,28 @@ export function NotationEditor() {
     }
   }, [composition, selectedTrackId, setSelectedTrack]);
 
-  // Handle pitch shift for selected element
-  const handlePitchShift = useCallback((direction: 1 | -1) => {
-    if (!selectedElementId || !composition) return;
-
-    const track = composition.tracks.find(t => t.id === selectedTrackId);
-    const instrument = track?.instrumentId ? getInstrument(track.instrumentId) : undefined;
-    const range = instrument?.writtenRange ? parsePitchRange(instrument.writtenRange) : null;
-    if (!range) return;
-
-    let newPitchToPlay: Pitch | null = null;
-
-    updateElementById(selectedElementId, (element) => {
-      if (element.type === 'note' && 'pitch' in element) {
-        const note = element as { type: 'note'; pitch: Pitch };
-        const newPitch = shiftPitchByStep(note.pitch, direction, range);
-        newPitchToPlay = newPitch;
-        return { ...element, pitch: newPitch };
-      }
-      if (element.type === 'chord' && 'notes' in element) {
-        const chord = element as { type: 'chord'; notes: { pitch: Pitch }[] };
-        const newNotes = chord.notes.map(n => ({
-          ...n,
-          pitch: shiftPitchByStep(n.pitch, direction, range),
-        }));
-        if (newNotes.length > 0) {
-          newPitchToPlay = newNotes[0].pitch;
-        }
-        return { ...element, notes: newNotes };
-      }
-      return element;
-    });
-
-    // Play audio feedback after the update (not inside the callback)
-    if (newPitchToPlay) {
-      playNote(newPitchToPlay, selectedDuration, { tempo: composition.tempo ?? 120, instrumentId: track?.instrumentId });
-    }
-  }, [selectedElementId, composition, updateElementById, playNote, selectedDuration, selectedTrackId]);
-
   // Selected element queries (consolidated traversal)
   const { findSelectedElement, getArticulations: getSelectedElementArticulations, getDynamic: getSelectedElementDynamic } = useSelectedElement(selectedElementId, composition);
+
+  const {
+    handlePitchShift,
+    handleOctaveShift: handleKeyboardOctaveShift,
+    handleToggleArticulation,
+    handleSelectDynamic,
+    handleDeleteSelected,
+    handlePlaySelected,
+    isPlayingSelected,
+  } = useElementEditing({
+    selectedElementId,
+    selectedTrackId,
+    composition,
+    selectedDuration,
+    findSelectedElement,
+    updateElementById,
+    deleteElementById,
+    setSelectedElementId,
+    playNote,
+  });
 
   // Handle copy (Ctrl+C)
   const handleCopy = useCallback(async () => {
@@ -458,53 +385,10 @@ export function NotationEditor() {
         break;
       }
       case 'measures': {
-        // Measure paste not implemented in this phase - would require more complex insertion
-        console.log('Measure paste not yet implemented');
         break;
       }
     }
   }, [paste, viewMode, selectedTrackId, appendElement]);
-
-  // Handle delete selected note
-  const handleDeleteSelected = useCallback(() => {
-    if (!selectedElementId) return;
-    deleteElementById(selectedElementId);
-    setSelectedElementId(null);
-  }, [selectedElementId, deleteElementById, setSelectedElementId]);
-
-  // Play the currently selected note/chord (with cooldown to prevent overlap)
-  const [isPlayingSelected, setIsPlayingSelected] = useState(false);
-  const handlePlaySelected = useCallback(() => {
-    if (!selectedElementId || !composition || isPlayingSelected) return;
-    const element = findSelectedElement();
-    if (!element) return;
-
-    const track = composition.tracks.find(t => t.id === selectedTrackId);
-    const instrumentId = track?.instrumentId;
-    const tempo = composition.tempo ?? 120;
-    const quarterNoteSecs = 60 / tempo;
-
-    if (element.type === 'note' && 'pitch' in element) {
-      const note = element as { pitch: import('types').Pitch; duration: import('types').Duration };
-      const midi = pitchToMidi(note.pitch);
-      const name = pitchToString(note.pitch);
-      console.log(`[PlaySelected] ${name} (MIDI ${midi}), instrument: ${instrumentId}, duration: ${note.duration.numerator}/${note.duration.denominator}`);
-      playNote(note.pitch, note.duration, { tempo, instrumentId });
-      const durationSecs = (note.duration.numerator / note.duration.denominator) * quarterNoteSecs * 4;
-      setIsPlayingSelected(true);
-      setTimeout(() => setIsPlayingSelected(false), Math.max(durationSecs * 1000, 300));
-    } else if (element.type === 'chord' && 'notes' in element) {
-      const chord = element as { notes: { pitch: import('types').Pitch }[]; duration: import('types').Duration };
-      const names = chord.notes.map(n => `${pitchToString(n.pitch)} (MIDI ${pitchToMidi(n.pitch)})`).join(', ');
-      console.log(`[PlaySelected] chord: [${names}], instrument: ${instrumentId}`);
-      for (const n of chord.notes) {
-        playNote(n.pitch, chord.duration, { tempo, instrumentId });
-      }
-      const durationSecs = (chord.duration.numerator / chord.duration.denominator) * quarterNoteSecs * 4;
-      setIsPlayingSelected(true);
-      setTimeout(() => setIsPlayingSelected(false), Math.max(durationSecs * 1000, 300));
-    }
-  }, [selectedElementId, composition, findSelectedElement, selectedTrackId, playNote, isPlayingSelected]);
 
   // Keyboard shortcuts for undo/redo, copy/paste, pitch editing, delete
   useKeyboardShortcuts({
@@ -517,7 +401,7 @@ export function NotationEditor() {
 
   // Keyboard-driven note entry (A-G for notes, 1-5 for duration, etc.)
   // Completely separate code path from mouse-click input
-  const handleKeyboardNoteEntry = useCallback((pitch: Pitch, duration: Duration, options?: { chordType?: import('music-engine').ChordType }) => {
+  const handleKeyboardNoteEntry = useCallback((pitch: Pitch, duration: Duration, options?: { chordType?: ChordType }) => {
     appendElement(pitch, duration, { isRest: false, chordType: options?.chordType ?? 'none' });
     setSelectedElementId(null);
   }, [appendElement, setSelectedElementId]);
@@ -530,42 +414,8 @@ export function NotationEditor() {
   const handleKeyboardPlayNote = useCallback((pitch: Pitch, duration: Duration) => {
     const currentTrackId = useEditorStore.getState().selectedTrackId;
     const track = composition?.tracks.find(t => t.id === currentTrackId);
-    playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId: track?.instrumentId });
+    playNote(pitch, duration, { tempo: composition?.tempo ?? DEFAULT_TEMPO, instrumentId: track?.instrumentId });
   }, [composition, playNote]);
-
-  const handleKeyboardOctaveShift = useCallback((direction: 1 | -1) => {
-    // Shift selected note by octave (12 semitones = 7 diatonic steps)
-    if (!selectedElementId || !composition) return;
-
-    const track = composition.tracks.find(t => t.id === selectedTrackId);
-    const instrument = track?.instrumentId ? getInstrument(track.instrumentId) : undefined;
-    const range = instrument?.writtenRange ? parsePitchRange(instrument.writtenRange) : null;
-    if (!range) return;
-
-    updateElementById(selectedElementId, (element) => {
-      if (element.type === 'note' && 'pitch' in element) {
-        const note = element as { type: 'note'; pitch: Pitch };
-        const newPitch: Pitch = { ...note.pitch, octave: note.pitch.octave + direction };
-        const midi = pitchToMidi(newPitch);
-        if (midi >= range.low && midi <= range.high) {
-          return { ...element, pitch: newPitch };
-        }
-      }
-      if (element.type === 'chord' && 'notes' in element) {
-        const chord = element as { type: 'chord'; notes: { pitch: Pitch }[] };
-        const newNotes = chord.notes.map(n => {
-          const newPitch: Pitch = { ...n.pitch, octave: n.pitch.octave + direction };
-          const midi = pitchToMidi(newPitch);
-          if (midi >= range.low && midi <= range.high) {
-            return { ...n, pitch: newPitch };
-          }
-          return n;
-        });
-        return { ...element, notes: newNotes };
-      }
-      return element;
-    });
-  }, [selectedElementId, composition, selectedTrackId, updateElementById]);
 
   useKeyboardNoteEntry({
     onNoteEntry: handleKeyboardNoteEntry,
@@ -591,7 +441,7 @@ export function NotationEditor() {
       const currentTrackId = useEditorStore.getState().selectedTrackId;
       const selectedTrack = composition?.tracks.find(t => t.id === currentTrackId);
       const instrumentId = selectedTrack?.instrumentId;
-      playNote(pitch, duration, { tempo: composition?.tempo ?? 120, instrumentId });
+      playNote(pitch, duration, { tempo: composition?.tempo ?? DEFAULT_TEMPO, instrumentId });
     }
 
     // Add to composition (measureIndex passed for auto rest-fill)
@@ -630,11 +480,7 @@ export function NotationEditor() {
     setSelectedStave(staveIndex);
   }, [setSelectedTrack, setSelectedStave]);
 
-  // Handle rhythm tapper input - log durations to console for now
-  // Future: could use durations to set selected duration or add rhythmic pattern
   const handleRhythmInput = useCallback((durations: Duration[]) => {
-    console.log('Rhythm tapper output:', durations);
-    // For now, set the selected duration to the last tapped duration
     if (durations.length > 0) {
       const lastDuration = durations[durations.length - 1];
       setSelectedDuration(lastDuration);
@@ -657,49 +503,6 @@ export function NotationEditor() {
   const handleRenderComplete = useCallback((count: number) => {
     setNotesRenderedCount(count);
   }, []);
-
-  // Toggle articulation on selected element
-  const handleToggleArticulation = useCallback((articulation: ArticulationType) => {
-    if (!selectedElementId) return;
-
-    updateElementById(selectedElementId, (element) => {
-      const currentArticulations = ('articulations' in element ? element.articulations : []) ?? [];
-      const hasArticulation = currentArticulations.includes(articulation);
-
-      if (hasArticulation) {
-        // Remove articulation
-        return {
-          ...element,
-          articulations: currentArticulations.filter(a => a !== articulation),
-        };
-      } else {
-        // Add articulation
-        return {
-          ...element,
-          articulations: [...currentArticulations, articulation],
-        };
-      }
-    });
-  }, [selectedElementId, updateElementById]);
-
-  // Set dynamic on selected element
-  const handleSelectDynamic = useCallback((dynamic: Dynamic | null) => {
-    if (!selectedElementId) return;
-
-    updateElementById(selectedElementId, (element) => {
-      if (dynamic === null) {
-        // Remove dynamic
-        const { dynamic: _, ...rest } = element as { dynamic?: Dynamic };
-        return rest as typeof element;
-      } else {
-        // Set dynamic
-        return {
-          ...element,
-          dynamic,
-        };
-      }
-    });
-  }, [selectedElementId, updateElementById]);
 
   // Get beat position of selected element (delegates to music-engine utility)
   const getSelectedElementBeat = useCallback((): number | null => {
@@ -747,38 +550,10 @@ export function NotationEditor() {
         await resumePlayback();
       } else {
         const notes = getScheduledNotes();
-        const tempo = composition?.tempo ?? 120;
+        const tempo = composition?.tempo ?? DEFAULT_TEMPO;
 
-        // Find the latest start time among notation notes to determine composition duration
-        const maxEndTime = notes.reduce((max, n) => Math.max(max, n.startTime), 0);
-
-        // Convert drum patterns to scheduled notes and merge
-        for (const [trackId, pattern] of Object.entries(drumPatterns)) {
-          const kit = getDrumKit(pattern.kitId);
-          if (!kit) continue;
-          // Check if this track is muted
-          const track = composition?.tracks.find(t => t.id === trackId);
-          if (track?.muted) continue;
-
-          // Respect pattern loop settings
-          const patternDuration = pattern.bars * (240 / tempo);
-          let repeatCount: number;
-          if (pattern.loop === false) {
-            repeatCount = 1;
-          } else if (maxEndTime > 0) {
-            // Auto-calculate from composition duration, but respect loopCount as minimum
-            const autoCount = Math.ceil(maxEndTime / patternDuration);
-            repeatCount = Math.max(autoCount, 1);
-          } else {
-            repeatCount = pattern.loopCount ?? 8;
-          }
-
-          const drumNotes = drumPatternToScheduledNotes(pattern, kit, 0, tempo, repeatCount);
-          // Stamp trackId so audio system routes through drum-kit instrument
-          for (const n of drumNotes) {
-            n.trackId = trackId;
-          }
-          notes.push(...drumNotes);
+        if (composition) {
+          mergeDrumPatterns(notes, drumPatterns, composition, tempo);
         }
 
         if (notes.length > 0) {
@@ -818,19 +593,6 @@ export function NotationEditor() {
       if (result.warnings.length > 0) {
         console.warn('MIDI import warnings:', result.warnings);
       }
-
-      // Log transcription summary
-      console.log('MIDI imported:', {
-        title: imported.title,
-        tempo: imported.tempo,
-        timeSignature: `${imported.timeSignature.numerator}/${imported.timeSignature.denominator}`,
-        keySignature: imported.keySignature,
-        notes: result.parsed.notes.length,
-        ties: result.ties.length,
-        dynamics: result.dynamics.length,
-        tuplets: result.tuplets.length,
-        pedalEvents: result.pedalEvents.length,
-      });
     } catch (error) {
       console.error('Failed to import MIDI file:', error);
       alert('Failed to import MIDI file. Please check the console for details.');
@@ -965,28 +727,9 @@ export function NotationEditor() {
               // Reuse the same playback setup as handlePlayPause
               if (isPlaying) return; // Don't start if already playing
               const notes = getScheduledNotes();
-              const tempo = composition.tempo ?? 120;
+              const tempo = composition.tempo ?? DEFAULT_TEMPO;
 
-              // Merge drum patterns
-              const maxEndTime = notes.reduce((max, n) => Math.max(max, n.startTime), 0);
-              for (const [trackId, pattern] of Object.entries(drumPatterns)) {
-                const kit = getDrumKit(pattern.kitId);
-                if (!kit) continue;
-                const track = composition.tracks.find(t => t.id === trackId);
-                if (track?.muted) continue;
-                const patternDuration = pattern.bars * (240 / tempo);
-                let repeatCount: number;
-                if (pattern.loop === false) {
-                  repeatCount = 1;
-                } else if (maxEndTime > 0) {
-                  repeatCount = Math.max(Math.ceil(maxEndTime / patternDuration), 1);
-                } else {
-                  repeatCount = pattern.loopCount ?? 8;
-                }
-                const drumNotes = drumPatternToScheduledNotes(pattern, kit, 0, tempo, repeatCount);
-                for (const n of drumNotes) n.trackId = trackId;
-                notes.push(...drumNotes);
-              }
+              mergeDrumPatterns(notes, drumPatterns, composition, tempo);
 
               if (notes.length > 0) {
                 const pedalEvents = getPedalEvents();
@@ -1157,7 +900,7 @@ export function NotationEditor() {
             isPlaying={isPlaying}
             isPaused={isPaused}
             getPlaybackPosition={getPlaybackPosition}
-            tempo={composition?.tempo ?? 120}
+            tempo={composition?.tempo ?? DEFAULT_TEMPO}
             playingNoteIds={sustainingElementIds}
           />
         )}
@@ -1165,14 +908,14 @@ export function NotationEditor() {
           <DrumSequencer
             pattern={getOrCreateDrumPattern(selectedTrack.id)}
             onPatternChange={handleDrumPatternChange}
-            tempo={composition?.tempo ?? 120}
+            tempo={composition?.tempo ?? DEFAULT_TEMPO}
             onPlayPattern={(notes) => {
               // Stamp trackId so audio routes through drum-kit instrument
               for (const n of notes) {
                 n.trackId = selectedTrack.id;
               }
               playComposition(notes, {
-                tempo: composition?.tempo ?? 120,
+                tempo: composition?.tempo ?? DEFAULT_TEMPO,
                 timeSignature: composition?.timeSignature,
               });
             }}
@@ -1197,7 +940,7 @@ export function NotationEditor() {
         onRhythmComplete={handleRhythmInput}
         selectedDuration={selectedDuration}
         disabled={isPlaying}
-        bpm={composition?.tempo ?? 120}
+        bpm={composition?.tempo ?? DEFAULT_TEMPO}
       />
 
       {/* Editing Panel */}
@@ -1222,7 +965,7 @@ export function NotationEditor() {
         onStartHairpin={handleStartHairpin}
         onCancelHairpin={handleCancelHairpin}
         onCompleteHairpin={handleCompleteHairpin}
-        tempo={composition?.tempo ?? 120}
+        tempo={composition?.tempo ?? DEFAULT_TEMPO}
         onTempoChange={updateTempo}
         metronomeEnabled={metronomeEnabled}
         onMetronomeToggle={toggleMetronome}
