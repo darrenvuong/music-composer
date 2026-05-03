@@ -67,6 +67,7 @@ export {
   applyHairpinVelocity,
   buildBeatToTimeConverter,
   getEditingTarget,
+  getVoiceFromTrack,
   isTieEndNote,
 } from './compositionUtils';
 
