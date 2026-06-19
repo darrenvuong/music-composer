@@ -230,40 +230,21 @@ export async function measureInstrumentLevels(
   filter?: 'piano' | 'vcsl' | 'gm' | 'drum-kit',
 ): Promise<InstrumentLevel[]> {
   const results: InstrumentLevel[] = [];
-  let completed = 0;
-
-  // Count total instruments to measure
-  let total = 0;
-  if (!filter || filter === 'piano') total += 1;
-  if (!filter || filter === 'drum-kit') total += 1;
-  if (!filter || filter === 'vcsl') total += Object.keys(VCSL_MAP).length;
-  if (!filter || filter === 'gm') total += Object.keys(SOUNDFONT_MAP).length - 1; // exclude 'default'
-
-  const logProgress = (name: string) => {
-    completed++;
-    console.log(`[instrumentMeter] (${completed}/${total}) Measured: ${name}`);
-  };
 
   // 1. SplendidGrandPiano
   if (!filter || filter === 'piano') {
-    const result = await measurePiano();
-    results.push(result);
-    logProgress('piano (SplendidGrandPiano)');
+    results.push(await measurePiano());
   }
 
   // 2. DrumMachine
   if (!filter || filter === 'drum-kit') {
-    const result = await measureDrumKit();
-    results.push(result);
-    logProgress('drum-kit (TR-808, raw)');
+    results.push(await measureDrumKit());
   }
 
   // 3. VCSL instruments
   if (!filter || filter === 'vcsl') {
     for (const [id, vcslName] of Object.entries(VCSL_MAP)) {
-      const result = await measureVcsl(id, vcslName);
-      results.push(result);
-      logProgress(`${id} (VCSL)`);
+      results.push(await measureVcsl(id, vcslName));
     }
   }
 
@@ -271,42 +252,12 @@ export async function measureInstrumentLevels(
   if (!filter || filter === 'gm') {
     for (const [id, gmName] of Object.entries(SOUNDFONT_MAP)) {
       if (id === 'default') continue;
-      const result = await measureGm(id, gmName);
-      results.push(result);
-      logProgress(`${id} (GM: ${gmName})`);
+      results.push(await measureGm(id, gmName));
     }
   }
 
   // Sort by peak dBFS (loudest first)
   results.sort((a, b) => b.peakDbfs - a.peakDbfs);
-
-  // Print formatted console table
-  console.log('\n=== Instrument Loudness Report ===\n');
-  console.table(
-    results.map((r) => ({
-      instrument: r.instrumentId,
-      library: r.library,
-      'peak dBFS': r.peakDbfs === -Infinity ? '-inf' : r.peakDbfs.toFixed(2),
-      'RMS dBFS': r.rmsDbfs === -Infinity ? '-inf' : r.rmsDbfs.toFixed(2),
-      'peak amp': r.peakAmplitude.toFixed(4),
-      'RMS amp': r.rmsAmplitude.toFixed(4),
-      error: r.error || '',
-    })),
-  );
-
-  // Summary stats
-  const valid = results.filter((r) => !r.error && r.peakAmplitude > 0);
-  if (valid.length > 0) {
-    const peaks = valid.map((r) => r.peakDbfs);
-    const maxPeak = Math.max(...peaks);
-    const minPeak = Math.min(...peaks);
-    const loudest = valid.find((r) => r.peakDbfs === maxPeak)!;
-    const quietest = valid.find((r) => r.peakDbfs === minPeak)!;
-    console.log(`\nLoudest:  ${loudest.instrumentId} (${loudest.library}) at ${maxPeak.toFixed(2)} dBFS`);
-    console.log(`Quietest: ${quietest.instrumentId} (${quietest.library}) at ${minPeak.toFixed(2)} dBFS`);
-    console.log(`Range:    ${(maxPeak - minPeak).toFixed(2)} dB`);
-    console.log(`Measured: ${valid.length} instruments, ${results.length - valid.length} errors`);
-  }
 
   return results;
 }

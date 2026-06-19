@@ -6,8 +6,6 @@
  */
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
-import { DEFAULT_TEMPO } from 'types';
-import { pitchToString, durationToSeconds } from 'music-engine';
 
 // Re-export ScheduledNote for backward compatibility
 export type { ScheduledNote };
@@ -27,8 +25,6 @@ export async function initAudio(): Promise<void> {
   if (isInitialized) return;
 
   isInitialized = true;
-  console.log('[audio-bridge] Native audio placeholder initialized');
-  console.log('[audio-bridge] Note: Native audio playback will be added in Phase 5');
 }
 
 /**
@@ -46,12 +42,9 @@ export function playNote(
   duration: Duration,
   options: { tempo?: number; velocity?: number } = {}
 ): void {
-  const { tempo = DEFAULT_TEMPO } = options;
-  const note = pitchToString(pitch);
-  const durationSecs = durationToSeconds(duration, tempo);
-
-  console.log(`[audio-bridge] [Native] Would play: ${note} for ${durationSecs.toFixed(2)}s`);
-  console.log('[audio-bridge] Native audio will be implemented in Phase 5');
+  void pitch;
+  void duration;
+  void options;
 }
 
 /**
@@ -69,7 +62,6 @@ export function playChord(
  * Stop all notes (placeholder).
  */
 export function stopAllNotes(): void {
-  console.log('[audio-bridge] stopAllNotes (native placeholder)');
 }
 
 /**
@@ -97,21 +89,18 @@ export function getPlaybackPosition(): number {
  * Stop composition playback.
  */
 export function stopPlayback(): void {
-  console.log('[audio-bridge] stopPlayback (native placeholder)');
 }
 
 /**
  * Pause composition playback.
  */
 export function pausePlayback(): void {
-  console.log('[audio-bridge] pausePlayback (native placeholder)');
 }
 
 /**
  * Resume playback from paused position.
  */
 export async function resumePlayback(): Promise<boolean> {
-  console.log('[audio-bridge] resumePlayback (native placeholder)');
   return false;
 }
 
@@ -144,8 +133,7 @@ export async function playComposition(
   notes: ScheduledNote[],
   options: PlayCompositionOptions = {}
 ): Promise<void> {
-  console.log(`[audio-bridge] [Native] Would play ${notes.length} notes`);
-  console.log('[audio-bridge] Native composition playback will be implemented in Phase 5');
+  void notes;
 
   // Call onComplete immediately for placeholder
   if (options.onComplete) {
@@ -165,8 +153,6 @@ export function ensureDefaultInstrument(): Promise<void> {
  */
 export async function setInstrument(type: InstrumentType): Promise<void> {
   currentInstrumentType = type;
-  console.log(`[audio-bridge] [Native] Would set instrument to: ${type}`);
-  console.log('[audio-bridge] Native instrument selection will be implemented in Phase 5');
 }
 
 /**

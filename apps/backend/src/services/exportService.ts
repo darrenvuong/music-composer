@@ -81,7 +81,6 @@ export async function initializeExportService(): Promise<void> {
 
   soundfontsDir = process.env.SOUNDFONTS_DIR || './soundfonts';
   initialized = true;
-  console.log(`Export service initialized with sfizz (soundfonts: ${soundfontsDir})`);
 }
 
 /**
@@ -141,8 +140,6 @@ export async function renderCompositionToAudio(
         velocityTransform: (v) => applyVelocityCurve(v, DEFAULT_VELOCITY_CURVE),
       })
     );
-
-    console.log(`[export] Track ${i}: ${instrumentId} -> ${mapping.library}`);
 
     const result = await renderMidiWithSfizz(trackMidiBuffer, {
       sfzPath,

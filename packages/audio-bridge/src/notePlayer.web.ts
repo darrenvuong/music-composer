@@ -7,7 +7,7 @@
 
 import type { Pitch, Duration, PedalEvent, VolumeEvent, ScheduledNote } from 'types';
 import { DEFAULT_TEMPO } from 'types';
-import { pitchToMidi, pitchToString, durationToSeconds } from 'music-engine';
+import { pitchToMidi, durationToSeconds } from 'music-engine';
 import roomIrUrl from '../assets/room-ir.wav?url';
 
 // Re-export ScheduledNote for backward compatibility
@@ -180,7 +180,6 @@ async function loadReverbImpulse(context: AudioContext): Promise<AudioBuffer> {
     const response = await fetch(roomIrUrl);
     const arrayBuffer = await response.arrayBuffer();
     const audioBuffer = await context.decodeAudioData(arrayBuffer);
-    console.log('[audio-bridge] Real room IR loaded');
     return audioBuffer;
   } catch (error) {
     console.warn('[audio-bridge] Failed to load real IR, using synthetic fallback:', error);
@@ -199,8 +198,6 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
     throw new Error('Audio context not initialized');
   }
 
-  console.log(`[audio-bridge] Loading instrument: ${type}...`);
-
   if (type === 'piano') {
     // Use high-quality SplendidGrandPiano for piano, self-hosted on R2
     const piano = new SplendidGrandPiano(audioContext, {
@@ -208,7 +205,6 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
       destination: pianoOutput,
     });
     await piano.load;
-    console.log('[audio-bridge] SplendidGrandPiano loaded');
     return piano as unknown as InstrumentPlayer;
   }
 
@@ -218,14 +214,12 @@ async function loadInstrumentByType(type: InstrumentType): Promise<InstrumentPla
     throw new Error(`Unknown instrument type: "${type}". Available: piano, ${Object.keys(SOUNDFONT_NAMES).join(', ')}`);
   }
 
-  console.log(`[audio-bridge] Loading Soundfont: ${instrumentName}...`);
   const soundfont = new Soundfont(audioContext, {
     instrument: instrumentName,
     instrumentUrl: `${R2_SOUNDFONT_URL}/${instrumentName}-ogg.js`,
     destination: pianoOutput,
   });
   await soundfont.load;
-  console.log(`[audio-bridge] Soundfont ${instrumentName} loaded`);
   return soundfont as unknown as InstrumentPlayer;
 }
 
@@ -252,8 +246,6 @@ export async function initAudio(): Promise<void> {
       await audioContext.resume();
     }
 
-    console.log('[audio-bridge] Setting up audio chain...');
-
     // Create instrument output node (all instruments connect here)
     pianoOutput = audioContext.createGain();
     pianoOutput.gain.value = 1.0;
@@ -272,7 +264,6 @@ export async function initAudio(): Promise<void> {
     loadReverbImpulse(ctx).then(realIR => {
       if (convolver && isInitialized) {
         convolver.buffer = realIR;
-        console.log('[audio-bridge] Swapped to real room IR');
       }
     });
 
@@ -313,7 +304,6 @@ export async function initAudio(): Promise<void> {
 
     isInitialized = true;
     isLoading = false;
-    console.log('[audio-bridge] Audio initialized');
   } catch (error) {
     isLoading = false;
     initPromise = null;
@@ -372,7 +362,6 @@ export async function setInstrument(type: InstrumentType): Promise<void> {
     if (isInitialized && audioContext && pianoOutput) {
       // Load the new instrument
       currentInstrument = await loadInstrumentByType(type);
-      console.log(`[audio-bridge] Switched to ${type}`);
     }
   } catch (error) {
     console.error(`[audio-bridge] Failed to load instrument ${type}:`, error);
@@ -471,7 +460,6 @@ export function playNote(
 
   const midi = pitchToMidi(pitch);
   const durationSecs = durationToSeconds(duration, tempo);
-  const noteName = pitchToString(pitch);
 
   // Play the note with SplendidGrandPiano
   // smplr uses velocity 0-127, convert from 0-1 range and clamp
@@ -484,8 +472,6 @@ export function playNote(
     duration: durationSecs,
     time: audioContext.currentTime,
   });
-
-  console.log(`[audio-bridge] Playing: ${noteName} (MIDI ${midi}) for ${durationSecs.toFixed(2)}s`);
 }
 
 /**
@@ -505,7 +491,6 @@ export function playChord(
 export function stopAllNotes(): void {
   if (currentInstrument) {
     currentInstrument.stop(); // smplr's stop() stops all playing notes
-    console.log('[audio-bridge] Stopped all notes');
   }
 }
 
@@ -621,7 +606,6 @@ export function stopPlayback(): void {
 
   // Also stop any currently sounding notes
   stopAllNotes();
-  console.log('[audio-bridge] Playback stopped');
 }
 
 /**
@@ -661,7 +645,6 @@ export function pausePlayback(): void {
 
   // Stop any currently sounding notes
   stopAllNotes();
-  console.log('[audio-bridge] Playback paused at', pausedAtTime.toFixed(2), 'seconds');
 }
 
 /**
@@ -686,7 +669,6 @@ export async function resumePlayback(): Promise<boolean> {
   const remainingNotes = sortedNotes.slice(resumeFromIndex);
 
   if (remainingNotes.length === 0) {
-    console.log('[audio-bridge] No notes remaining to resume');
     return false;
   }
 
@@ -696,8 +678,6 @@ export async function resumePlayback(): Promise<boolean> {
     ...note,
     startTime: note.startTime - firstNoteTime,
   }));
-
-  console.log('[audio-bridge] Resuming from note index', resumeFromIndex, 'with', adjustedNotes.length, 'remaining notes');
 
   // Update pausedNotes to the adjusted notes we're about to play
   // This is critical for subsequent pause/resume cycles to work correctly
@@ -841,7 +821,6 @@ export async function playComposition(
         }
       }
     }
-    console.log(`[audio-bridge] Multi-track mode: ${trackInstrumentMap.size} instruments loaded`);
   }
 
   // Resume context if needed
@@ -867,19 +846,6 @@ export async function playComposition(
 
   // Sort notes by start time
   const sortedNotes = [...notes].sort((a, b) => a.startTime - b.startTime);
-
-  // Debug: log note distribution and audio latency
-  const debugLatency = (audioContext.baseLatency || 0) + (audioContext.outputLatency || 0);
-  console.log(`[audio-bridge] Scheduling ${sortedNotes.length} notes, trackInstrumentMap has ${trackInstrumentMap.size} instruments`);
-  console.log(`[audio-bridge] Audio latency: baseLatency=${(audioContext.baseLatency || 0).toFixed(3)}s, outputLatency=${(audioContext.outputLatency || 0).toFixed(3)}s, total=${debugLatency.toFixed(3)}s`);
-  if (sortedNotes.length > 0) {
-    const firstNotes = sortedNotes.slice(0, 10);
-    console.log(`[audio-bridge] First 10 notes:`, firstNotes.map(n => ({
-      time: n.startTime.toFixed(3),
-      pitch: `${n.pitch.step}${n.pitch.octave}`,
-      trackId: n.trackId?.slice(-8) // last 8 chars of trackId
-    })));
-  }
 
   // Sort global volume events by beat (required for getVolumeAtTime's early-exit optimization)
   const sortedVolumeEvents = volumeEvents

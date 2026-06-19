@@ -54,7 +54,6 @@ export async function mixWavStems(
       `"${filterInputs}amix=inputs=${stems.length}:duration=longest:normalize=0" ` +
       `"${outputPath}"`;
 
-    console.log(`[stemMixer] Mixing ${stems.length} stems`);
     await execAsync(cmd, { timeout: 300000 });
 
     return await fs.readFile(outputPath);

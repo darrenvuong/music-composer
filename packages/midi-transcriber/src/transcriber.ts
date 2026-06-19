@@ -120,28 +120,6 @@ export function transcribeMidi(
     denominator: meta.timeSignatureDenominator,
   };
 
-  // Info about tempo changes (now supported)
-  if (parsed.tempos.length > 1) {
-    const tempoChanges = parsed.tempos.slice(1).map(t => `${t.bpm.toFixed(0)} BPM at beat ${(t.ticks / parsed.ppq).toFixed(1)}`);
-    // Log info but don't warn - tempo changes are now supported
-    console.log(
-      `MIDI has ${parsed.tempos.length} tempo events. Base: ${meta.tempo.toFixed(0)} BPM. ` +
-      `Changes: ${tempoChanges.join(', ')}`
-    );
-  }
-
-  // Info about time signature changes (now supported)
-  if (parsed.timeSignatures.length > 1) {
-    const timeSigChanges = parsed.timeSignatures.slice(1).map(ts =>
-      `${ts.numerator}/${ts.denominator} at beat ${(ts.ticks / parsed.ppq).toFixed(1)}`
-    );
-    // Log info but don't warn - time signature changes are now supported
-    console.log(
-      `MIDI has ${parsed.timeSignatures.length} time signature events. Base: ${timeSignature.numerator}/${timeSignature.denominator}. ` +
-      `Changes: ${timeSigChanges.join(', ')}`
-    );
-  }
-
   // Step 6: Dynamics mapping
   const dynamics = mapVelocityToDynamics(allNotes, parsed.ppq, config);
 

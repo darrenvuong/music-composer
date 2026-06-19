@@ -279,8 +279,6 @@ export async function applyGainEnvelope(
   let envIdx = 0;
   let currentGain = envelope.length > 0 && envelope[0].timeSeconds <= 0 ? envelope[0].gain : 1.0;
 
-  console.log(`[postRenderGain] Applying gain envelope (${envelope.length} points) to ${numFrames} frames`);
-
   for (let frame = 0; frame < numFrames; frame++) {
     const timeSec = frame / sampleRate;
 

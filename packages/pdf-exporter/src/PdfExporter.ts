@@ -84,8 +84,6 @@ async function convertBravuraTextToPaths(svg: SVGElement): Promise<SVGElement> {
     return fontFamily.toLowerCase().includes('bravura');
   });
 
-  console.log(`[PDF Export] Found ${textElements.length} text elements, ${bravuraTexts.length} use Bravura font`);
-
   if (bravuraTexts.length === 0) return clonedSvg;
 
   // Load font

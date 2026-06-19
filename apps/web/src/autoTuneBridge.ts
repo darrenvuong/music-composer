@@ -56,10 +56,7 @@ window.__autoTune = {
 
     const stems = await exportAllStems(composition, {
       format: 'wav',
-      onProgress: (trackId, progress) => {
-        const track = composition.tracks.find(t => t.id === trackId);
-        console.log(`[auto-tune] ${track?.name || trackId}: ${progress.toFixed(0)}%`);
-      },
+      onProgress: () => {},
     });
 
     const results: Array<{ trackName: string; data: string }> = [];
@@ -74,5 +71,3 @@ window.__autoTune = {
     return useCompositionStore.getState().composition;
   },
 };
-
-console.log('[auto-tune] Bridge loaded — window.__autoTune available');

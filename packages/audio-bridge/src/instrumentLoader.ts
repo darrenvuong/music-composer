@@ -30,7 +30,6 @@ let sampleStorage: CacheStorage | null = null;
 function getSampleStorage(): CacheStorage {
   if (!sampleStorage) {
     sampleStorage = new CacheStorage(SAMPLE_CACHE_NAME);
-    console.log('[instrumentLoader] Sample cache storage initialized');
   }
   return sampleStorage;
 }
@@ -432,8 +431,6 @@ class InstrumentLoader {
     gainNode.gain.value = getInstrumentGain(instrumentId, library);
     gainNode.connect(dest);
 
-    console.log(`[instrumentLoader] Loading instrument: ${instrumentId} (${library}) gain=${gainNode.gain.value.toFixed(2)} with cache...`);
-
     // Use high-quality SplendidGrandPiano for piano (special case, ignores library)
     if (instrumentId === 'piano') {
       const piano = new SplendidGrandPiano(context, {
@@ -442,7 +439,6 @@ class InstrumentLoader {
         storage,
       });
       await piano.load;
-      console.log('[instrumentLoader] SplendidGrandPiano loaded');
 
       return {
         play: (note) => {
@@ -460,7 +456,6 @@ class InstrumentLoader {
     // Use DrumMachine for drum kit (special case, ignores library)
     if (instrumentId === 'drum-kit') {
       const dmName = 'TR-808';
-      console.log(`[instrumentLoader] Loading DrumMachine: ${dmName}...`);
 
       const dm = new DrumMachine(context, {
         instrument: dmName,
@@ -468,7 +463,6 @@ class InstrumentLoader {
         storage,
       });
       await dm.load;
-      console.log(`[instrumentLoader] DrumMachine ${dmName} loaded. Groups: ${dm.getGroupNames().join(', ')}`);
 
       const warnedDrumNotes = new Set<number>();
       return {
@@ -501,7 +495,6 @@ class InstrumentLoader {
           `Unknown VCSL instrument: "${instrumentId}". Available: ${Object.keys(VCSL_MAP).join(', ')}`
         );
       }
-      console.log(`[instrumentLoader] Loading Versilian VCSL: ${vcslName}...`);
 
       const vcsl = new Versilian(context, {
         instrument: vcslName,
@@ -509,7 +502,6 @@ class InstrumentLoader {
         storage,
       });
       await vcsl.load;
-      console.log(`[instrumentLoader] Versilian ${vcslName} loaded`);
 
       return {
         play: (note) => {
@@ -531,7 +523,6 @@ class InstrumentLoader {
         `Unknown GM instrument: "${instrumentId}". Available: ${Object.keys(SOUNDFONT_MAP).join(', ')}`
       );
     }
-    console.log(`[instrumentLoader] Loading Soundfont GM: ${soundfontName}...`);
 
     const sf = new Soundfont(context, {
       instrumentUrl: `${R2_SOUNDFONT_URL}/${soundfontName}-ogg.js`,
@@ -539,7 +530,6 @@ class InstrumentLoader {
       storage,
     });
     await sf.load;
-    console.log(`[instrumentLoader] Soundfont ${soundfontName} loaded`);
 
     return {
       play: (note) => {
@@ -591,11 +581,7 @@ class InstrumentLoader {
    */
   async preloadForComposition(instrumentIds: string[]): Promise<void> {
     const uniqueIds = [...new Set(instrumentIds)];
-    console.log(`[instrumentLoader] Preloading instruments: ${uniqueIds.join(', ')}`);
-    console.log(`[instrumentLoader] Already loaded: ${[...this.loaded.keys()].join(', ') || 'none'}`);
     await Promise.all(uniqueIds.map(id => this.load(id)));
-    console.log(`[instrumentLoader] All instruments preloaded. Total loaded: ${this.loaded.size}`);
-    console.log(`[instrumentLoader] Loaded instrument IDs: ${[...this.loaded.keys()].join(', ')}`);
   }
 
   /**

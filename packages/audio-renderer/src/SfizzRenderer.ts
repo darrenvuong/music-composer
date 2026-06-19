@@ -95,19 +95,12 @@ export async function renderMidiWithSfizz(
       args.push('-v');
     }
 
-    // Log the command for debugging
-    console.log('[sfizz] Rendering with command:', `sfizz_render ${args.join(' ')}`)
-
     const command = `sfizz_render ${args.join(' ')}`;
 
     // Execute sfizz_render
     const { stderr } = await execAsync(command, {
       timeout: 300000, // 5 minute timeout for long pieces
     });
-
-    if (verbose && stderr) {
-      console.log('sfizz_render output:', stderr);
-    }
 
     // Read the rendered WAV file
     const wavBuffer = await fs.readFile(wavPath);

@@ -55,7 +55,7 @@ class SoundEffectLoader {
     const inProgress = this.loading.get(effectId);
     if (inProgress) return inProgress;
 
-    const promise = this.loadEffect(effectId, soundfontId, triggerNote);
+    const promise = this.loadEffect(soundfontId, triggerNote);
     this.loading.set(effectId, promise);
 
     try {
@@ -70,11 +70,9 @@ class SoundEffectLoader {
     }
   }
 
-  private async loadEffect(effectId: string, soundfontId: string, triggerNote: number): Promise<LoadedEffect> {
+  private async loadEffect(soundfontId: string, triggerNote: number): Promise<LoadedEffect> {
     const context = this.getAudioContext();
     const storage = getSampleStorage();
-
-    console.log(`[soundEffectLoader] Loading effect: ${effectId} (GM: ${soundfontId})`);
 
     const sf = new Soundfont(context, {
       instrument: soundfontId,
@@ -83,7 +81,6 @@ class SoundEffectLoader {
     });
     await sf.load;
 
-    console.log(`[soundEffectLoader] Effect loaded: ${effectId}`);
     return { sf, triggerNote, isLoaded: true };
   }
 

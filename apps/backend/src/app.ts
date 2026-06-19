@@ -19,19 +19,6 @@ export function createApp(): Express {
 
   app.use(express.json({ limit: '50mb' }));
 
-  app.use((req, _res, next) => {
-    if (req.path.startsWith('/api/export')) {
-      console.log('[export] Request:', {
-        method: req.method,
-        path: req.path,
-        contentLength: req.headers['content-length'],
-        contentType: req.headers['content-type'],
-        origin: req.headers['origin'],
-      });
-    }
-    next();
-  });
-
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
