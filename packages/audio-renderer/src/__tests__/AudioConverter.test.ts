@@ -9,17 +9,20 @@ import ffmpeg from 'fluent-ffmpeg';
 
 // Mock fluent-ffmpeg
 jest.mock('fluent-ffmpeg', () => {
-  const mockFfmpeg = jest.fn(() => ({
-    inputFormat: jest.fn().mockReturnThis(),
-    audioCodec: jest.fn().mockReturnThis(),
-    audioBitrate: jest.fn().mockReturnThis(),
-    format: jest.fn().mockReturnThis(),
-    on: jest.fn().mockReturnThis(),
-    pipe: jest.fn().mockReturnThis(),
-    ffprobe: jest.fn((cb) => cb(null)),
-  }));
-
-  mockFfmpeg.getAvailableFormats = jest.fn((cb) => cb(null, { mp3: {} }));
+  // Object.assign so the mock fn carries the static getAvailableFormats method
+  // with a proper type (a bare jest.fn() type has no such property).
+  const mockFfmpeg = Object.assign(
+    jest.fn(() => ({
+      inputFormat: jest.fn().mockReturnThis(),
+      audioCodec: jest.fn().mockReturnThis(),
+      audioBitrate: jest.fn().mockReturnThis(),
+      format: jest.fn().mockReturnThis(),
+      on: jest.fn().mockReturnThis(),
+      pipe: jest.fn().mockReturnThis(),
+      ffprobe: jest.fn((cb) => cb(null)),
+    })),
+    { getAvailableFormats: jest.fn((cb) => cb(null, { mp3: {} })) }
+  );
 
   return mockFfmpeg;
 });
