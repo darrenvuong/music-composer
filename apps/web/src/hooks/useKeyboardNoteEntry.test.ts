@@ -27,7 +27,9 @@ function setupHook(): Calls {
     onPlayNote: vi.fn(),
     onOctaveShift: vi.fn(),
   };
-  renderHook(() => useKeyboardNoteEntry(calls));
+  // Vitest 4 types vi.fn() as a generic Mock that isn't structurally assignable
+  // to the hook's typed action signatures; cast to the hook's expected param type.
+  renderHook(() => useKeyboardNoteEntry(calls as Parameters<typeof useKeyboardNoteEntry>[0]));
   return calls;
 }
 

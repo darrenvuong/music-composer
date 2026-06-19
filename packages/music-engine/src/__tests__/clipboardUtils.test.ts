@@ -14,7 +14,7 @@ import {
   type ClipboardDrumPattern,
 } from '../clipboard/clipboardUtils';
 import { createNote, createTuplet, createMeasure, pitch } from '../factories';
-import type { DrumPattern, Measure, MeasureElement } from 'types';
+import type { DrumPattern, MeasureElement } from 'types';
 
 const CLIPBOARD_MARKER = 'MUSIC_COMPOSER_CLIPBOARD:';
 
