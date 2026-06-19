@@ -3,7 +3,7 @@
  *
  * Uses OfflineAudioContext for client-side rendering with real instrument
  * samples from smplr (Soundfont, SplendidGrandPiano, Versilian).
- * Falls back to oscillator-based rendering if instrument loading fails.
+ * Throws if instrument samples fail to load — never degrades to placeholder audio.
  */
 
 import audioBufferToWav from 'audiobuffer-to-wav';
@@ -162,96 +162,59 @@ function getTrackScheduledNotes(_composition: Composition, track: Track, tempo: 
 }
 
 /**
- * Try to load a smplr instrument into the offline context.
+ * Load a smplr instrument into the offline context.
  * smplr classes are typed as AudioContext but work with OfflineAudioContext at runtime
  * because they only use BaseAudioContext APIs (createGain, decodeAudioData, etc.).
+ *
+ * Throws if the instrument samples fail to load — callers must surface the error
+ * rather than rendering silent or placeholder audio.
  */
 async function loadOfflineInstrument(
   offlineCtx: OfflineAudioContext,
   instrumentId: string | undefined,
   destination: AudioNode,
-): Promise<{ start: (opts: { note: number; velocity: number; duration: number; time: number }) => void; stop: () => void } | null> {
+): Promise<{ start: (opts: { note: number; velocity: number; duration: number; time: number }) => void; stop: () => void }> {
   const gmName = resolveGmSoundfontName(instrumentId);
 
   // Cast OfflineAudioContext to AudioContext for smplr's type signature.
   // At runtime, smplr only uses BaseAudioContext APIs so this is safe.
   const ctx = offlineCtx as unknown as AudioContext;
 
-  try {
-    if (!instrumentId || instrumentId === 'piano') {
-      // Apply gain normalization
-      const gainNode = offlineCtx.createGain();
-      gainNode.gain.value = getInstrumentGain('piano');
-      gainNode.connect(destination);
-
-      const piano = new SplendidGrandPiano(ctx, {
-        baseUrl: R2_PIANO_URL,
-        destination: gainNode,
-        disableScheduler: true, // Required for OfflineAudioContext — bypasses setInterval queue
-      });
-      await piano.load;
-      return {
-        start: (opts) => piano.start(opts),
-        stop: () => piano.stop(),
-      };
-    }
-
-    // Apply gain normalization for GM instruments
-    const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+  if (!instrumentId || instrumentId === 'piano') {
+    // Apply gain normalization
     const gainNode = offlineCtx.createGain();
-    gainNode.gain.value = getInstrumentGain(baseId, 'gm');
+    gainNode.gain.value = getInstrumentGain('piano');
     gainNode.connect(destination);
 
-    const sf = new Soundfont(ctx, {
-      instrument: gmName,
-      instrumentUrl: `${R2_SOUNDFONT_URL}/${gmName}-ogg.js`,
+    const piano = new SplendidGrandPiano(ctx, {
+      baseUrl: R2_PIANO_URL,
       destination: gainNode,
-      disableScheduler: true, // Required for OfflineAudioContext
+      disableScheduler: true, // Required for OfflineAudioContext — bypasses setInterval queue
     });
-    await sf.load;
+    await piano.load;
     return {
-      start: (opts) => sf.start(opts),
-      stop: () => sf.stop(),
+      start: (opts) => piano.start(opts),
+      stop: () => piano.stop(),
     };
-  } catch (error) {
-    console.warn(`[stemExport] Failed to load instrument "${instrumentId}" (${gmName}) for offline rendering:`, error);
-    return null;
   }
-}
 
-/**
- * Schedule notes with oscillator placeholders (fallback).
- */
-function scheduleOscillatorNotes(
-  offlineCtx: OfflineAudioContext,
-  trackNotes: ScheduledNote[],
-  tempo: number,
-): void {
-  for (const note of trackNotes) {
-    const startTime = note.startTime;
-    const noteLength = durationToSeconds(note.duration, tempo);
+  // Apply gain normalization for GM instruments
+  const baseId = instrumentId.endsWith('-gm') ? instrumentId.slice(0, -3) : instrumentId;
+  const gainNode = offlineCtx.createGain();
+  gainNode.gain.value = getInstrumentGain(baseId, 'gm');
+  gainNode.connect(destination);
 
-    const osc = offlineCtx.createOscillator();
-    const gain = offlineCtx.createGain();
-    osc.connect(gain);
-    gain.connect(offlineCtx.destination);
-
-    const midi = pitchToMidi(note.pitch);
-    const freq = 440 * Math.pow(2, (midi - 69) / 12);
-    osc.frequency.value = freq;
-    osc.type = 'sine';
-
-    const velocity = note.velocity || DEFAULT_VELOCITY;
-    const volume = (velocity / 127) * 0.5;
-
-    gain.gain.setValueAtTime(0, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.01);
-    gain.gain.setValueAtTime(volume, startTime + noteLength - 0.05);
-    gain.gain.linearRampToValueAtTime(0, startTime + noteLength);
-
-    osc.start(startTime);
-    osc.stop(startTime + noteLength);
-  }
+  const sf = new Soundfont(ctx, {
+    instrument: gmName,
+    instrumentUrl: `${R2_SOUNDFONT_URL}/${gmName}-ogg.js`,
+    destination: gainNode,
+    disableScheduler: true, // Required for OfflineAudioContext
+  });
+  await sf.load;
+  return {
+    start: (opts) => sf.start(opts),
+    stop: () => sf.stop(),
+  };
 }
 
 // Reverb settings imported from ./audioConfig
@@ -309,46 +272,38 @@ async function renderTrackOffline(
   instrumentOutput.connect(dryGain);
   instrumentOutput.connect(wetGain);
 
-  // Try to load real instrument
+  // Load the real instrument (throws if samples fail to load)
   const instrument = await loadOfflineInstrument(offlineCtx, track.instrumentId, instrumentOutput);
 
-  if (instrument) {
-    // Schedule all notes with the real instrument
-    // Sort volume events for getVolumeAtTime's early-exit optimization
-    const sortedVolumeEvents = composition.volumeEvents
-      ? [...composition.volumeEvents].sort((a, b) => a.beat - b.beat)
-      : undefined;
-    const velocityCurve = getVelocityCurve();
-    for (const note of trackNotes) {
-      const midi = pitchToMidi(note.pitch);
-      const noteLength = durationToSeconds(note.duration, tempo);
-      let rawVelocity = note.velocity || DEFAULT_VELOCITY;
+  // Schedule all notes with the real instrument
+  // Sort volume events for getVolumeAtTime's early-exit optimization
+  const sortedVolumeEvents = composition.volumeEvents
+    ? [...composition.volumeEvents].sort((a, b) => a.beat - b.beat)
+    : undefined;
+  const velocityCurve = getVelocityCurve();
+  for (const note of trackNotes) {
+    const midi = pitchToMidi(note.pitch);
+    const noteLength = durationToSeconds(note.duration, tempo);
+    let rawVelocity = note.velocity || DEFAULT_VELOCITY;
 
-      // Apply soft pedal (una corda) - reduces velocity before curve
-      if (isSoftPedalActive(note.startTime, composition.pedalEvents, tempo)) {
-        rawVelocity = Math.round(rawVelocity * SOFT_PEDAL_GAIN);
-      }
-
-      // Apply volume/expression (CC7, CC11) - reduces velocity before curve
-      const volumeMultiplier = getVolumeAtTime(note.startTime, sortedVolumeEvents, tempo);
-      rawVelocity = Math.round(rawVelocity * volumeMultiplier);
-
-      rawVelocity = Math.max(0, Math.min(127, rawVelocity));
-      const velocity = applyVelocityCurve(rawVelocity, velocityCurve);
-
-      instrument.start({
-        note: midi,
-        velocity,
-        duration: noteLength,
-        time: note.startTime,
-      });
+    // Apply soft pedal (una corda) - reduces velocity before curve
+    if (isSoftPedalActive(note.startTime, composition.pedalEvents, tempo)) {
+      rawVelocity = Math.round(rawVelocity * SOFT_PEDAL_GAIN);
     }
 
-    console.log(`[stemExport] Scheduled ${trackNotes.length} notes with instrument "${track.instrumentId || 'piano'}"`);
-  } else {
-    // Fallback to oscillators (no reverb chain, direct to destination)
-    console.warn(`[stemExport] Using oscillator fallback for track "${track.name}"`);
-    scheduleOscillatorNotes(offlineCtx, trackNotes, tempo);
+    // Apply volume/expression (CC7, CC11) - reduces velocity before curve
+    const volumeMultiplier = getVolumeAtTime(note.startTime, sortedVolumeEvents, tempo);
+    rawVelocity = Math.round(rawVelocity * volumeMultiplier);
+
+    rawVelocity = Math.max(0, Math.min(127, rawVelocity));
+    const velocity = applyVelocityCurve(rawVelocity, velocityCurve);
+
+    instrument.start({
+      note: midi,
+      velocity,
+      duration: noteLength,
+      time: note.startTime,
+    });
   }
 
   return offlineCtx.startRendering();
@@ -396,7 +351,9 @@ function bufferToMp3(buffer: AudioBuffer, kbps: number = STEM_MP3_KBPS): Blob {
   const end = encoder.flush();
   if (end.length > 0) mp3Parts.push(end);
 
-  return new Blob(mp3Parts, { type: 'audio/mp3' });
+  // lamejs returns plain ArrayBuffer-backed byte arrays at runtime; the cast
+  // narrows away the TS 5.8 ArrayBufferLike default so they satisfy BlobPart.
+  return new Blob(mp3Parts as BlobPart[], { type: 'audio/mp3' });
 }
 
 /**
@@ -452,6 +409,91 @@ export async function exportAllStems(
   }
 
   return stems;
+}
+
+export interface MixExportOptions {
+  format: 'wav' | 'mp3';
+  sampleRate?: number;
+  /** Overall progress 0-100 across rendering + encoding. */
+  onProgress?: (progress: number) => void;
+}
+
+/**
+ * Sum per-track buffers into a single stereo buffer.
+ * Applies peak limiting only when the summed signal would clip (peak > 1),
+ * preserving levels otherwise.
+ */
+function mixBuffers(buffers: AudioBuffer[], sampleRate: number): AudioBuffer {
+  const numChannels = 2;
+  const length = Math.max(1, ...buffers.map(b => b.length));
+  const ctx = new OfflineAudioContext(numChannels, length, sampleRate);
+  const out = ctx.createBuffer(numChannels, length, sampleRate);
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const outData = out.getChannelData(ch);
+    for (const b of buffers) {
+      // Mono tracks feed both output channels; stereo tracks map channel-for-channel.
+      const srcCh = ch < b.numberOfChannels ? ch : b.numberOfChannels - 1;
+      const src = b.getChannelData(srcCh);
+      for (let i = 0; i < src.length; i++) {
+        outData[i] += src[i];
+      }
+    }
+  }
+
+  let peak = 0;
+  for (let ch = 0; ch < numChannels; ch++) {
+    const d = out.getChannelData(ch);
+    for (let i = 0; i < d.length; i++) {
+      const a = Math.abs(d[i]);
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak > 1) {
+    const gain = 1 / peak;
+    for (let ch = 0; ch < numChannels; ch++) {
+      const d = out.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) {
+        d[i] *= gain;
+      }
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Render the entire composition to a single mixed-down audio file, client-side.
+ *
+ * Each track is rendered offline with real instrument samples (reusing the
+ * per-track renderer), then summed into one stereo buffer and encoded to
+ * MP3 or WAV. No backend required.
+ */
+export async function exportMix(
+  composition: Composition,
+  options: MixExportOptions
+): Promise<Blob> {
+  const sampleRate = options.sampleRate || STEM_SAMPLE_RATE;
+  const tracks = composition.tracks;
+  options.onProgress?.(0);
+
+  // Reserve 0-90% of progress for rendering, 90-100% for encoding.
+  const buffers: AudioBuffer[] = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const buffer = await renderTrackOffline(composition, tracks[i], {
+      format: options.format,
+      sampleRate,
+    });
+    buffers.push(buffer);
+    options.onProgress?.(Math.round(((i + 1) / tracks.length) * 90));
+  }
+
+  const mixed = mixBuffers(buffers, sampleRate);
+
+  const blob = options.format === 'mp3' ? bufferToMp3(mixed) : bufferToWav(mixed);
+  options.onProgress?.(100);
+
+  return blob;
 }
 
 /**

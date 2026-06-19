@@ -97,8 +97,9 @@ export {
   exportStem,
   exportAllStems,
   exportStemsAsZip,
+  exportMix,
 } from './stemExport';
-export type { StemExportOptions, ExportedStem } from './stemExport';
+export type { StemExportOptions, ExportedStem, MixExportOptions } from './stemExport';
 
 // Frontend mix recording (captures live playback output)
 export { startRecording } from './recordMix';

@@ -18,12 +18,17 @@ interface ExportDropdownProps {
   onTriggerPlayback?: (onComplete: () => void) => void;
 }
 
+// The backend studio render (server-side high-quality mix) is hidden unless a
+// backend is explicitly configured via VITE_API_URL. The client-side mixed
+// render below works without any backend. Functionality is preserved either way.
+const BACKEND_AUDIO_EXPORT_ENABLED = Boolean(import.meta.env.VITE_API_URL);
+
 export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: ExportDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showStemExport, setShowStemExport] = useState(false);
   const [audioFormat, setAudioFormat] = useState<'mp3' | 'wav'>('mp3');
   const [audioQuality, setAudioQuality] = useState<AudioQuality>('high');
-  const [previewSource, setPreviewSource] = useState<'backend' | 'frontend'>('backend');
+  const [previewSource, setPreviewSource] = useState<'backend' | 'frontend' | 'mix'>('mix');
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -35,6 +40,7 @@ export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: Expor
     exportMidi,
     exportPdf,
     exportAudio,
+    exportMixedAudio,
     startFrontendMixRecording,
     stopFrontendMixRecording,
     downloadPreviewedAudio,
@@ -54,6 +60,12 @@ export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: Expor
   const handlePdfExport = () => {
     if (!svgRef.current) return;
     withLock(() => exportPdf(svgRef.current!, composition));
+  };
+
+  const handleMixedAudioExport = () => {
+    clearPreview();
+    setPreviewSource('mix');
+    withLock(() => exportMixedAudio(composition, audioFormat));
   };
 
   const handleAudioExport = () => {
@@ -112,7 +124,7 @@ export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: Expor
 
           <hr className="export-dropdown-divider" />
 
-          {/* Audio Export */}
+          {/* Audio Export — client-side mixed render (no backend required) */}
           <div className="export-dropdown-option export-dropdown-audio-section">
             <div className="export-dropdown-audio-controls">
               <select
@@ -122,19 +134,33 @@ export function ExportDropdown({ composition, svgRef, onTriggerPlayback }: Expor
                 <option value="mp3">MP3</option>
                 <option value="wav">WAV</option>
               </select>
-              <select
-                value={audioQuality}
-                onChange={(e) => setAudioQuality(e.target.value as AudioQuality)}
-              >
-                <option value="standard">Standard (128k)</option>
-                <option value="high">High (192k)</option>
-                <option value="studio">Studio (320k)</option>
-              </select>
             </div>
-            <button onClick={handleAudioExport} disabled={isExporting || isRecording}>
+            <button onClick={handleMixedAudioExport} disabled={isExporting || isRecording}>
               {isExporting ? 'Rendering...' : 'Export Audio'}
             </button>
+            <span className="export-dropdown-hint">Renders a full mix in your browser</span>
           </div>
+
+          {/* Backend studio render — high-quality server-side mix.
+              Hidden unless a backend is configured (VITE_API_URL). */}
+          {BACKEND_AUDIO_EXPORT_ENABLED && (
+            <div className="export-dropdown-option export-dropdown-audio-section">
+              <div className="export-dropdown-audio-controls">
+                <select
+                  value={audioQuality}
+                  onChange={(e) => setAudioQuality(e.target.value as AudioQuality)}
+                >
+                  <option value="standard">Standard (128k)</option>
+                  <option value="high">High (192k)</option>
+                  <option value="studio">Studio (320k)</option>
+                </select>
+              </div>
+              <button onClick={handleAudioExport} disabled={isExporting || isRecording}>
+                {isExporting ? 'Rendering...' : 'Export Audio (Studio)'}
+              </button>
+              <span className="export-dropdown-hint">High-quality server render</span>
+            </div>
+          )}
 
           {/* Frontend Mix Recording */}
           {onTriggerPlayback && (

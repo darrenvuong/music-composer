@@ -6,7 +6,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import type { Composition } from 'types';
 import { compositionToMidiBlob } from 'midi-exporter';
 import { exportSheetMusicToPdf } from 'pdf-exporter';
-import { initAudio, getMasterOutput, startRecording, type RecordingSession } from 'audio-bridge';
+import { initAudio, getMasterOutput, startRecording, exportMix, type RecordingSession } from 'audio-bridge';
 import { downloadBlob, fetchWithProgress } from '../utils/download';
 import { ApiError } from '../utils/apiClient';
 import { logger } from '../utils/logger';
@@ -26,6 +26,7 @@ export interface UseExportReturn extends ExportState {
   exportMidi: (composition: Composition) => Promise<void>;
   exportPdf: (svgElement: SVGElement, composition: Composition) => Promise<void>;
   exportAudio: (composition: Composition, format: 'mp3' | 'wav', quality: AudioQuality) => Promise<void>;
+  exportMixedAudio: (composition: Composition, format: 'mp3' | 'wav') => Promise<void>;
   startFrontendMixRecording: () => void;
   stopFrontendMixRecording: (composition: Composition) => Promise<void>;
   downloadPreviewedAudio: (filename: string) => void;
@@ -159,6 +160,38 @@ export function useExport(): UseExportReturn {
   }, [executeExport]);
 
   /**
+   * Render the full composition to a single mixed-down audio file in the
+   * browser (no backend). Produces a preview for playback + download.
+   */
+  const exportMixedAudio = useCallback(async (
+    composition: Composition,
+    format: 'mp3' | 'wav'
+  ) => {
+    await executeExport('exportMixedAudio', async () => {
+      // Revoke old URL before creating new preview
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+
+      setState(s => ({ ...s, audioPreviewUrl: null }));
+      const blob = await exportMix(composition, {
+        format,
+        onProgress: (pct) => setState(s => ({ ...s, progress: pct })),
+      });
+
+      const previewUrl = URL.createObjectURL(blob);
+      previewUrlRef.current = previewUrl;
+      setState(s => ({
+        ...s,
+        isExporting: false,
+        progress: 100,
+        audioPreviewUrl: previewUrl,
+      }));
+    });
+  }, [executeExport]);
+
+  /**
    * Start recording the frontend audio output.
    * Call this BEFORE triggering playback. After playback completes,
    * call stopFrontendMixRecording() to finalize.
@@ -235,6 +268,7 @@ export function useExport(): UseExportReturn {
     exportMidi,
     exportPdf,
     exportAudio,
+    exportMixedAudio,
     startFrontendMixRecording,
     stopFrontendMixRecording,
     downloadPreviewedAudio,
