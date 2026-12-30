@@ -1,0 +1,11 @@
+# Python 3.11; ffmpeg and fluidsynth are external CLI dependencies.
+torch==2.8.0
+torchaudio==2.8.0
+numpy==2.2.6
+scipy==1.15.3
+soundfile==0.13.1
+demucs==4.0.1
+torchcrepe==0.0.24
+librosa==0.10.2.post1
+pretty_midi==0.2.11
+numba==0.61.2

@@ -53,3 +53,7 @@ test-results/
 
 # Auto-tune session outputs
 tuning-session*/
+
+# Local audio experiments, model weights and Python dependencies
+.local/piano-lab/
+scripts/piano-melody/__pycache__/

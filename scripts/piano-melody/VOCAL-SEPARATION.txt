@@ -1,0 +1,81 @@
+PRESERVED VOCAL SEPARATION — 2026-10-14
+
+Purpose and outcome
+The larger goal is song audio -> convincing piano arrangement -> playable MIDI
+and editable sheet music. Separating the singing is a useful independent stage.
+The user found this isolated singing accurate and requested that it be kept.
+This does NOT establish that the subsequent piano melody extraction works.
+
+Preserved assets (relative to repository root)
+.local/piano-lab/preserved/jay-chou-vocals-mv-53s-83s/
+  vocals.wav       Original separated vocal stem: stereo, 44,100 Hz, float32 WAV.
+  vocals.mp3       Listening copy, encoded by ffmpeg/libmp3lame at quality 2.
+  source.wav       Exact stereo source excerpt used for separation.
+  manifest.json    Original experiment metadata, including later melody settings.
+  provenance.json Source, preservation record, file sizes and SHA-256 hashes.
+
+These files are outside the mutable output directory. Future experiments should
+use their own output directory and leave this preserved directory untouched.
+They are local, Git-ignored assets, NOT a remote backup or committed audio files.
+The implementation and this document can be versioned normally.
+
+Source and timing
+Song: Jay Chou, Step Aside (Ge Qian).
+Original video: https://www.youtube.com/watch?v=YJfHuATJYsQ
+Input: .local/piano-lab/input/jay-chou-step-aside.mp3
+Excerpt: original video 00:53 to 01:23, exactly 30 seconds.
+This corresponds to 00:30 to 01:00 after removing the 23-second MV intro.
+
+What performed the separation
+Demucs 4.0.1, pretrained htdemucs model (Hybrid Transformer Demucs).
+Checkpoint: 955717e8-8726e21a.th
+Downloaded from:
+https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th
+Local checkpoint:
+.local/piano-lab/models/hub/checkpoints/955717e8-8726e21a.th
+
+Actual processing in extract.py
+1. ffmpeg extracts the excerpt as stereo 44.1 kHz float32 PCM.
+2. Compute the time-domain mean and standard deviation of the mono average.
+   Normalize BOTH input channels with that shared mean and standard deviation.
+3. Load get_model('htdemucs').eval(). Call demucs.apply.apply_model with:
+     shifts=0, split=True, overlap=0.25, device='cpu', progress=False
+   torch thread count: 4. Torch and NumPy seeds: 0.
+4. Restore the source mean and standard deviation to the separated output.
+5. Save the model's vocals stem as float32 WAV. The model also produces bass,
+   drums and other stems. No pitch shifting, note conversion, EQ or manual
+   editing was applied to the vocal WAV.
+6. Encode the listening copy to MP3. Keep the WAV for subsequent processing.
+
+CREPE, MIDI quantization and the +12-semitone piano transposition belong to the
+LATER melody stage. They did not generate or modify the isolated singing.
+
+Reproduce using the existing experiment runner
+Run from the repository root. Use Python 3.11 with requirements.txt dependencies,
+plus ffmpeg and fluidsynth available on PATH:
+
+python scripts/piano-melody/extract.py \
+  .local/piano-lab/input/jay-chou-step-aside.mp3 \
+  --start 53 --duration 30 \
+  --output .local/piano-lab/reproductions/jay-chou-vocals
+
+The runner currently executes BOTH separation and the experimental melody stage.
+For the preserved result, the relevant outputs are vocals.wav and vocals.mp3.
+It will use the cached model weights or download them if absent.
+
+Exact local environment used for this run (read-only shared Python interpreter,
+with extra dependencies installed separately inside this project's .local):
+
+PYTHONPATH=.local/piano-lab/deps \
+/Users/renee/gsd/clipper/ordinary-glory/.venv-pyannote/bin/python \
+  scripts/piano-melody/extract.py \
+  .local/piano-lab/input/jay-chou-step-aside.mp3 \
+  --start 53 --duration 30 \
+  --output .local/piano-lab/reproductions/jay-chou-vocals
+
+Dependencies used for separation: torch 2.8.0, torchaudio 2.8.0,
+demucs 4.0.1, numpy 2.2.6. Runtime and platform changes can change exact bytes;
+provenance.json records the actual preserved files rather than promising
+byte-identical output on other machines.
+
+No additional tests or model inference were run to preserve these assets.
